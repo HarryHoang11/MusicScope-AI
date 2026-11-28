@@ -1,0 +1,23 @@
+# MusicScope AI — Audio Processing Configuration
+
+audio_loading:
+  sample_rate_hz: 22050
+  mono: true
+  min_duration_seconds: 10.0
+  upload_min_duration_seconds: 1.0
+  analysis_window_seconds: 30.0
+  window_policy: "center_30s_or_full_if_shorter"
+  max_upload_bytes: 52428800  # 50 MB limit for Streamlit audio uploads
+  supported_formats:
+    - ".wav"
+    - ".mp3"
+    - ".flac"
+    - ".ogg"
+  ffmpeg_required_for_base: false
+  libsndfile_mp3_declared: true
+
+integrity_checks:
+  require_finite_samples: true
+  require_non_zero_rms: false
+  duration_tolerance_seconds: 3.0
+  delete_temp_uploads_immediately: true

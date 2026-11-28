@@ -1,0 +1,38 @@
+# MusicScope AI — Machine Learning Configuration
+
+reproducibility:
+  random_state: 42
+
+clustering:
+  scaler: "StandardScaler"
+  k_range: [2, 3, 4, 5, 6, 7, 8, 9, 10]
+  n_init: 20
+  use_genre_labels_during_fit: false
+
+pca:
+  scaler: "StandardScaler"
+  variance_thresholds: [0.80, 0.90, 0.95]
+  n_components_vis_2d: 2
+  n_components_vis_3d: 3
+
+classification:
+  split_source: "split-0"
+  strict_artist_disjoint: true
+  strict_real_audio_required_for_production_training: true
+  target_genre_vocab_size: 8
+  candidate_models:
+    - "DummyPriorBaseline"
+    - "LogisticRegression_OVR"
+    - "RandomForest_OVR"
+    - "LinearSVC_Calibrated_OVR"
+  threshold_grid: [0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70]
+  metrics:
+    - "micro_precision"
+    - "micro_recall"
+    - "micro_f1"
+    - "macro_precision"
+    - "macro_recall"
+    - "macro_f1"
+    - "weighted_f1"
+    - "hamming_loss"
+    - "subset_accuracy"

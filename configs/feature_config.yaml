@@ -1,0 +1,40 @@
+# MusicScope AI — Independent Librosa Feature Schema Configuration
+# Strictly independent from Spotify Content or Spotify Audio Features.
+
+feature_extraction:
+  config_id: "librosa_v1_63f"
+  extractor_name: "librosa"
+  sample_rate_hz: 22050
+  n_fft: 2048
+  hop_length: 512
+  n_mfcc: 13
+  n_chroma: 12
+  n_spectral_contrast_bands: 6
+  tempo_api: "librosa.feature.tempo"
+  spotify_features_used: false
+
+feature_groups:
+  time_domain:
+    - { name: "rms_mean", unit: "amplitude", method: "librosa.feature.rms mean" }
+    - { name: "rms_std", unit: "amplitude", method: "librosa.feature.rms std" }
+    - { name: "zcr_mean", unit: "ratio/frame", method: "librosa.feature.zero_crossing_rate mean" }
+    - { name: "zcr_std", unit: "ratio/frame", method: "librosa.feature.zero_crossing_rate std" }
+  spectral:
+    - { name: "spectral_centroid_mean", unit: "Hz", method: "librosa.feature.spectral_centroid mean" }
+    - { name: "spectral_centroid_std", unit: "Hz", method: "librosa.feature.spectral_centroid std" }
+    - { name: "spectral_bandwidth_mean", unit: "Hz", method: "librosa.feature.spectral_bandwidth mean" }
+    - { name: "spectral_bandwidth_std", unit: "Hz", method: "librosa.feature.spectral_bandwidth std" }
+    - { name: "spectral_rolloff_mean", unit: "Hz", method: "librosa.feature.spectral_rolloff mean" }
+    - { name: "spectral_rolloff_std", unit: "Hz", method: "librosa.feature.spectral_rolloff std" }
+    - { name: "spectral_contrast_mean", unit: "dB", method: "librosa.feature.spectral_contrast overall mean" }
+    - { name: "spectral_contrast_std", unit: "dB", method: "librosa.feature.spectral_contrast overall std" }
+  rhythm:
+    - { name: "tempo_bpm", unit: "BPM", method: "librosa.feature.tempo" }
+    - { name: "onset_strength_mean", unit: "relative", method: "librosa.onset.onset_strength mean" }
+    - { name: "onset_strength_std", unit: "relative", method: "librosa.onset.onset_strength std" }
+  harmonic:
+    - "chroma_01_mean..chroma_12_mean"
+    - "chroma_01_std..chroma_12_std"
+  cepstral:
+    - "mfcc_01_mean..mfcc_13_mean"
+    - "mfcc_01_std..mfcc_13_std"

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "musicscope-ai"
-version = "0.1.0-phase1"
-description = "MusicScope AI — Independent Music Audio Data Science & Multi-label Machine Learning Research Platform (Phase 1 Foundation)"
+version = "1.0.0"
+description = "MusicScope AI — Independent Music Audio Data Science & Multi-label Machine Learning Research Platform"
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
 dependencies = [
@@ -14,9 +14,11 @@ dependencies = [
     "numpy>=2.0.0,<3.0.0",
     "pandas>=2.2.0,<4.0.0",
     "scipy>=1.14.0,<2.0.0",
+    "statsmodels>=0.14.0,<1.0.0",
     "scikit-learn>=1.6.0,<2.0.0",
     "plotly>=6.0.0,<8.0.0",
     "matplotlib>=3.9.0,<4.0.0",
+    "seaborn>=0.13.0,<1.0.0",
     "streamlit>=1.40.0,<2.0.0",
     "pyarrow>=18.0.0",
     "PyYAML>=6.0.0",
@@ -27,7 +29,13 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0.0",
+    "nbformat>=5.10.0",
+    "nbconvert>=7.16.0",
+    "ipykernel>=6.29.0",
 ]
+
+[tool.setuptools.packages.find]
+include = ["src*", "dashboard*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
