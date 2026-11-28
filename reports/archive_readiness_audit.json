@@ -1,0 +1,34 @@
+{
+  "checked_at_utc": "2026-11-28T05:32:00.334808+00:00",
+  "disk_free_bytes": 52328267776,
+  "disk_free_gib": 48.73,
+  "disk_sufficient_for_pilot": true,
+  "interim_dir_exists": true,
+  "interim_entries": [
+    ".gitkeep"
+  ],
+  "extract_dir": "data\\interim\\audio_pilot",
+  "extract_dir_empty_or_absent": true,
+  "expected_tar_sha256": "05859d9181455b81debaadf94712be66c0019903bafb4eb5451d328a951d4a6a",
+  "candidate_manifest_count": 349,
+  "candidate_split_distribution": {
+    "train": 211,
+    "validation": 61,
+    "test": 77
+  },
+  "candidate_track_sha256_format_ok": true,
+  "archive_readiness": {
+    "archive_status": "MISSING",
+    "checksum": {
+      "exists": false,
+      "path": "data\\interim\\raw_30s_audio-10.tar",
+      "expected_sha256": "05859d9181455b81debaadf94712be66c0019903bafb4eb5451d328a951d4a6a",
+      "actual_sha256": "",
+      "checksum_match": false,
+      "size_bytes": 0,
+      "status": "MISSING"
+    },
+    "audit": null,
+    "error": "Archive file does not exist"
+  }
+}

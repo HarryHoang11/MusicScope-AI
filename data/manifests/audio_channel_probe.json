@@ -1,0 +1,52 @@
+{
+  "probed_at_utc": "2026-11-28T03:03:52.033095+00:00",
+  "candidate_archive": "raw_30s_audio-10.tar",
+  "disk_free_bytes": 52331614208,
+  "disk_free_gib": 48.74,
+  "audio_download_status": "BLOCKED",
+  "channels": {
+    "mtg_fast_full": {
+      "requested_url": "https://cdn.freesound.org/mtg-jamendo/raw_30s/audio/raw_30s_audio-10.tar",
+      "final_url": "https://cdn.freesound.org/mtg-jamendo/raw_30s/audio/raw_30s_audio-10.tar",
+      "status_code": 403,
+      "content_type": "",
+      "content_length": "0"
+    },
+    "mtg_fast_low": {
+      "requested_url": "https://cdn.freesound.org/mtg-jamendo/raw_30s/audio-low/raw_30s_audio-low-10.tar",
+      "final_url": "https://cdn.freesound.org/mtg-jamendo/raw_30s/audio-low/raw_30s_audio-low-10.tar",
+      "status_code": 403,
+      "content_type": "",
+      "content_length": "0"
+    },
+    "mtg_upf_full": {
+      "requested_url": "https://essentia.upf.edu/documentation/datasets/mtg-jamendo/raw_30s/audio/raw_30s_audio-10.tar",
+      "final_url": "https://cdn.freesound.org/mtg-jamendo/raw_30s/audio/raw_30s_audio-10.tar",
+      "status_code": 403,
+      "content_type": "",
+      "content_length": "0"
+    },
+    "zenodo_record": {
+      "requested_url": "https://zenodo.org/api/records/3826813",
+      "final_url": "https://zenodo.org/api/records/3826813",
+      "status_code": 200,
+      "content_type": "application/json",
+      "content_length": "",
+      "files": [
+        {
+          "key": "data.zip",
+          "size_bytes": 34922051,
+          "checksum": "md5:039ce10f267f6e4e9f72837c76d72b2f"
+        }
+      ],
+      "has_audio_archives": false
+    },
+    "gdrive_uc": {
+      "requested_url": "https://drive.google.com/uc?export=download&id=1yph1S9X8KeX7ApMtB-cwxxC1EENcvx_X",
+      "final_url": "https://drive.usercontent.google.com/download?id=1yph1S9X8KeX7ApMtB-cwxxC1EENcvx_X&export=download",
+      "status_code": 404,
+      "content_type": "text/html; charset=utf-8",
+      "content_length": "1652"
+    }
+  }
+}

@@ -1,0 +1,1 @@
+"""MusicScope AI core package."""

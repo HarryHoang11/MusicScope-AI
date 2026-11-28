@@ -1,0 +1,40 @@
+# Python & environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Raw, interim, and restricted audio/metadata artifacts (NEVER commit Jamendo audio)
+data/raw/
+data/interim/
+data/processed/*.parquet
+data/processed/*.csv
+data/manifests/*.csv
+data/splits/*.csv
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.tar
+*.tar.gz
+*.zip
+
+# Model binaries & experiment dumps
+models/artifacts/*.joblib
+models/artifacts/*.pkl
+models/experiments/*.json
+
+# Logs, temporary uploads, OS/IDE files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+tmp/
+temp_uploads/

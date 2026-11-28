@@ -1,0 +1,110 @@
+# MusicScope AI — Phase 1 Baseline Configuration (PROPOSED)
+# Status: Design baseline only. No dataset downloaded, no feature extracted, no model trained.
+
+project:
+  name: "MusicScope AI"
+  phase: "Phase 1 — Foundation & Research"
+  random_seed: 42
+  spotify_data_allowed: false
+
+dataset:
+  name: "MTG-Jamendo Dataset"
+  official_homepage: "https://mtg.github.io/mtg-jamendo-dataset/"
+  official_repo: "https://github.com/MTG/mtg-jamendo-dataset"
+  metadata_license: "CC BY-NC-SA 4.0"
+  code_license: "Apache-2.0"
+  commercial_use_allowed: false
+  preferred_split_id: "split-0"
+  preferred_subset: "autotagging_genre"
+  full_metadata_reference: "raw_30s_cleantags_50artists.tsv"
+  audio_variant_candidate: "raw_30s/audio-low"  # fallback/alternative: raw_30s/audio
+  pilot_target_tracks:
+    min: 300
+    max: 500
+  dev_target_tracks:
+    min: 1500
+    max: 3000
+
+governance:
+  require_per_track_license_audit: true
+  allow_unknown_license: false
+  allow_audio_in_git: false
+  ephemeral_upload_cleanup: true
+  leakage_stop_on_failure: true
+
+audio_processing:
+  sample_rate_hz: 22050
+  mono: true
+  analysis_window_policy: "center_30s_or_full_if_shorter"
+  max_duration_seconds: 30.0
+  min_duration_seconds: 10.0
+  n_fft: 2048
+  hop_length: 512
+  n_mfcc: 13
+  n_chroma: 12
+
+feature_schema:
+  config_id: "librosa_v1_61f"
+  join_key: "track_id"
+  audit_key: "artist_id"
+  forbidden_model_inputs:
+    - "track_id"
+    - "artist_id"
+    - "album_id"
+    - "audio_relative_path"
+    - "source_url"
+    - "jamendo_track_url"
+    - "audio_checksum_sha256"
+    - "official_split_id"
+    - "split_name"
+    - "audio_license_id"
+    - "genre_tags"
+    - "instrument_tags"
+    - "mood_theme_tags"
+    - "duration_seconds"
+  numeric_feature_groups:
+    tempo: ["tempo_bpm"]
+    energy_time: ["rms_mean", "rms_std", "zcr_mean", "zcr_std"]
+    spectral:
+      - "spectral_centroid_mean"
+      - "spectral_centroid_std"
+      - "spectral_bandwidth_mean"
+      - "spectral_bandwidth_std"
+      - "spectral_rolloff_mean"
+      - "spectral_rolloff_std"
+    cepstral: "mfcc_01..13 (mean, std)"
+    harmonic: "chroma_01..12 (mean, std)"
+
+ml_design:
+  clustering:
+    algorithm: "KMeans"
+    scaler: "StandardScaler"
+    k_grid: [2, 3, 4, 5, 6, 7, 8, 9, 10]
+    n_init: 20
+    metrics: ["inertia_elbow", "silhouette_score", "davies_bouldin_score"]
+    use_genre_labels_during_fit: false
+    post_hoc_genre_profile: true
+  pca:
+    scaler: "StandardScaler"
+    variance_thresholds: [0.80, 0.90, 0.95]
+    visualization_components: 2
+    compare_before_after_reduction: true
+  classification:
+    task_type: "multi_label"
+    label_selection_partition: "train_only"
+    candidate_label_count: [5, 8]
+    models:
+      - "DummyPriorBaseline"
+      - "OneVsRest_LogisticRegression"
+      - "OneVsRest_RandomForest"
+      - "OneVsRest_LinearSVC_Calibrated"
+    threshold_tuning_partition: "validation_only"
+    metrics:
+      - "micro_f1"
+      - "macro_f1"
+      - "micro_precision"
+      - "macro_precision"
+      - "micro_recall"
+      - "macro_recall"
+      - "hamming_loss"
+      - "subset_accuracy"
