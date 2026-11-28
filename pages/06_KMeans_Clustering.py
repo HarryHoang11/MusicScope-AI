@@ -1,4 +1,4 @@
-"""Page 06: Unsupervised K-Means Clustering (feature-only fitting, post-hoc genre inspection)."""
+"""Trang 06: Phân cụm Không giám sát K-Means (khớp thuần đặc trưng, đối chiếu thể loại hậu nghiệm)."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from src.clustering.kmeans_pipeline import (
 )
 from src.dimensionality_reduction.pca_pipeline import fit_pca_analysis
 from src.feature_extraction.extractor import FEATURE_NAMES
+from src.i18n.vi import PAGE_TEXT, rename_columns_for_display
 from src.services.analytics_service import export_table_with_provenance
 from src.visualization.plotly_charts import (
     apply_scientific_theme,
@@ -24,35 +25,32 @@ from src.visualization.plotly_charts import (
     pca_scatter_2d_or_3d,
 )
 
-init_page(
-    "K-Means Clustering",
-    "06 · Unsupervised K-Means Acoustic Clustering",
-    "Feature-only clustering with Elbow & Silhouette validation, centroid profiling, and strictly post-hoc genre inspection.",
-)
+txt = PAGE_TEXT["06"]
+init_page(txt["page_title"], txt["hero_title"], txt["hero_sub"])
 
 st.info(
-    "**Leakage Firewall:** Genre labels (`genre_tags`) and split columns are stripped before K-Means fitting "
-    "and only overlaid **after** cluster assignment for descriptive interpretation.",
+    "**Tường lửa Chống Rò rỉ Dữ liệu:** Nhãn thể loại (`genre_tags`) và cột tập chia (`split`) được tách bỏ hoàn toàn "
+    "trước khi huấn luyện K-Means và chỉ dùng **hậu nghiệm** sau khi gán cụm để mô tả diễn giải.",
     icon="🛡️",
 )
 
 df_feat, is_synth, origin = require_feature_dataset_or_preview(
     "06_kmeans",
-    "K-Means clustering requires verified extracted Pilot audio features.",
+    "Phân cụm K-Means yêu cầu bảng đặc trưng âm thanh Pilot đã trích xuất hợp lệ.",
 )
 
 if df_feat is not None:
     c1, c2, c3 = st.columns([2, 1, 1])
     with c1:
         default_cols = [c for c in FEATURE_NAMES if not c.endswith("_std")][:18]
-        selected_cols = st.multiselect("Clustering Feature Space", list(FEATURE_NAMES), default=default_cols)
+        selected_cols = st.multiselect("Không gian Đặc trưng Phân cụm", list(FEATURE_NAMES), default=default_cols)
     with c2:
-        k_choice = st.slider("Selected Clusters (K)", min_value=2, max_value=8, value=4)
+        k_choice = st.slider("Số lượng Cụm (K)", min_value=2, max_value=8, value=4)
     with c3:
-        train_only = st.checkbox("Fit on train split only", value=True)
+        train_only = st.checkbox("Chỉ khớp trên tập train", value=True)
 
     if len(selected_cols) < 2:
-        st.warning("Select at least 2 numeric features for K-Means clustering.")
+        st.warning("Hãy chọn ít nhất 2 đặc trưng số học để chạy phân cụm K-Means.")
     else:
         work_df = (
             df_feat[df_feat["split"] == "train"].copy()
@@ -61,34 +59,35 @@ if df_feat is not None:
         )
         X_df = work_df[selected_cols]
 
-        sweep_df, _ = run_kmeans_k_sweep(X_df, k_values=list(range(2, min(9, len(work_df)))))
-        fit_res = fit_kmeans_clustering(X_df, n_clusters=k_choice)
+        with st.spinner("Đang khảo sát các giá trị K và khớp phân cụm K-Means..."):
+            sweep_df, _ = run_kmeans_k_sweep(X_df, k_values=list(range(2, min(9, len(work_df)))))
+            fit_res = fit_kmeans_clustering(X_df, n_clusters=k_choice)
 
         k_cols = st.columns(4)
-        render_kpi_card(k_cols[0], "Tracks Clustered", f"{len(work_df):,}", "Train partition" if train_only else "All loaded")
-        render_kpi_card(k_cols[1], "Selected K", f"{k_choice}", "Zero genre labels used")
-        render_kpi_card(k_cols[2], "Silhouette Score", f"{fit_res['silhouette_score']:.3f}", "Higher is tighter [-1, 1]")
-        render_kpi_card(k_cols[3], "Davies-Bouldin Index", f"{fit_res['davies_bouldin_index']:.3f}", "Lower is better")
+        render_kpi_card(k_cols[0], "Số Bản nhạc Phân cụm", f"{len(work_df):,}", "Tập huấn luyện (train)" if train_only else "Toàn bộ tập nạp")
+        render_kpi_card(k_cols[1], "Số Cụm Chọn (K)", f"{k_choice}", "Không sử dụng nhãn thể loại")
+        render_kpi_card(k_cols[2], "Chỉ số Silhouette", f"{fit_res['silhouette_score']:.3f}", "Càng gần 1 càng tách cụm tốt [-1, 1]")
+        render_kpi_card(k_cols[3], "Chỉ số Davies–Bouldin", f"{fit_res['davies_bouldin_index']:.3f}", "Giá trị càng thấp càng tốt")
 
         left, right = st.columns([3, 2])
         with left:
             render_plotly_chart(
-                kmeans_elbow_and_silhouette(sweep_df, caption=f"Origin: {origin}"),
+                kmeans_elbow_and_silhouette(sweep_df, caption=f"Nguồn: {origin}"),
                 key="km_sweep",
             )
         with right:
             size_df = fit_res["size_distribution"].copy()
-            size_df["cluster_label"] = "Cluster " + size_df["cluster"].astype(str)
+            size_df["Nhãn cụm"] = "Cụm " + size_df["cluster"].astype(str)
             render_plotly_chart(
                 bar_distribution(
                     size_df,
-                    "cluster_label",
+                    "Nhãn cụm",
                     "track_count",
-                    "Cluster Size Distribution",
-                    "Cluster",
-                    "Tracks",
-                    caption=f"Origin: {origin}",
-                    color_col="cluster_label",
+                    "Phân bố Kích thước Các cụm",
+                    "Cụm",
+                    "Số lượng bản nhạc",
+                    caption=f"Nguồn: {origin}",
+                    color_col="Nhãn cụm",
                 ),
                 key="km_sizes",
             )
@@ -99,35 +98,38 @@ if df_feat is not None:
         render_plotly_chart(
             pca_scatter_2d_or_3d(
                 pca_vis["Z_train"],
-                pd.Series([f"Cluster {c}" for c in fit_res["labels"]], index=work_df.index),
+                pd.Series([f"Cụm {c}" for c in fit_res["labels"]], index=work_df.index),
                 hover_df=work_df[hover_cols] if hover_cols else None,
                 n_dims=2,
                 variance_ratios=evr,
-                title=f"Cluster Projection onto PCA 2D Space (K={k_choice})",
-                caption=f"Origin: {origin} | Unsupervised fit followed by PCA visualization",
+                title=f"Phân bố Các cụm trên Không gian Chiếu PCA 2D (K={k_choice})",
+                caption=f"Nguồn: {origin} | Phân cụm không giám sát, dùng PCA chỉ để trực quan hóa",
             ),
             key="km_pca_scatter",
         )
 
-        st.markdown("#### Standardized Cluster Centroid Profiles (Z-Scores)")
+        st.markdown("#### Hồ sơ Tâm cụm Chuẩn hóa (Điểm Z-Score)")
         centroids = fit_res["centroids_scaled"].copy()
-        centroids.index = [f"Cluster {i}" for i in centroids.index]
+        centroids.index = [f"Cụm {i}" for i in centroids.index]
         hm = px.imshow(
             centroids,
             color_continuous_scale="RdBu_r",
             zmin=-2.0,
             zmax=2.0,
             aspect="auto",
-            labels=dict(x="Audio Feature", y="Cluster", color="Mean Z-Score"),
+            labels=dict(x="Đặc trưng âm thanh", y="Cụm", color="Z-Score Trung bình"),
         )
-        render_plotly_chart(apply_scientific_theme(hm, "Cluster Centroid Feature Signatures", f"Origin: {origin}", height=360), key="km_centroids")
+        render_plotly_chart(apply_scientific_theme(hm, "Đặc trưng Đại diện Từng Tâm cụm", f"Nguồn: {origin}", height=360), key="km_centroids")
 
         if "genre_tags" in work_df.columns:
-            st.markdown("#### Post-Hoc Genre Composition by Cluster (% Row Share)")
+            st.markdown("#### Đối chiếu Hậu nghiệm Tỷ lệ Thể loại theo Cụm (% Theo hàng)")
             posthoc = analyze_posthoc_genre_composition(fit_res["labels"], work_df["genre_tags"], top_n_genres=8)
             if not posthoc.empty:
-                posthoc.index = [f"Cluster {i}" for i in posthoc.index]
+                posthoc.index = [f"Cụm {i}" for i in posthoc.index]
                 st.dataframe(posthoc, use_container_width=True)
+
+        st.markdown("#### Bảng Kích thước Chi tiết")
+        st.dataframe(rename_columns_for_display(fit_res["size_distribution"]), use_container_width=True, hide_index=True)
 
         clustered_export = work_df[[c for c in ["track_id", "artist_id", "split", "genre_tags"] if c in work_df.columns]].copy()
         clustered_export["cluster_id"] = fit_res["labels"]
@@ -138,4 +140,4 @@ if df_feat is not None:
             data_status=origin,
             source_dataset=origin,
         )
-        st.download_button("Export Cluster Assignments CSV", data=csv_bytes, file_name="kmeans_assignments.csv", mime="text/csv")
+        st.download_button("Tải xuống Bảng Phân cụm CSV", data=csv_bytes, file_name="kmeans_assignments.csv", mime="text/csv")

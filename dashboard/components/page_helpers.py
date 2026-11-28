@@ -1,4 +1,4 @@
-"""Shared page setup and data-gate helper to avoid boilerplate duplication across pages."""
+"""Hàm dùng chung cho thiết lập trang và cổng kiểm soát dữ liệu thật / xem trước tổng hợp."""
 
 from __future__ import annotations
 
@@ -8,11 +8,12 @@ import streamlit as st
 from dashboard.components.sidebar import render_sidebar
 from dashboard.components.status import render_page_header, render_synthetic_warning_banner
 from dashboard.theme import inject_theme
+from src.i18n.vi import COMMON, translate_runtime_status
 from src.services.analytics_service import get_feature_dataset_for_page
 
 
 def init_page(page_title: str, hero_title: str, subtitle: str) -> None:
-    """Apply consistent page config, theme, sidebar, hero header, and status banner."""
+    """Thiết lập cấu hình trang, theme Dark-Navy, sidebar tiếng Việt và banner trạng thái."""
     st.set_page_config(page_title=f"{page_title} | MusicScope AI", page_icon="🎵", layout="wide")
     inject_theme()
     render_sidebar()
@@ -20,25 +21,25 @@ def init_page(page_title: str, hero_title: str, subtitle: str) -> None:
 
 
 def require_feature_dataset_or_preview(page_key: str, block_reason: str) -> tuple[pd.DataFrame | None, bool, str]:
-    """Load verified audio features or offer explicit labeled synthetic UI/algorithm preview."""
+    """Tải bảng đặc trưng đã xác minh hoặc cung cấp chế độ xem trước dữ liệu tổng hợp có nhãn rõ."""
     df_real, _, status_msg = get_feature_dataset_for_page(use_synthetic_preview=False)
     if df_real is not None:
-        return df_real, False, status_msg
+        return df_real, False, translate_runtime_status(status_msg)
 
+    status_vi = translate_runtime_status(status_msg)
     st.error(
-        f"**Real Audio Research Blocked (`{status_msg}`):** {block_reason} "
-        "No fabricated MTG-Jamendo audio features are stored.",
+        f"**{COMMON['blocked_prefix']} (`{status_vi}`):** {block_reason} {COMMON['no_fabricated_note']}",
         icon="🚫",
     )
     use_synth = st.toggle(
-        "Enable Synthetic Preview Mode (UI & Algorithm Verification Only)",
+        COMMON["synth_toggle"],
         value=False,
         key=f"synth_toggle_{page_key}",
     )
     if not use_synth:
-        st.info("Toggle **Synthetic Preview Mode** above to test charts and algorithms on synthetic fixtures.")
-        return None, False, status_msg
+        st.info(COMMON["synth_prompt_info"])
+        return None, False, status_vi
 
     df_synth, is_synth, origin = get_feature_dataset_for_page(use_synthetic_preview=True)
     render_synthetic_warning_banner()
-    return df_synth, is_synth, origin
+    return df_synth, is_synth, translate_runtime_status(origin)

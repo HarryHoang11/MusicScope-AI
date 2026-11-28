@@ -13,8 +13,10 @@ import pandas as pd
 from src.config import (
     EXPORTS_DIR,
     MANIFESTS_DIR,
+    PROJECT_ROOT,
     RAW_METADATA_DIR,
     SPLITS_DIR,
+    TABLES_DIR,
     PlatformStatus,
     inspect_platform_status,
 )
@@ -64,7 +66,7 @@ def get_split_audit_dict() -> dict[str, Any]:
 
 
 def get_license_summary_dict() -> dict[str, int]:
-    """Read real license counts from audio_licenses.csv."""
+    """Read real license counts from audio_licenses.csv, raw txt, or verified summary CSV."""
     lic_csv = MANIFESTS_DIR / "audio_licenses.csv"
     if lic_csv.is_file():
         s = pd.read_csv(lic_csv, usecols=["license_category"])["license_category"].value_counts().to_dict()
@@ -73,6 +75,13 @@ def get_license_summary_dict() -> dict[str, int]:
     if lic_txt.is_file():
         _, summary = parse_audio_licenses(lic_txt)
         return summary["category_counts"]
+    verified_csv = TABLES_DIR / "verified_license_distribution.csv"
+    if verified_csv.is_file():
+        df_lic = pd.read_csv(verified_csv)
+        return {str(r["license_category"]): int(r["track_count"]) for _, r in df_lic.iterrows()}
+    cat_df = load_metadata_catalog()
+    if not cat_df.empty and "license_category" in cat_df.columns:
+        return {str(k): int(v) for k, v in cat_df["license_category"].value_counts().to_dict().items()}
     return {}
 
 
@@ -122,7 +131,7 @@ def paginate_dataframe(df: pd.DataFrame, page: int, page_size: int = 50) -> tupl
 def get_feature_dataset_for_page(use_synthetic_preview: bool = False) -> tuple[pd.DataFrame | None, bool, str]:
     """Return real extracted feature table if verified, or labeled synthetic fixture if requested."""
     st = inspect_platform_status()
-    real_parquet = Path("data/processed/music_features.parquet")
+    real_parquet = PROJECT_ROOT / "data" / "processed" / "music_features.parquet"
     if st.audio_status == "VERIFIED" and real_parquet.is_file():
         return pd.read_parquet(real_parquet), False, "MTG_JAMENDO_VERIFIED_PILOT"
     if use_synthetic_preview:
@@ -160,9 +169,9 @@ def analyze_uploaded_audio_bytes(file_bytes: bytes, filename: str) -> dict[str, 
         "feature_catalog": get_feature_catalog_df(),
         "classification_available": st.trained_model_available,
         "classification_notice": (
-            "CLASSIFICATION MODEL NOT AVAILABLE — Real MTG-Jamendo audio training is BLOCKED."
+            "MÔ HÌNH PHÂN LOẠI CHƯA KHẢ DỤNG — Quá trình huấn luyện trên audio MTG-Jamendo thật đang bị chặn."
             if not st.trained_model_available
-            else "Trained model available"
+            else "Đã có mô hình phân loại xác minh"
         ),
     }
 
@@ -174,18 +183,27 @@ def export_table_with_provenance(
     source_dataset: str,
 ) -> tuple[bytes, dict[str, Any], Path, Path]:
     """Write CSV + provenance JSON sidecar under outputs/exports/ and return download bytes."""
-    EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    csv_path = EXPORTS_DIR / f"{export_stem}.csv"
-    prov_path = EXPORTS_DIR / f"{export_stem}_provenance.json"
-
     csv_bytes = df.to_csv(index=False).encode("utf-8")
-    csv_path.write_bytes(csv_bytes)
-
     prov = build_provenance_record(
-        artifact_name=csv_path.name,
+        artifact_name=f"{export_stem}.csv",
         data_status=data_status,
         source_dataset=source_dataset,
         config_snapshot={"row_count": len(df), "columns": list(df.columns)},
     )
-    prov_path.write_text(json.dumps(prov, indent=2), encoding="utf-8")
+
+    target_dir = EXPORTS_DIR
+    try:
+        target_dir.mkdir(parents=True, exist_ok=True)
+        csv_path = target_dir / f"{export_stem}.csv"
+        prov_path = target_dir / f"{export_stem}_provenance.json"
+        csv_path.write_bytes(csv_bytes)
+        prov_path.write_text(json.dumps(prov, indent=2), encoding="utf-8")
+    except OSError:
+        target_dir = Path(tempfile.gettempdir()) / "musicscope_exports"
+        target_dir.mkdir(parents=True, exist_ok=True)
+        csv_path = target_dir / f"{export_stem}.csv"
+        prov_path = target_dir / f"{export_stem}_provenance.json"
+        csv_path.write_bytes(csv_bytes)
+        prov_path.write_text(json.dumps(prov, indent=2), encoding="utf-8")
+
     return csv_bytes, prov, csv_path, prov_path

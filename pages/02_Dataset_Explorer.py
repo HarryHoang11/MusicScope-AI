@@ -1,4 +1,4 @@
-"""Page 02: Interactive MTG-Jamendo Metadata Explorer."""
+"""Trang 02: Trình Khám phá Siêu dữ liệu MTG-Jamendo Tương tác."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import streamlit as st
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
+from src.i18n.vi import COMMON, PAGE_TEXT, translate_runtime_status
 from src.preprocessing.dataset_builder import load_metadata_catalog
 from src.services.analytics_service import (
     export_table_with_provenance,
@@ -16,123 +17,143 @@ from src.services.analytics_service import (
 )
 from src.visualization.plotly_charts import bar_distribution
 
-init_page(
-    "Dataset Explorer",
-    "02 · MTG-Jamendo Metadata Explorer (Verified Real Metadata)",
-    "Explore 55,609 tracks, 3,565 artists, tag taxonomies, artist-disjoint splits, and Creative Commons licenses.",
-)
+txt = PAGE_TEXT["02"]
+init_page(txt["page_title"], txt["hero_title"], txt["hero_sub"])
 
-df_meta = load_metadata_catalog()
+with st.spinner("Đang tải danh mục siêu dữ liệu..."):
+    df_meta = load_metadata_catalog()
+
+SPLIT_LABELS_VI = {
+    "ALL": "Tất cả",
+    "train": "train (Huấn luyện)",
+    "validation": "validation (Kiểm định)",
+    "test": "test (Đánh giá)",
+    "unassigned": "Chưa gán split-0",
+}
+CAT_LABELS_VI = {
+    "ALL": "Tất cả nhóm nhãn",
+    "genre": "Thể loại nhạc (genre)",
+    "instrument": "Nhạc cụ (instrument)",
+    "mood/theme": "Cảm xúc / Chủ đề (mood/theme)",
+}
 
 with st.sidebar:
-    st.markdown("### Metadata Filters")
+    st.markdown("### Bộ lọc Siêu dữ liệu")
     all_genres = sorted(df_meta["genre_tags"].loc[df_meta["genre_tags"] != ""].str.split("|").explode().unique().tolist())
-    sel_genre = st.selectbox("Genre", ["ALL", *all_genres])
-    sel_split = st.selectbox("Split (split-0)", ["ALL", "train", "validation", "test", "unassigned"])
-    sel_cat = st.selectbox("Tag Category", ["ALL", "genre", "instrument", "mood/theme"])
+    sel_genre = st.selectbox("Thể loại nhạc (Genre)", ["ALL", *all_genres], format_func=lambda v: "Tất cả thể loại" if v == "ALL" else v)
+    sel_split = st.selectbox("Tập chia (split-0)", ["ALL", "train", "validation", "test", "unassigned"], format_func=lambda v: SPLIT_LABELS_VI.get(v, v))
+    sel_cat = st.selectbox("Nhóm nhãn", ["ALL", "genre", "instrument", "mood/theme"], format_func=lambda v: CAT_LABELS_VI.get(v, v))
     lic_opts = ["ALL", "ELIGIBLE_ONLY", *sorted(df_meta["license_category"].unique().tolist())]
-    sel_lic = st.selectbox("License", lic_opts)
-    artist_q = st.text_input("Artist / Track Search", "")
+    sel_lic = st.selectbox(
+        "Giấy phép Creative Commons",
+        lic_opts,
+        format_func=lambda v: "Tất cả giấy phép" if v == "ALL" else ("Chỉ giấy phép hợp lệ (Non-ND)" if v == "ELIGIBLE_ONLY" else v),
+    )
+    artist_q = st.text_input("Tìm kiếm Nghệ sĩ / Tên bài hát", placeholder="Nhập mã hoặc tên nghệ sĩ, tiêu đề...")
 
 filtered = filter_metadata_catalog(df_meta, sel_genre, artist_q, sel_lic, sel_split, sel_cat)
 
 c1, c2, c3, c4 = st.columns(4)
-render_kpi_card(c1, "Filtered Tracks", f"{len(filtered):,}", f"of {len(df_meta):,} total")
-render_kpi_card(c2, "Unique Artists", f"{filtered['artist_id'].nunique():,}", "In filtered view")
-render_kpi_card(c3, "Eligible Tracks", f"{int((filtered['eligibility_decision'] == 'ELIGIBLE').sum()):,}", "Non-ND CC licenses")
-render_kpi_card(c4, "Multi-Label Genre Tracks", f"{int((filtered['n_genre_tags'] >= 2).sum()):,}", "Tracks with >=2 genres")
+render_kpi_card(c1, "Bản nhạc Đang lọc", f"{len(filtered):,}", f"Trong tổng số {len(df_meta):,} bản nhạc")
+render_kpi_card(c2, "Số lượng Nghệ sĩ", f"{filtered['artist_id'].nunique():,}", "Trong phạm vi đang lọc")
+render_kpi_card(c3, "Bản nhạc Hợp lệ", f"{int((filtered['eligibility_decision'] == 'ELIGIBLE').sum()):,}", "Giấy phép CC cho phép trích xuất")
+render_kpi_card(c4, "Bản nhạc Đa nhãn Thể loại", f"{int((filtered['n_genre_tags'] >= 2).sum()):,}", "Có từ 2 thể loại trở lên")
 
-tabs = st.tabs(["Distributions", "Data Table & Pagination", "Licensed Export"])
+tabs = st.tabs(["Phân bố Dữ liệu", "Bảng Dữ liệu & Phân trang", "Xuất Dữ liệu Hợp lệ"])
 
 with tabs[0]:
-    t1, t2 = st.columns(2)
-    with t1:
-        g_top = (
-            filtered["genre_tags"].loc[filtered["genre_tags"] != ""].str.split("|").explode()
-            .value_counts().head(15).rename_axis("Genre").reset_index(name="Tracks")
-        )
-        if not g_top.empty:
-            render_plotly_chart(
-                bar_distribution(g_top, "Genre", "Tracks", "Top 15 Genre Tags (Filtered)", "Genre", "Tracks", horizontal=True),
-                key="de_genre",
+    if filtered.empty:
+        st.info("Hiện chưa có dữ liệu khớp bộ lọc đã chọn. Hãy nới lỏng điều kiện lọc ở Sidebar.")
+    else:
+        t1, t2 = st.columns(2)
+        with t1:
+            g_top = (
+                filtered["genre_tags"].loc[filtered["genre_tags"] != ""].str.split("|").explode()
+                .value_counts().head(15).rename_axis("Thể loại").reset_index(name="Số lượng bản nhạc")
             )
-        i_top = (
-            filtered["instrument_tags"].loc[filtered["instrument_tags"] != ""].str.split("|").explode()
-            .value_counts().head(12).rename_axis("Instrument").reset_index(name="Tracks")
-        )
-        if not i_top.empty:
-            render_plotly_chart(
-                bar_distribution(i_top, "Instrument", "Tracks", "Top 12 Instrument Tags", "Instrument", "Tracks", horizontal=True),
-                key="de_inst",
+            if not g_top.empty:
+                render_plotly_chart(
+                    bar_distribution(g_top, "Thể loại", "Số lượng bản nhạc", "Top 15 Thể loại Phổ biến (Theo bộ lọc)", "Thể loại nhạc", "Số lượng bản nhạc", horizontal=True),
+                    key="de_genre",
+                )
+            i_top = (
+                filtered["instrument_tags"].loc[filtered["instrument_tags"] != ""].str.split("|").explode()
+                .value_counts().head(12).rename_axis("Nhạc cụ").reset_index(name="Số lượng bản nhạc")
             )
-    with t2:
-        m_top = (
-            filtered["mood_theme_tags"].loc[filtered["mood_theme_tags"] != ""].str.split("|").explode()
-            .value_counts().head(12).rename_axis("Mood/Theme").reset_index(name="Tracks")
-        )
-        if not m_top.empty:
-            render_plotly_chart(
-                bar_distribution(m_top, "Mood/Theme", "Tracks", "Top 12 Mood/Theme Tags", "Mood/Theme", "Tracks", horizontal=True),
-                key="de_mood",
+            if not i_top.empty:
+                render_plotly_chart(
+                    bar_distribution(i_top, "Nhạc cụ", "Số lượng bản nhạc", "Top 12 Nhãn Nhạc cụ", "Nhạc cụ", "Số lượng bản nhạc", horizontal=True),
+                    key="de_inst",
+                )
+        with t2:
+            m_top = (
+                filtered["mood_theme_tags"].loc[filtered["mood_theme_tags"] != ""].str.split("|").explode()
+                .value_counts().head(12).rename_axis("Cảm xúc / Chủ đề").reset_index(name="Số lượng bản nhạc")
             )
-        ml_df = (
-            filtered.loc[filtered["n_genre_tags"] > 0, "n_genre_tags"]
-            .value_counts().sort_index().rename_axis("Genres per Track").reset_index(name="Tracks")
-        )
-        if not ml_df.empty:
-            render_plotly_chart(
-                bar_distribution(ml_df, "Genres per Track", "Tracks", "Multi-label Genre Cardinality", "Genre Tags per Track", "Tracks"),
-                key="de_ml",
+            if not m_top.empty:
+                render_plotly_chart(
+                    bar_distribution(m_top, "Cảm xúc / Chủ đề", "Số lượng bản nhạc", "Top 12 Nhãn Cảm xúc / Chủ đề", "Cảm xúc / Chủ đề", "Số lượng bản nhạc", horizontal=True),
+                    key="de_mood",
+                )
+            ml_df = (
+                filtered.loc[filtered["n_genre_tags"] > 0, "n_genre_tags"]
+                .value_counts().sort_index().rename_axis("Số thể loại / bản nhạc").reset_index(name="Số lượng bản nhạc")
             )
+            if not ml_df.empty:
+                render_plotly_chart(
+                    bar_distribution(ml_df, "Số thể loại / bản nhạc", "Số lượng bản nhạc", "Phân bố Số Thể loại Trên Mỗi Bản nhạc", "Số nhãn thể loại", "Số lượng bản nhạc"),
+                    key="de_ml",
+                )
 
-    s1, s2, s3 = st.columns(3)
-    with s1:
-        sp_df = filtered["split"].value_counts().rename_axis("Split").reset_index(name="Tracks")
-        render_plotly_chart(bar_distribution(sp_df, "Split", "Tracks", "Split Distribution", "Partition", "Tracks"), key="de_sp")
-    with s2:
-        lc_df = filtered["license_category"].value_counts().rename_axis("License").reset_index(name="Tracks")
-        render_plotly_chart(bar_distribution(lc_df, "License", "Tracks", "License Distribution", "CC License", "Tracks"), key="de_lc")
-    with s3:
-        art_top = filtered["artist_id"].value_counts().head(12).rename_axis("Artist ID").reset_index(name="Tracks")
-        render_plotly_chart(bar_distribution(art_top, "Artist ID", "Tracks", "Top 12 Artists by Track Count", "Artist ID", "Tracks", horizontal=True), key="de_art")
+        s1, s2, s3 = st.columns(3)
+        with s1:
+            sp_df = filtered["split"].value_counts().rename_axis("Tập chia").reset_index(name="Số lượng bản nhạc")
+            render_plotly_chart(bar_distribution(sp_df, "Tập chia", "Số lượng bản nhạc", "Phân bố theo Tập chia", "Tập chia", "Số lượng bản nhạc"), key="de_sp")
+        with s2:
+            lc_df = filtered["license_category"].value_counts().rename_axis("Giấy phép").reset_index(name="Số lượng bản nhạc")
+            render_plotly_chart(bar_distribution(lc_df, "Giấy phép", "Số lượng bản nhạc", "Phân bố Giấy phép CC", "Loại giấy phép CC", "Số lượng bản nhạc"), key="de_lc")
+        with s3:
+            art_top = filtered["artist_id"].value_counts().head(12).rename_axis("Mã nghệ sĩ").reset_index(name="Số lượng bản nhạc")
+            render_plotly_chart(bar_distribution(art_top, "Mã nghệ sĩ", "Số lượng bản nhạc", "Top 12 Nghệ sĩ Có nhiều Bài nhất", "Mã nghệ sĩ", "Số lượng bản nhạc", horizontal=True), key="de_art")
 
 with tabs[1]:
-    page_size = st.selectbox("Rows per page", [25, 50, 100], index=1)
+    page_size = st.selectbox("Số dòng mỗi trang", [25, 50, 100], index=1)
     total_pages = max(1, (len(filtered) + page_size - 1) // page_size)
-    page_num = st.number_input("Page", min_value=1, max_value=total_pages, value=1, step=1)
+    page_num = st.number_input("Trang số", min_value=1, max_value=total_pages, value=1, step=1)
     page_df, _ = paginate_dataframe(filtered, int(page_num), int(page_size))
     display_df = pd.DataFrame(
         {
-            "TRACK_ID": page_df["track_id"],
-            "ARTIST_ID": page_df["artist_id"],
-            "TRACK_TITLE": page_df["track_title"],
-            "ARTIST_NAME": page_df["artist_name"],
-            "TAGS": (
+            "Mã bản nhạc": page_df["track_id"],
+            "Mã nghệ sĩ": page_df["artist_id"],
+            "Tên bản nhạc": page_df["track_title"],
+            "Nghệ sĩ": page_df["artist_name"],
+            "Nhãn (Tags gốc)": (
                 page_df["genre_tags"].fillna("")
-                + page_df["instrument_tags"].apply(lambda s: f" | inst:{s}" if s else "")
-                + page_df["mood_theme_tags"].apply(lambda s: f" | mood:{s}" if s else "")
+                + page_df["instrument_tags"].apply(lambda s: f" | nhạc cụ:{s}" if s else "")
+                + page_df["mood_theme_tags"].apply(lambda s: f" | cảm xúc:{s}" if s else "")
             ),
-            "SPLIT": page_df["split"],
-            "LICENSE_STATUS": page_df["license_status"] + " (" + page_df["license_category"] + ")",
+            "Tập chia": page_df["split"],
+            "Trạng thái giấy phép": page_df["license_status"] + " (" + page_df["license_category"] + ")",
         }
     )
-    st.caption(f"Showing page {int(page_num)} of {total_pages} ({len(filtered):,} matching tracks).")
+    st.caption(f"Đang hiển thị trang {int(page_num)} / {total_pages} ({len(filtered):,} bản nhạc khớp điều kiện).")
     st.dataframe(display_df, use_container_width=True, hide_index=True)
 
 with tabs[2]:
     licensed_only = filtered[filtered["eligibility_decision"] == "ELIGIBLE"].copy()
     st.info(
-        f"Export restricts to **{len(licensed_only):,}** license-eligible tracks (`ELIGIBLE` non-ND Creative Commons). "
-        "ND/REQUIRES_REVIEW rows are excluded from export.",
+        f"Chức năng xuất dữ liệu chỉ bao gồm **{len(licensed_only):,}** bản nhạc đủ điều kiện giấy phép (`ELIGIBLE` Non-ND Creative Commons). "
+        "Các bản nhạc có giấy phép `ND` / `REQUIRES_REVIEW` tự động bị loại trừ.",
         icon="📄",
     )
-    if st.button("Prepare Licensed Metadata CSV Export", disabled=licensed_only.empty):
+    if st.button("Chuẩn bị Tệp CSV Siêu dữ liệu Hợp lệ", disabled=licensed_only.empty):
         export_cols = ["track_id", "artist_id", "track_title", "artist_name", "genre_tags", "instrument_tags", "mood_theme_tags", "split", "license_category", "license_url"]
         csv_bytes, prov, _, _ = export_table_with_provenance(
             licensed_only[export_cols],
             "licensed_metadata_export",
-            data_status="VERIFIED_METADATA_ELIGIBLE_ONLY",
+            data_status=translate_runtime_status("METADATA_VERIFIED"),
             source_dataset="MTG-Jamendo Metadata (CC BY-NC-SA 4.0)",
         )
-        st.download_button("Download CSV", data=csv_bytes, file_name="musicscope_licensed_metadata.csv", mime="text/csv")
+        st.success(COMMON["export_success"], icon="✅")
+        st.download_button("Tải xuống Tệp CSV", data=csv_bytes, file_name="musicscope_licensed_metadata.csv", mime="text/csv")
         st.json(prov)

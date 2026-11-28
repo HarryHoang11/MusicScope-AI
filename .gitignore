@@ -28,7 +28,13 @@ data/splits/*.csv
 # Model binaries & experiment dumps
 models/artifacts/*.joblib
 models/artifacts/*.pkl
+models/trained/*.joblib
+models/trained/*.pkl
 models/experiments/*.json
+
+# Release packages & local Streamlit secrets
+dist/*.zip
+.streamlit/secrets.toml
 
 # Logs, temporary uploads, OS/IDE files
 *.log

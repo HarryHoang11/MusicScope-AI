@@ -1,4 +1,4 @@
-"""Page 07: Leak-Free Principal Component Analysis (PCA) & Feature Space Compression."""
+"""Trang 07: Phân tích Thành phần Chính (PCA) & Giảm chiều Không gian Đặc trưng."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page, require_feature_dataset_or_preview
 from src.dimensionality_reduction.pca_pipeline import compare_kmeans_before_after_pca, fit_pca_analysis
 from src.feature_extraction.extractor import FEATURE_NAMES
+from src.i18n.vi import PAGE_TEXT, rename_columns_for_display
 from src.services.analytics_service import export_table_with_provenance
 from src.visualization.plotly_charts import (
     apply_scientific_theme,
@@ -18,34 +19,32 @@ from src.visualization.plotly_charts import (
     pca_scatter_2d_or_3d,
 )
 
-init_page(
-    "PCA Analysis",
-    "07 · Principal Component Analysis (PCA)",
-    "Train-only scaler & PCA fitting with cumulative variance diagnostics, component loadings, and 2D/3D acoustic projection.",
-)
+txt = PAGE_TEXT["07"]
+init_page(txt["page_title"], txt["hero_title"], txt["hero_sub"])
 
 st.info(
-    "**Split Integrity:** StandardScaler and PCA are fit strictly on the `train` partition, then applied via "
-    "`.transform()` to `validation` and `test` partitions without refitting.",
+    "**Toàn vẹn Tập chia:** Bộ chuẩn hóa `StandardScaler` và `PCA` chỉ khớp trên tập `train`, sau đó dùng `.transform()` "
+    "áp dụng sang tập `validation` và `test` mà tuyệt đối không khớp lại.",
     icon="🛡️",
 )
 
 df_feat, is_synth, origin = require_feature_dataset_or_preview(
     "07_pca",
-    "PCA feature compression awaits verified extracted Pilot audio features.",
+    "Giảm chiều PCA đang chờ bộ đặc trưng âm thanh Pilot thật được giải mã.",
 )
 
 if df_feat is not None:
+    color_labels = {"split": "Tập chia (split)", "primary_genre": "Thể loại chính (hậu nghiệm)"}
     c1, c2, c3 = st.columns([2, 1, 1])
     with c1:
-        selected_cols = st.multiselect("Input Acoustic Features", list(FEATURE_NAMES), default=list(FEATURE_NAMES)[:24])
+        selected_cols = st.multiselect("Chọn Đặc trưng Âm học Đầu vào", list(FEATURE_NAMES), default=list(FEATURE_NAMES)[:24])
     with c2:
-        view_dims = st.radio("Scatter Dimensions", [2, 3], horizontal=True)
+        view_dims = st.radio("Số chiều Biểu đồ Phân tán", [2, 3], format_func=lambda d: f"{d}D", horizontal=True)
     with c3:
-        color_mode = st.selectbox("Color Projection By", ["split", "primary_genre"], index=0)
+        color_mode = st.selectbox("Tô màu Điểm Chiếu theo", ["split", "primary_genre"], format_func=lambda k: color_labels[k], index=0)
 
     if len(selected_cols) < 3:
-        st.warning("Select at least 3 features to compute 2D/3D PCA projections.")
+        st.warning("Hãy chọn ít nhất 3 đặc trưng để tính và chiếu PCA 2D/3D.")
     else:
         has_split = "split" in df_feat.columns
         train_df = df_feat[df_feat["split"] == "train"].copy() if has_split else df_feat.copy()
@@ -61,19 +60,19 @@ if df_feat is not None:
         evr = var_df["explained_variance_ratio"].to_numpy()
 
         k_cols = st.columns(4)
-        render_kpi_card(k_cols[0], "Input Features", f"{len(selected_cols)}", f"Train rows: {len(train_df):,}")
-        render_kpi_card(k_cols[1], "80% Variance PCs", f"{thresh['n_components_80pct']}", "Compact subspace")
-        render_kpi_card(k_cols[2], "90% Variance PCs", f"{thresh['n_components_90pct']}", "Target compression")
-        render_kpi_card(k_cols[3], "95% Variance PCs", f"{thresh['n_components_95pct']}", "High-fidelity subspace")
+        render_kpi_card(k_cols[0], "Số Đặc trưng Đầu vào", f"{len(selected_cols)}", f"Số bản nhạc train: {len(train_df):,}")
+        render_kpi_card(k_cols[1], "Số PC đạt 80% Phương sai", f"{thresh['n_components_80pct']}", "Không gian nén gọn")
+        render_kpi_card(k_cols[2], "Số PC đạt 90% Phương sai", f"{thresh['n_components_90pct']}", "Ngưỡng nén mục tiêu")
+        render_kpi_card(k_cols[3], "Số PC đạt 95% Phương sai", f"{thresh['n_components_95pct']}", "Độ trung thực cao")
 
-        render_plotly_chart(pca_scree_plot(var_df, caption=f"Origin: {origin} | Fit on train split"), key="pca_scree")
+        render_plotly_chart(pca_scree_plot(var_df, caption=f"Nguồn: {origin} | Khớp trên tập train"), key="pca_scree")
 
         if color_mode == "primary_genre" and "genre_tags" in train_df.columns:
-            color_series = train_df["genre_tags"].fillna("unknown").astype(str).str.split("|").str[0]
+            color_series = train_df["genre_tags"].fillna("chưa rõ").astype(str).str.split("|").str[0]
         elif has_split:
             color_series = train_df["split"]
         else:
-            color_series = pd.Series(["track"] * len(train_df), index=train_df.index)
+            color_series = pd.Series(["bản nhạc"] * len(train_df), index=train_df.index)
 
         hover_cols = [c for c in ["track_id", "genre_tags", "tempo_bpm", "rms_mean"] if c in train_df.columns]
         render_plotly_chart(
@@ -83,13 +82,13 @@ if df_feat is not None:
                 hover_df=train_df[hover_cols] if hover_cols else None,
                 n_dims=view_dims,
                 variance_ratios=evr,
-                title=f"Train Partition {view_dims}D PCA Projection",
-                caption=f"Origin: {origin}",
+                title=f"Phép chiếu PCA {view_dims}D trên Tập Huấn luyện (Train)",
+                caption=f"Nguồn: {origin}",
             ),
             key="pca_proj",
         )
 
-        st.markdown("#### Feature Loadings Matrix (First 4 Principal Components)")
+        st.markdown("#### Ma trận Trọng số Tải Đặc trưng (4 Thành phần Chính Đầu tiên)")
         top_pcs = [c for c in ["PC1", "PC2", "PC3", "PC4"] if c in pca_res["loadings_df"].columns]
         load_sub = pca_res["loadings_df"][top_pcs]
         hm = px.imshow(
@@ -98,13 +97,13 @@ if df_feat is not None:
             zmin=-0.6,
             zmax=0.6,
             aspect="auto",
-            labels=dict(x="Audio Feature", y="Component", color="Loading"),
+            labels=dict(x="Đặc trưng âm thanh", y="Thành phần chính", color="Trọng số tải (Loading)"),
         )
-        render_plotly_chart(apply_scientific_theme(hm, "PCA Component Loadings Heatmap", f"Origin: {origin}", height=340), key="pca_load_hm")
+        render_plotly_chart(apply_scientific_theme(hm, "Bản đồ nhiệt Trọng số Tải Thành phần Chính PCA", f"Nguồn: {origin}", height=340), key="pca_load_hm")
 
-        st.markdown("#### K-Means Before vs After PCA Compression (90% Variance Target)")
+        st.markdown("#### So sánh Phân cụm K-Means Trước và Sau khi Giảm chiều PCA (Giữ 90% Phương sai)")
         bench = compare_kmeans_before_after_pca(train_df[selected_cols], n_clusters=4, pca_variance=0.90)
-        st.dataframe(pd.DataFrame([bench]), use_container_width=True, hide_index=True)
+        st.dataframe(rename_columns_for_display(pd.DataFrame([bench])), use_container_width=True, hide_index=True)
 
         csv_bytes, _, _, _ = export_table_with_provenance(
             var_df,
@@ -112,4 +111,4 @@ if df_feat is not None:
             data_status=origin,
             source_dataset=origin,
         )
-        st.download_button("Export PCA Explained Variance CSV", data=csv_bytes, file_name="pca_variance.csv", mime="text/csv")
+        st.download_button("Tải xuống Bảng Phương sai Giải thích PCA CSV", data=csv_bytes, file_name="pca_variance.csv", mime="text/csv")

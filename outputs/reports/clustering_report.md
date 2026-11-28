@@ -1,11 +1,11 @@
-# MusicScope AI — K-Means Clustering Report
+# MusicScope AI — Báo cáo Phân cụm Không giám sát K-Means
 
-- **Generated (UTC):** `2026-11-28T07:42:47.618328+00:00`
+- **Thời điểm tạo (UTC):** `2026-11-28T08:09:27.940513+00:00`
 
-**Experiment Status:** `NOT VERIFIED` (`Audio Status: BLOCKED`).
+**Trạng thái Thực nghiệm:** `NOT VERIFIED` (`Trạng thái Audio: ĐANG BỊ CHẶN`).
 
-No real MTG-Jamendo audio features have been extracted yet because `data/interim/raw_30s_audio-10.tar` is `MISSING`. Per strict data-integrity rules, zero fabricated metrics are reported below.
+Chưa có đặc trưng âm thanh MTG-Jamendo thật nào được trích xuất do `data/interim/raw_30s_audio-10.tar` chưa tồn tại trên đĩa. Tuân thủ nguyên tắc toàn vẹn khoa học, báo cáo không đưa ra bất kỳ số đo giả lập nào.
 
-## Implemented Protocol Ready for Real Data
-- `StandardScaler` on numeric Librosa features only (no genre tags during fit).
-- Elbow survey (Inertia), Silhouette Score, Davies–Bouldin Index across K=2..10, plus post-hoc genre composition analysis.
+## Quy trình Đã Sẵn sàng cho Dữ liệu Thật
+- Khớp `StandardScaler` thuần túy trên 65 đặc trưng Librosa (tuyệt đối không đưa nhãn thể loại vào lúc fit).
+- Khảo sát Khuỷu tay (Inertia WCSS), Silhouette, Davies–Bouldin qua K=2..10 và đối chiếu thể loại hậu nghiệm.

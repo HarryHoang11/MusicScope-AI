@@ -1,0 +1,84 @@
+"""Unit tests for Librosa feature catalog, ephemeral audio DSP, and safety blockers."""
+
+from __future__ import annotations
+
+import io
+from pathlib import Path
+
+import numpy as np
+import pytest
+import soundfile as sf
+
+from src.feature_extraction.extractor import (
+    FEATURE_NAMES,
+    extract_features_from_file,
+    extract_features_from_waveform,
+    extract_pilot_feature_table,
+    get_feature_catalog_df,
+)
+from src.services.analytics_service import analyze_uploaded_audio_bytes
+
+
+def test_feature_catalog_complete_65_descriptors() -> None:
+    assert len(FEATURE_NAMES) == 65
+    cat_df = get_feature_catalog_df()
+    assert len(cat_df) == 65
+    assert set(cat_df["name"]) == set(FEATURE_NAMES)
+    assert (cat_df["unit"].astype(str).str.len() > 0).all()
+    assert (cat_df["method"].astype(str).str.len() > 0).all()
+
+
+def test_extract_features_from_synthetic_harmonic_waveform() -> None:
+    sr = 22050
+    t = np.linspace(0.0, 4.0, sr * 4, endpoint=False)
+    y = (0.4 * np.sin(2 * np.pi * 220.0 * t) + 0.2 * np.sin(2 * np.pi * 440.0 * t)).astype(np.float32)
+
+    feats = extract_features_from_waveform(y, sr=sr)
+    assert len(feats) == 65
+    assert set(feats.keys()) == set(FEATURE_NAMES)
+    assert all(np.isfinite(val) for val in feats.values())
+    assert feats["rms_mean"] > 0.1
+    assert 150.0 < feats["spectral_centroid_mean"] < 2000.0
+
+
+def test_extract_features_rejects_invalid_waveforms() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        extract_features_from_waveform(np.array([], dtype=np.float32), sr=22050)
+    with pytest.raises(ValueError, match="shorter"):
+        extract_features_from_waveform(np.zeros(2205, dtype=np.float32), sr=22050)
+    bad = np.ones(22050 * 2, dtype=np.float32)
+    bad[10] = np.nan
+    with pytest.raises(ValueError, match="NaN"):
+        extract_features_from_waveform(bad, sr=22050)
+
+
+def test_ephemeral_uploaded_audio_bytes_and_cleanup(tmp_path: Path) -> None:
+    sr = 22050
+    t = np.linspace(0.0, 2.5, int(sr * 2.5), endpoint=False)
+    sig = (0.3 * np.sin(2 * np.pi * 440.0 * t)).astype(np.float32)
+
+    wav_path = tmp_path / "tone.wav"
+    sf.write(wav_path, sig, sr, format="WAV")
+    file_out = extract_features_from_file(wav_path)
+    assert file_out["validation"].status == "PASS"
+    assert len(file_out["features"]) == 65
+
+    buf = io.BytesIO()
+    sf.write(buf, sig, sr, format="WAV")
+    upload_out = analyze_uploaded_audio_bytes(buf.getvalue(), "tone.wav")
+    assert upload_out["filename"] == "tone.wav"
+    assert upload_out["classification_available"] is False
+    assert len(upload_out["features"]) == 65
+
+    with pytest.raises(ValueError, match="Unsupported audio format"):
+        analyze_uploaded_audio_bytes(b"hello", "bad.txt")
+    with pytest.raises(ValueError, match="empty"):
+        analyze_uploaded_audio_bytes(b"", "empty.wav")
+
+
+def test_extract_pilot_feature_table_blocks_when_pilot_actual_empty(tmp_path: Path) -> None:
+    with pytest.raises(RuntimeError, match="REAL AUDIO PILOT BLOCKED"):
+        extract_pilot_feature_table(
+            Path("data/manifests/pilot_actual.csv"),
+            tmp_path / "should_not_exist.parquet",
+        )

@@ -181,9 +181,11 @@ def generate_synthetic_feature_dataset(
     This dataset does NOT come from MTG-Jamendo audio and MUST NEVER be mixed with real research.
     """
     rng = np.random.default_rng(seed)
-    genres = ["electronic", "rock", "pop", "ambient", "classical", "jazz"]
-    splits = np.array(["train"] * int(0.6 * n_tracks) + ["validation"] * int(0.2 * n_tracks) + ["test"] * (n_tracks - int(0.6 * n_tracks) - int(0.2 * n_tracks)))
-    rng.shuffle(splits)
+    n_train = int(0.6 * n_tracks)
+    n_val = int(0.2 * n_tracks)
+    n_test = n_tracks - n_train - n_val
+    split_list = ["train"] * n_train + ["validation"] * n_val + ["test"] * n_test
+    split_counters = {"train": 0, "validation": 0, "test": 0}
 
     # Create 4 latent acoustic regimes so synthetic clustering/PCA tests have clear non-degenerate structure
     regimes = rng.integers(0, 4, size=n_tracks)
@@ -197,11 +199,13 @@ def generate_synthetic_feature_dataset(
     records: list[dict[str, Any]] = []
     for idx in range(n_tracks):
         reg = int(regimes[idx])
-        artist_num = (idx // 3) + 1
+        sp = split_list[idx]
+        split_counters[sp] += 1
+        artist_num = ((split_counters[sp] - 1) // 3) + 1
         row: dict[str, Any] = {
             "track_id": f"synth_track_{idx:05d}",
-            "artist_id": f"synth_artist_{artist_num:04d}",
-            "split": str(splits[idx]),
+            "artist_id": f"synth_{sp}_artist_{artist_num:04d}",
+            "split": sp,
             "genre_tags": "|".join(
                 sorted({regime_genres[reg][0], regime_genres[reg][1]} if rng.random() < 0.45 else {regime_genres[reg][0]})
             ),

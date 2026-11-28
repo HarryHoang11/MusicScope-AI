@@ -1,0 +1,92 @@
+{
+  "project": "MusicScope AI",
+  "phase": "PHASE 3 — POST-VIETNAMIZATION RELEASE INTEGRATION AUDIT",
+  "audit_date_utc": "2026-11-28",
+  "workspace": "D:\\CSA\\MusicScope AI",
+  "github_remote": "https://github.com/HarryHoang11/MusicScope-AI.git",
+  "git_state": {
+    "toplevel": "D:/CSA/MusicScope AI",
+    "branch": "main",
+    "head_commit": "0e492a1ad4e631d7c7293b88218da6ec0b4b1acc",
+    "staged_total_preserved": 35,
+    "exact_staged_matches_wt": 14,
+    "staged_with_newer_wt_vietnamese_edits": 21,
+    "tracked_wt_modified_only": 32,
+    "untracked_release_and_audit_files": 9,
+    "untracked_excluded_local_and_transient_files": 9,
+    "missing_from_index": 0,
+    "phase2_diff_bytes": 0,
+    "commit_push_deploy_staged_executed": false
+  },
+  "data_provenance": {
+    "dataset": "MTG-Jamendo",
+    "metadata_commit_sha": "cafd8e20c265ed84f1e61f1c875327971f43a62f",
+    "tracks_count": 55609,
+    "unique_artists_count": 3565,
+    "tags_count": 195,
+    "license_entries_total": 55701,
+    "license_eligible_manifest_total": 36728,
+    "license_eligible_catalog_matched": 36664,
+    "pilot_candidates_count": 349,
+    "local_audio_files_count": 0,
+    "audio_pilot_status": "BLOCKED",
+    "phase_2_1_status": "BLOCKED",
+    "phase_2_2_status": "PARTIALLY_RESOLVED",
+    "real_trained_model_status": "NOT AVAILABLE",
+    "spotify_status": "PROHIBITED / NOT USED"
+  },
+  "synthetic_audio_features_audit": {
+    "path": "data/synthetic/synthetic_audio_features.parquet",
+    "generator": "src.preprocessing.dataset_builder.generate_synthetic_feature_dataset",
+    "shape": [240, 71],
+    "sha256_head": "9c45ab054f4519bc7b32d078f6f803976d6d397fd6c211995b53ba260c7c7242",
+    "size_bytes_head": 184679,
+    "sha256_staged_and_working_tree": "aae1180fb0e6439e39aa710adfcd29a31f792015bd969755001e7f8afbe6ce2e",
+    "size_bytes_current": 184665,
+    "artist_overlap_head": {"train_val": 39, "train_test": 35, "val_test": 15},
+    "artist_overlap_current": {"train_val": 0, "train_test": 0, "val_test": 0},
+    "is_synthetic_all_rows": true,
+    "data_origin_label": "SYNTHETIC DATA — FOR UI/TESTING ONLY",
+    "mixed_into_real_research_reports": false,
+    "trained_model_files_present": []
+  },
+  "vietnamese_ux_audit": {
+    "central_dictionary": "src/i18n/vi.py",
+    "glossary": "docs/VIETNAMESE_GLOSSARY.md",
+    "structured_ui_entries": 248,
+    "utf8_checked_files": 94,
+    "utf8_errors": 0,
+    "mojibake_errors": 0,
+    "ast_english_ui_leaks": 0,
+    "technical_schemas_and_ids_preserved": true
+  },
+  "functional_regression": {
+    "compileall": "PASS",
+    "pip_check": "PASS",
+    "import_validation": "PASS",
+    "pytest": "PASS (66 passed in 39.35s, 0 failed, 0 skipped)",
+    "notebooks_01_to_05": "PASS (all 5 clean, 0 errors)",
+    "streamlit_http_health_and_root": "PASS (/_stcore/health=200, /=200)",
+    "clean_clone_directory_execution": "PASS (55609 tracks, 55701 license sum, BLOCKED, models=False)",
+    "real_audio_and_real_ml": "BLOCKED",
+    "playwright_real_browser_ui": "NOT TESTED",
+    "linux_container_and_live_streamlit_cloud_url": "NOT TESTED"
+  },
+  "deployment_and_security": {
+    "verified_on_windows": true,
+    "verified_statically_for_linux": true,
+    "verified_inside_linux_runtime": false,
+    "verified_on_streamlit_cloud_url": false,
+    "recommended_cloud_python": "3.12",
+    "runtime_windows_path_refs": [],
+    "env_or_secret_matches": [],
+    "unauthorized_audio_or_tar_files": []
+  },
+  "release_classification_code": "B",
+  "release_classification": "READY WITH OWNER ACTIONS",
+  "outstanding_owner_actions": [
+    "Explicitly stage the 21 MM/AM, 32 M, and 9 new localization/Phase 3 audit files (excluding dist/ and transient outputs/exports/*.csv artifacts).",
+    "Review final git status / git diff --cached and run git commit + git push origin main.",
+    "Create/deploy app on share.streamlit.io (repo HarryHoang11/MusicScope-AI, branch main, entrypoint app.py, Python 3.12) and verify live public URL & browser responsiveness."
+  ]
+}

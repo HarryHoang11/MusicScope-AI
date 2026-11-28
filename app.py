@@ -1,4 +1,4 @@
-"""MusicScope AI — Streamlit Scientific Analytics Platform Entrypoint."""
+"""MusicScope AI — Trang chủ Điều hành Nền tảng Phân tích Âm nhạc Khoa học."""
 
 from __future__ import annotations
 
@@ -8,10 +8,12 @@ from dashboard.components.metrics import render_kpi_card
 from dashboard.components.sidebar import render_sidebar
 from dashboard.components.status import render_page_header
 from dashboard.theme import inject_theme
+from src.i18n.vi import COMMON, PAGE_TEXT, translate_runtime_status
 from src.services.analytics_service import get_verified_overview_metrics
 
+txt = PAGE_TEXT["home"]
 st.set_page_config(
-    page_title="MusicScope AI — Scientific Music Analytics",
+    page_title=f"{txt['page_title']} | MusicScope AI",
     page_icon="🎵",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -19,46 +21,50 @@ st.set_page_config(
 
 inject_theme()
 render_sidebar()
-render_page_header(
-    "MusicScope AI — Modern Music Analytics & ML Platform",
-    "Reproducible MTG-Jamendo metadata audit, independent Librosa signal analysis, K-Means, PCA, and Multi-label Genre Classification.",
-)
+render_page_header(txt["hero_title"], txt["hero_sub"])
 
 overview = get_verified_overview_metrics()
 st_info = overview["status"]
 
 c1, c2, c3, c4 = st.columns(4)
-render_kpi_card(c1, "Metadata Tracks (Verified)", f"{overview['total_metadata_tracks']:,}", "raw_30s_cleantags_50artists.tsv")
-render_kpi_card(c2, "Unique Artists (Verified)", f"{overview['total_artists']:,}", "Artist-disjoint split-0 checked")
-render_kpi_card(c3, "License Eligible Tracks", f"{overview['eligible_license_count']:,}", "Excludes 18,973 ND/Review tracks")
-render_kpi_card(c4, "Local Decoded Audio", f"{overview['successfully_decoded_audio']}", f"Pilot Candidates: {overview['pilot_candidates_count']} | {st_info.audio_status}")
+render_kpi_card(c1, "Bản nhạc Siêu dữ liệu (Đã xác minh)", f"{overview['total_metadata_tracks']:,}", "Tệp gốc raw_30s_cleantags_50artists.tsv")
+render_kpi_card(c2, "Nghệ sĩ Duy nhất (Đã xác minh)", f"{overview['total_artists']:,}", "Đã kiểm toán tập chia tách biệt nghệ sĩ")
+render_kpi_card(c3, "Bản nhạc Giấy phép Hợp lệ", f"{overview['eligible_license_count']:,}", "Đã loại 18.973 bản nhạc ND / cần rà soát")
+render_kpi_card(
+    c4,
+    "Audio Giải mã Cục bộ",
+    f"{overview['successfully_decoded_audio']}",
+    f"Ứng viên Pilot: {overview['pilot_candidates_count']} | {translate_runtime_status(st_info.audio_status)}",
+)
 
-st.markdown("### Navigation & Module Readiness")
+st.markdown("### Điều hướng & Mức độ Sẵn sàng Các Mô-đun")
 col_a, col_b = st.columns(2)
 with col_a:
     st.markdown(
         """
-        **Verified Metadata & Signal Tools (Available Now)**
-        - **01 Overview**: Verified pipeline funnel, data quality & split-0 integrity.
-        - **02 Dataset Explorer**: Interactive 55,609-track MTG-Jamendo explorer, tag/license/split filters & licensed CSV export.
-        - **03 Audio Features**: 65-feature Librosa schema specification + optional clearly-labeled synthetic preview.
-        - **10 Audio Analyzer**: Upload local WAV/MP3/FLAC/OGG audio for ephemeral Librosa signal & spectrogram analysis.
+        **Công cụ Siêu dữ liệu Đã Xác minh & Tín hiệu Tức thời (Khả dụng ngay)**
+        - **01 · Tổng quan**: Phễu dữ liệu đã xác minh, chất lượng dữ liệu và toàn vẹn tập chia `split-0`.
+        - **02 · Khám phá dữ liệu**: Khám phá tương tác 55.609 bản nhạc MTG-Jamendo, lọc theo nhãn/giấy phép/tập chia và xuất CSV hợp lệ.
+        - **03 · Đặc trưng âm thanh**: Đặc tả 65 đặc trưng Librosa độc lập và chế độ xem trước dữ liệu tổng hợp có gắn nhãn.
+        - **10 · Phân tích tệp âm thanh**: Tải lên tệp WAV/MP3/FLAC/OGG cục bộ để phân tích dạng sóng, phổ Mel và MFCC tức thời.
         """
     )
 with col_b:
     st.markdown(
         """
-        **Audio-Dependent Research Modules (Awaiting Real Archive)**
-        - **04 Statistical Analysis & 05 Correlation**: Descriptive stats, normality, Pearson/Spearman + Benjamini–Hochberg FDR.
-        - **06 K-Means & 07 PCA**: Standardized unsupervised clustering, Elbow/Silhouette, PCA 2D/3D, before/after comparison.
-        - **08 Classification & 09 Evaluation**: Multi-label artist-disjoint models & full evaluation metrics.
+        **Mô-đun Nghiên cứu Phụ thuộc Audio Thật (Đang chờ Archive chính thức)**
+        - **04 · Phân tích thống kê & 05 · Phân tích tương quan**: Thống kê mô tả, kiểm định chuẩn, Pearson/Spearman + hiệu chỉnh Benjamini–Hochberg FDR.
+        - **06 · Phân cụm K-Means & 07 · Phân tích thành phần chính (PCA)**: Phân cụm không giám sát, Elbow/Silhouette, PCA 2D/3D, so sánh trước/sau.
+        - **08 · Phân loại thể loại nhạc & 09 · Đánh giá mô hình**: Phân loại đa nhãn OVR không trùng nghệ sĩ và báo cáo đánh giá toàn diện.
         """
     )
 
 st.warning(
-    "Real MTG-Jamendo audio archive `data/interim/raw_30s_audio-10.tar` is currently `MISSING` "
-    "(official channels returned HTTP 403 / 404). No fake MTG-Jamendo audio features or ML scores are generated. "
-    "You can explore real verified metadata on pages 01–02, inspect algorithm workflows using clearly-labeled "
-    "`SYNTHETIC DATA — FOR UI/TESTING ONLY` mode on pages 03–09, or upload your own audio on page 10.",
+    "Kho lưu trữ âm thanh MTG-Jamendo thật (`data/interim/raw_30s_audio-10.tar`) hiện **CHƯA CÓ TỆP (`BLOCKED`)** "
+    "(các kênh tải chính thức trả HTTP 403 / 404). Hệ thống tuyệt đối không ngụy tạo đặc trưng hay điểm số học máy giả cho MTG-Jamendo. "
+    "Bạn có thể khám phá siêu dữ liệu thật ở Trang 01–02, kiểm thử thuật toán ở chế độ "
+    "`DỮ LIỆU TỔNG HỢP (SYNTHETIC DATA) — CHỈ PHỤC VỤ KIỂM THỬ VÀ GIAO DIỆN` ở Trang 03–09, hoặc tải tệp âm thanh cá nhân lên Trang 10.",
     icon="⚠️",
 )
+st.divider()
+st.caption(COMMON["footer_text"])

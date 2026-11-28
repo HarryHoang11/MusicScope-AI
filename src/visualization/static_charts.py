@@ -1,4 +1,4 @@
-"""High-resolution static Matplotlib/Seaborn scientific charts for verified outputs."""
+"""Biểu đồ khoa học Matplotlib/Seaborn độ phân giải cao bằng tiếng Việt cho đầu ra đã xác minh."""
 
 from __future__ import annotations
 
@@ -12,6 +12,9 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 
+plt.rcParams["font.sans-serif"] = ["DejaVu Sans", "Segoe UI", "Arial", "sans-serif"]
+plt.rcParams["axes.unicode_minus"] = False
+
 
 def _style_ax(ax: plt.Axes, title: str, xlabel: str, ylabel: str, source: str, caption: str) -> None:
     ax.set_title(title, fontsize=12, fontweight="bold", pad=10)
@@ -23,7 +26,7 @@ def _style_ax(ax: plt.Axes, title: str, xlabel: str, ylabel: str, source: str, c
     ax.figure.text(
         0.01,
         0.01,
-        f"Source: {source} | {caption}",
+        f"Nguồn: {source} | {caption}",
         fontsize=8,
         color="#475569",
     )
@@ -34,18 +37,18 @@ def save_verified_metadata_charts(
     license_counts: dict[str, int],
     output_dir: Path,
 ) -> list[Path]:
-    """Generate ONLY charts backed 100% by verified MTG-Jamendo metadata & license manifests."""
+    """Sinh 6 biểu đồ CHỈ dựa trên siêu dữ liệu & giấy phép MTG-Jamendo đã xác minh."""
     output_dir.mkdir(parents=True, exist_ok=True)
-    sns.set_theme(style="whitegrid")
+    sns.set_theme(style="whitegrid", font="DejaVu Sans")
     saved: list[Path] = []
 
-    # 1. Dataset Overview Funnel (Real verified counts)
+    # 1. Phễu Khả dụng Dữ liệu & Audio (số liệu thật đã xác minh)
     funnel_labels = [
-        "Official Autotagging\nMetadata",
-        "Genre Subset\n(split-0)",
-        "License Eligible\n(Non-ND CC)",
-        "Pilot Candidates\n(Bucket 10)",
-        "Local Audio\nDecoded",
+        "Siêu dữ liệu\nChính thức",
+        "Tập Thể loại\n(split-0)",
+        "Giấy phép Hợp lệ\n(Non-ND CC)",
+        "Ứng viên Pilot\n(Bucket 10)",
+        "Audio Thật\nĐã giải mã",
     ]
     funnel_values = [
         len(catalog_df),
@@ -60,11 +63,11 @@ def save_verified_metadata_charts(
         ax.text(bar.get_x() + bar.get_width() / 2, val + max(funnel_values) * 0.015, f"{val:,}", ha="center", fontsize=9)
     _style_ax(
         ax,
-        "MTG-Jamendo Data & Audio Availability Funnel (Verified State)",
-        "Pipeline Stage",
-        "Track Count (tracks)",
+        "Phễu Khả dụng Dữ liệu & Audio MTG-Jamendo (Trạng thái Đã Xác minh)",
+        "Giai đoạn Pipeline",
+        "Số lượng bản nhạc",
         "MTG-Jamendo commit cafd8e20c2",
-        "Real audio decoding remains BLOCKED (0 tracks) pending archive acquisition.",
+        "Giải mã audio thật đang BỊ CHẶN (0 bản nhạc) do chưa có archive.",
     )
     plt.tight_layout(rect=[0, 0.04, 1, 1])
     p1 = output_dir / "01_dataset_overview.png"
@@ -72,18 +75,18 @@ def save_verified_metadata_charts(
     plt.close(fig)
     saved.append(p1)
 
-    # 2. Top 20 Genre Distribution
+    # 2. Top 20 Thể loại nhạc
     genres_exploded = catalog_df["genre_tags"].loc[catalog_df["genre_tags"] != ""].str.split("|").explode()
     top_genres = genres_exploded.value_counts().head(20).sort_values()
     fig, ax = plt.subplots(figsize=(9, 6.2))
     top_genres.plot(kind="barh", ax=ax, color="#0EA5E9")
     _style_ax(
         ax,
-        "Top 20 Genre Tags in MTG-Jamendo (n=55,609 tracks)",
-        "Assigned Track Count (tracks)",
-        "Genre Tag",
+        f"Top 20 Thể loại Nhạc trong MTG-Jamendo (n={len(catalog_df):,} bản nhạc)",
+        "Số lượng bản nhạc được gắn nhãn",
+        "Nhãn thể loại (giữ nguyên chuẩn gốc)",
         "raw_30s_cleantags_50artists.tsv",
-        "Uploader-provided multi-label genre annotations.",
+        "Nhãn đa thể loại do nghệ sĩ cung cấp trên Jamendo.",
     )
     plt.tight_layout(rect=[0, 0.04, 1, 1])
     p2 = output_dir / "02_genre_distribution.png"
@@ -91,17 +94,17 @@ def save_verified_metadata_charts(
     plt.close(fig)
     saved.append(p2)
 
-    # 3. Artist Track-Count Distribution
+    # 3. Phân bố Số bài theo Nghệ sĩ
     artist_counts = catalog_df["artist_id"].value_counts()
     fig, ax = plt.subplots(figsize=(8.5, 4.8))
     sns.histplot(artist_counts.clip(upper=60), bins=30, ax=ax, color="#8B5CF6")
     _style_ax(
         ax,
-        f"Track Count per Artist Distribution (n={len(artist_counts):,} unique artists)",
-        "Tracks per Artist (clipped at 60 for visibility)",
-        "Number of Artists",
+        f"Phân bố Số Bản nhạc theo Nghệ sĩ (n={len(artist_counts):,} nghệ sĩ duy nhất)",
+        "Số bản nhạc trên mỗi nghệ sĩ (giới hạn hiển thị tại 60)",
+        "Số lượng nghệ sĩ",
         "raw_30s_cleantags_50artists.tsv",
-        "Long-tail artist productivity motivates strict artist-disjoint splitting.",
+        "Phân bố lệch đuôi dài đòi hỏi tách tập chia không trùng nghệ sĩ.",
     )
     plt.tight_layout(rect=[0, 0.04, 1, 1])
     p3 = output_dir / "03_artist_distribution.png"
@@ -109,18 +112,18 @@ def save_verified_metadata_charts(
     plt.close(fig)
     saved.append(p3)
 
-    # 4. License Audit Distribution (55,701 entries)
+    # 4. Kiểm toán Giấy phép (55.701 bản ghi)
     lic_s = pd.Series(license_counts).sort_values(ascending=True)
     colors = ["#EF4444" if ("ND" in idx or idx in ("Other", "Missing")) else "#14B8A6" for idx in lic_s.index]
     fig, ax = plt.subplots(figsize=(9, 4.8))
     lic_s.plot(kind="barh", ax=ax, color=colors)
     _style_ax(
         ax,
-        "Complete Per-Track Creative Commons License Breakdown (n=55,701)",
-        "Track Count (tracks)",
-        "License Category",
+        "Phân bố Giấy phép Creative Commons Toàn bộ Tập Dữ liệu (n=55.701)",
+        "Số lượng bản nhạc",
+        "Loại giấy phép Creative Commons",
         "audio_licenses.txt",
-        "Teal: ELIGIBLE for non-commercial research; Red: REQUIRES_REVIEW / EXCLUDED.",
+        "Xanh ngọc: HỢP LỆ nghiên cứu phi thương mại; Đỏ: CẦN RÀ SOÁT / BỊ LOẠI.",
     )
     plt.tight_layout(rect=[0, 0.04, 1, 1])
     p4 = output_dir / "04_license_distribution.png"
@@ -128,25 +131,25 @@ def save_verified_metadata_charts(
     plt.close(fig)
     saved.append(p4)
 
-    # 5. Instrument & Mood/Theme Tag Frequency
+    # 5. Nhãn Nhạc cụ & Cảm xúc / Chủ đề
     inst_top = catalog_df["instrument_tags"].loc[catalog_df["instrument_tags"] != ""].str.split("|").explode().value_counts().head(12).sort_values()
     mood_top = catalog_df["mood_theme_tags"].loc[catalog_df["mood_theme_tags"] != ""].str.split("|").explode().value_counts().head(12).sort_values()
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
     inst_top.plot(kind="barh", ax=ax1, color="#0EA5E9")
-    ax1.set_title("Top 12 Instrument Tags", fontsize=11, fontweight="bold")
-    ax1.set_xlabel("Track Count")
+    ax1.set_title("Top 12 Nhãn Nhạc cụ", fontsize=11, fontweight="bold")
+    ax1.set_xlabel("Số lượng bản nhạc")
     mood_top.plot(kind="barh", ax=ax2, color="#8B5CF6")
-    ax2.set_title("Top 12 Mood/Theme Tags", fontsize=11, fontweight="bold")
-    ax2.set_xlabel("Track Count")
-    fig.suptitle("Non-Genre Tag Distributions (MTG-Jamendo Metadata)", fontsize=13, fontweight="bold")
-    fig.text(0.01, 0.01, "Source: raw_30s_cleantags_50artists.tsv (41 instrument, 59 mood/theme tags)", fontsize=8, color="#475569")
+    ax2.set_title("Top 12 Nhãn Cảm xúc / Chủ đề", fontsize=11, fontweight="bold")
+    ax2.set_xlabel("Số lượng bản nhạc")
+    fig.suptitle("Tần suất Nhãn Phi Thể loại (Siêu dữ liệu MTG-Jamendo)", fontsize=13, fontweight="bold")
+    fig.text(0.01, 0.01, "Nguồn: raw_30s_cleantags_50artists.tsv (41 nhãn nhạc cụ, 59 nhãn cảm xúc/chủ đề)", fontsize=8, color="#475569")
     plt.tight_layout(rect=[0, 0.04, 1, 0.94])
     p5 = output_dir / "05_tag_frequency.png"
     fig.savefig(p5, dpi=200)
     plt.close(fig)
     saved.append(p5)
 
-    # 6. Multi-label Genre Cardinality Distribution
+    # 6. Độ bội Nhãn Thể loại
     ml_counts = catalog_df.loc[catalog_df["n_genre_tags"] > 0, "n_genre_tags"].value_counts().sort_index()
     fig, ax = plt.subplots(figsize=(8.5, 4.8))
     bars = ax.bar(ml_counts.index.astype(str), ml_counts.values, color="#14B8A6")
@@ -154,11 +157,11 @@ def save_verified_metadata_charts(
         ax.text(b.get_x() + b.get_width() / 2, v + 300, f"{v:,}", ha="center", fontsize=8.5)
     _style_ax(
         ax,
-        "Genre Tags per Track Cardinality (n=55,215 genre-tagged tracks)",
-        "Number of Genre Tags Assigned to a Track",
-        "Track Count (tracks)",
+        f"Độ bội Nhãn Thể loại trên Mỗi Bản nhạc (n={int((catalog_df['n_genre_tags'] > 0).sum()):,} bản nhạc có nhãn)",
+        "Số lượng nhãn thể loại gắn cho một bản nhạc",
+        "Số lượng bản nhạc",
         "raw_30s_cleantags_50artists.tsv",
-        "78.8% of genre-tagged tracks carry >=2 genre tags, validating multi-label formulation.",
+        "78,8% bản nhạc mang >=2 thể loại, khẳng định bản chất bài toán Phân loại Đa nhãn.",
     )
     plt.tight_layout(rect=[0, 0.04, 1, 1])
     p6 = output_dir / "06_multilabel_distribution.png"
@@ -178,41 +181,38 @@ def save_feature_analysis_pngs(
     output_dir: Path,
     source_label: str,
 ) -> list[Path]:
-    """Generate static feature/clustering/PCA PNGs (for verified real data or isolated test output)."""
+    """Sinh các biểu đồ tĩnh cho phân tích đặc trưng, K-Means và PCA (dữ liệu xác minh hoặc kiểm thử cô lập)."""
     output_dir.mkdir(parents=True, exist_ok=True)
     saved: list[Path] = []
 
-    # Correlation heatmap
     fig, ax = plt.subplots(figsize=(9, 7))
     sns.heatmap(corr_df.iloc[:15, :15], cmap="RdBu_r", vmin=-1, vmax=1, ax=ax)
-    _style_ax(ax, "Feature Correlation Heatmap (Top 15 Features)", "Feature", "Feature", source_label, "Pearson correlation matrix")
+    _style_ax(ax, "Bản đồ nhiệt Tương quan Đặc trưng (Top 15 Đặc trưng)", "Đặc trưng", "Đặc trưng", source_label, "Ma trận tương quan Pearson")
     plt.tight_layout(rect=[0, 0.04, 1, 1])
     p_corr = output_dir / "correlation_heatmap.png"
     fig.savefig(p_corr, dpi=200)
     plt.close(fig)
     saved.append(p_corr)
 
-    # K-Means Elbow & Silhouette
     fig, ax1 = plt.subplots(figsize=(8, 4.5))
-    ax1.plot(sweep_df["k"], sweep_df["inertia"], marker="o", color="#0EA5E9", label="Inertia")
-    ax1.set_ylabel("Inertia (WCSS)", color="#0EA5E9")
+    ax1.plot(sweep_df["k"], sweep_df["inertia"], marker="o", color="#0EA5E9", label="Quán tính (WCSS)")
+    ax1.set_ylabel("Quán tính cụm (WCSS)", color="#0EA5E9")
     ax2 = ax1.twinx()
     ax2.plot(sweep_df["k"], sweep_df["silhouette_score"], marker="s", linestyle="--", color="#8B5CF6", label="Silhouette")
-    ax2.set_ylabel("Silhouette Score", color="#8B5CF6")
-    _style_ax(ax1, "K-Means Elbow & Silhouette Survey", "Number of Clusters (K)", "Inertia (WCSS)", source_label, "Unsupervised K survey")
+    ax2.set_ylabel("Chỉ số Silhouette", color="#8B5CF6")
+    _style_ax(ax1, "Khảo sát Khuỷu tay (Elbow) & Silhouette cho K-Means", "Số lượng cụm (K)", "Quán tính (WCSS)", source_label, "Khảo sát K không giám sát")
     plt.tight_layout(rect=[0, 0.04, 1, 1])
     p_km = output_dir / "kmeans_elbow_silhouette.png"
     fig.savefig(p_km, dpi=200)
     plt.close(fig)
     saved.append(p_km)
 
-    # PCA Scree
     vdf = pca_res["variance_df"].head(15)
     fig, ax = plt.subplots(figsize=(8, 4.5))
-    ax.bar(vdf["component"], vdf["explained_variance_ratio"] * 100.0, color="#14B8A6", label="Individual %")
-    ax.plot(vdf["component"], vdf["cumulative_variance_ratio"] * 100.0, marker="o", color="#F59E0B", label="Cumulative %")
+    ax.bar(vdf["component"], vdf["explained_variance_ratio"] * 100.0, color="#14B8A6", label="Phương sai riêng (%)")
+    ax.plot(vdf["component"], vdf["cumulative_variance_ratio"] * 100.0, marker="o", color="#F59E0B", label="Cộng dồn (%)")
     ax.legend()
-    _style_ax(ax, "PCA Explained Variance Scree Plot", "Component", "Variance (%)", source_label, "StandardScaler + PCA")
+    _style_ax(ax, "Biểu đồ Scree Phương sai Giải thích PCA", "Thành phần chính (PC)", "Phương sai (%)", source_label, "StandardScaler + PCA")
     plt.tight_layout(rect=[0, 0.04, 1, 1])
     p_pca = output_dir / "pca_scree.png"
     fig.savefig(p_pca, dpi=200)

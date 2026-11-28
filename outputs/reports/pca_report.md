@@ -1,10 +1,10 @@
-# MusicScope AI — PCA Dimensionality Reduction Report
+# MusicScope AI — Báo cáo Giảm chiều Dữ liệu PCA
 
-- **Generated (UTC):** `2026-11-28T07:42:47.618328+00:00`
+- **Thời điểm tạo (UTC):** `2026-11-28T08:09:27.940513+00:00`
 
-**Experiment Status:** `NOT VERIFIED` (`Audio Status: BLOCKED`).
+**Trạng thái Thực nghiệm:** `NOT VERIFIED` (`Trạng thái Audio: ĐANG BỊ CHẶN`).
 
-No real MTG-Jamendo audio features have been extracted yet because `data/interim/raw_30s_audio-10.tar` is `MISSING`. Per strict data-integrity rules, zero fabricated metrics are reported below.
+Chưa có đặc trưng âm thanh MTG-Jamendo thật nào được trích xuất do `data/interim/raw_30s_audio-10.tar` chưa tồn tại trên đĩa. Tuân thủ nguyên tắc toàn vẹn khoa học, báo cáo không đưa ra bất kỳ số đo giả lập nào.
 
-## Implemented Protocol Ready for Real Data
-- Fit `StandardScaler + PCA` strictly on training/analysis split; Scree & cumulative variance; 2D/3D projections; component loadings; before/after comparison.
+## Quy trình Đã Sẵn sàng cho Dữ liệu Thật
+- Khớp `StandardScaler + PCA` hoàn toàn trên tập huấn luyện (`train`); biểu đồ Scree & phương sai cộng dồn; phép chiếu 2D/3D; trọng số tải đặc trưng và so sánh K-Means trước/sau PCA.

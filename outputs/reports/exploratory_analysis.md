@@ -1,13 +1,13 @@
-# MusicScope AI — Exploratory Data Analysis Report
+# MusicScope AI — Báo cáo Phân tích Khám phá Dữ liệu (EDA)
 
-- **Generated (UTC):** `2026-11-28T07:42:47.618328+00:00`
-- **Metadata EDA Status:** `VERIFIED`
-- **Audio-Feature EDA Status:** `BLOCKED` (`0` local Jamendo MP3 files decoded)
+- **Thời điểm tạo (UTC):** `2026-11-28T08:09:27.940513+00:00`
+- **Trạng thái EDA Siêu dữ liệu:** `ĐÃ XÁC MINH`
+- **Trạng thái EDA Đặc trưng Audio:** `ĐANG BỊ CHẶN` (`0` tệp MP3 Jamendo được giải mã cục bộ)
 
-## Verified Metadata Findings
-- Genre-tagged tracks: **55,215**; multi-label (>=2 genres): **43,494**.
-- Mean genre tags per tagged track: **2.4598**.
-- Top 5 genres: `electronic` (16,480), `soundtrack` (8,094), `pop` (7,805), `ambient` (7,570), `rock` (6,865).
+## Kết quả Khám phá Siêu dữ liệu Đã Xác minh
+- Số bản nhạc có nhãn thể loại: **55,215**; bản nhạc đa nhãn (>=2 thể loại): **43,494**.
+- Số thể loại trung bình mỗi bản nhạc có nhãn: **2.4598**.
+- Top 5 thể loại phổ biến: `electronic` (16,480), `soundtrack` (8,094), `pop` (7,805), `ambient` (7,570), `rock` (6,865).
 
-## Pending Audio Feature Exploration
-- Acoustic distributions (Tempo, RMS, ZCR, Spectral Centroid/Bandwidth/Rolloff/Contrast, MFCCs, Chroma) are awaiting verified Pilot archive `data/interim/raw_30s_audio-10.tar`.
+## Khám phá Đặc trưng Âm thanh Đang chờ Mở khóa
+- Phân bố âm học (Nhịp độ Tempo, RMS, ZCR, Trọng tâm phổ, Băng thông, Suy giảm phổ, Độ tương phản, MFCC, Chroma) đang chờ archive `data/interim/raw_30s_audio-10.tar` hợp lệ.

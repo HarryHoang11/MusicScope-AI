@@ -1,30 +1,40 @@
-"""Sidebar navigation and governance notice."""
+"""Thanh điều hướng Sidebar và thông tin quản trị nguồn dữ liệu bằng tiếng Việt."""
 
 from __future__ import annotations
 
 import streamlit as st
+from streamlit.errors import StreamlitAPIException
 
+from src.i18n.vi import COMMON, NAV_PAGES, translate_runtime_status
 from src.services.analytics_service import get_status_snapshot
 
 
 def render_sidebar() -> None:
-    """Render persistent sidebar summarizing dataset provenance and compliance rules."""
+    """Hiển thị thanh bên chứa liên kết điều hướng tiếng Việt và trạng thái quản trị dữ liệu."""
     st_info = get_status_snapshot()
+    aud_vi = translate_runtime_status(st_info.audio_status)
     with st.sidebar:
-        st.markdown("### MusicScope AI")
-        st.caption("Independent Music Audio Data Science & Multi-label ML")
+        st.markdown(f"### {COMMON['brand_title']}")
+        st.caption(COMMON["brand_subtitle"])
         st.divider()
-        st.markdown("**Data Governance**")
+        st.markdown(f"**{COMMON['sidebar_nav_header']}**")
+        # Khi chạy qua `streamlit run app.py` (multipage đầy đủ), dùng st.page_link tiếng Việt;
+        # Khi chạy cô lập từng file pages/*.py trong AppTest, fallback sang danh sách điều hướng Markdown.
+        try:
+            for script_path, icon, label in NAV_PAGES:
+                st.page_link(script_path, label=label, icon=icon, use_container_width=True)
+        except StreamlitAPIException:
+            for _, icon, label in NAV_PAGES:
+                st.markdown(f"- {icon} {label}")
+        st.divider()
+        st.markdown(f"**{COMMON['sidebar_gov_header']}**")
         st.markdown(
-            f"- Source: MTG-Jamendo (`cafd8e20c2`)\n"
-            f"- Metadata tracks: `{st_info.metadata_tracks_count:,}`\n"
-            f"- Eligible licenses: `{st_info.license_eligible_count:,}`\n"
-            f"- Pilot candidates: `{st_info.pilot_candidates_count:,}`\n"
-            f"- Local audio: `{st_info.local_audio_files_count}` (`{st_info.audio_status}`)"
+            f"- Nguồn dữ liệu: MTG-Jamendo (`cafd8e20c2`)\n"
+            f"- Tổng số bản nhạc siêu dữ liệu: `{st_info.metadata_tracks_count:,}`\n"
+            f"- Giấy phép hợp lệ: `{st_info.license_eligible_count:,}`\n"
+            f"- Ứng viên Pilot (bucket 10): `{st_info.pilot_candidates_count:,}`\n"
+            f"- Tệp audio cục bộ: `{st_info.local_audio_files_count}` (`{aud_vi}`)"
         )
         st.divider()
-        st.info(
-            "Non-commercial research only (CC BY-NC-SA 4.0 metadata + per-track CC audio). "
-            "Zero Spotify Content or Spotify Audio Features.",
-            icon="🛡️",
-        )
+        st.info(COMMON["sidebar_compliance"], icon="🛡️")
+        st.caption(COMMON["footer_text"])

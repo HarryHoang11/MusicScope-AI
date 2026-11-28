@@ -1,0 +1,321 @@
+"""Từ điển bản địa hóa tiếng Việt tập trung cho toàn bộ giao diện và báo cáo MusicScope AI."""
+
+from __future__ import annotations
+
+import pandas as pd
+
+# Nhãn điều hướng đa trang trong Sidebar (giữ nguyên tên file Python vật lý pages/*.py)
+NAV_PAGES: list[tuple[str, str, str]] = [
+    ("app.py", "🏠", "Trang chủ · Trung tâm điều hành"),
+    ("pages/01_Overview.py", "📊", "01 · Tổng quan"),
+    ("pages/02_Dataset_Explorer.py", "🔍", "02 · Khám phá dữ liệu"),
+    ("pages/03_Audio_Features.py", "🎛️", "03 · Đặc trưng âm thanh"),
+    ("pages/04_Statistical_Analysis.py", "📐", "04 · Phân tích thống kê"),
+    ("pages/05_Correlation_Analysis.py", "🔗", "05 · Phân tích tương quan"),
+    ("pages/06_KMeans_Clustering.py", "🧩", "06 · Phân cụm K-Means"),
+    ("pages/07_PCA_Analysis.py", "📉", "07 · Phân tích thành phần chính"),
+    ("pages/08_Genre_Classification.py", "🏷️", "08 · Phân loại thể loại nhạc"),
+    ("pages/09_Model_Evaluation.py", "🎯", "09 · Đánh giá mô hình"),
+    ("pages/10_Audio_Analyzer.py", "🎧", "10 · Phân tích tệp âm thanh"),
+]
+
+STATUS_TEXT: dict[str, str] = {
+    "DATA_AVAILABLE": "DỮ LIỆU KHẢ DỤNG",
+    "METADATA_VERIFIED": "SIÊU DỮ LIỆU ĐÃ XÁC MINH",
+    "METADATA_MISSING": "THIẾU SIÊU DỮ LIỆU",
+    "VERIFIED": "ĐÃ XÁC MINH",
+    "BLOCKED": "ĐANG BỊ CHẶN",
+    "NOT VERIFIED": "CHƯA XÁC MINH",
+    "MISSING": "CHƯA CÓ TỆP",
+    "PASS": "ĐẠT KIỂM ĐỊNH",
+    "PARTIALLY_RESOLVED": "GIẢI QUYẾT MỘT PHẦN",
+    "ACCESS_RESOLVED": "ĐÃ MỞ KHÓA TRUY CẬP",
+    "AUDIO_PILOT_BLOCKED": "THỬ NGHIỆM AUDIO ĐANG BỊ CHẶN",
+    "MODEL_NOT_TRAINED": "MÔ HÌNH CHƯA ĐƯỢC HUẤN LUYỆN",
+    "EVALUATION_NOT_AVAILABLE": "CHƯA CÓ KẾT QUẢ ĐÁNH GIÁ",
+    "NO_DATA_AVAILABLE": "HIỆN CHƯA CÓ DỮ LIỆU",
+    "LOADING_DATA": "ĐANG TẢI DỮ LIỆU",
+    "EXPORT_SUCCESSFUL": "XUẤT DỮ LIỆU THÀNH CÔNG",
+    "SPOTIFY_PROHIBITED": "CẤM SỬ DỤNG (ĐÃ DÙNG: 0)",
+    "SYNTHETIC_ORIGIN": "DỮ LIỆU TỔNG HỢP (SYNTHETIC DATA) — CHỈ PHỤC VỤ KIỂM THỬ VÀ GIAO DIỆN",
+    "SYNTHETIC_BANNER": (
+        "DỮ LIỆU TỔNG HỢP (SYNTHETIC DATA) — CHỈ PHỤC VỤ KIỂM THỬ VÀ GIAO DIỆN. "
+        "Các giá trị này được sinh ra riêng để kiểm thử thuật toán và giao diện, KHÔNG phải kết quả MTG-Jamendo thật."
+    ),
+    "MODEL_BLOCKED_FULL": (
+        "MÔ HÌNH CHƯA ĐƯỢC HUẤN LUYỆN | CHƯA CÓ KẾT QUẢ ĐÁNH GIÁ | "
+        "LÝ DO: THỬ NGHIỆM AUDIO ĐANG BỊ CHẶN"
+    ),
+}
+
+COMMON: dict[str, str] = {
+    "brand_title": "MusicScope AI",
+    "brand_subtitle": "Nền tảng Khoa học Dữ liệu Âm nhạc & Học máy Đa nhãn Độc lập",
+    "sidebar_nav_header": "Điều hướng phân tích",
+    "sidebar_gov_header": "Quản trị & Nguồn gốc Dữ liệu",
+    "sidebar_compliance": (
+        "Chỉ dùng cho nghiên cứu học thuật phi thương mại (siêu dữ liệu CC BY-NC-SA 4.0 "
+        "kèm giấy phép Creative Commons theo từng bản nhạc). Tuyệt đối không sử dụng nội dung hay đặc trưng Spotify."
+    ),
+    "banner_dataset": "TRẠNG THÁI DỮ LIỆU",
+    "banner_audio": "TRẠNG THÁI AUDIO",
+    "banner_ml": "THỰC NGHIỆM HỌC MÁY",
+    "banner_spotify": "DỮ LIỆU SPOTIFY",
+    "footer_text": (
+        "MusicScope AI · Nền tảng Phân tích Dữ liệu Âm thanh & Phân loại Đa nhãn · "
+        "Nguồn: MTG-Jamendo (`cafd8e20c2`) · Giao diện Dark-Navy Scientific Analytics"
+    ),
+    "synth_toggle": "Bật Chế độ Xem trước Dữ liệu Tổng hợp (Chỉ dùng kiểm thử UI & thuật toán)",
+    "synth_prompt_info": "Hãy bật **Chế độ Xem trước Dữ liệu Tổng hợp** ở trên để trải nghiệm biểu đồ và thuật toán trên dữ liệu kiểm thử.",
+    "blocked_prefix": "Nghiên cứu Audio Thật Đang Bị Chặn",
+    "no_fabricated_note": "Hệ thống không lưu trữ hay ngụy tạo bất kỳ đặc trưng âm thanh MTG-Jamendo giả nào.",
+    "export_success": "XUẤT DỮ LIỆU THÀNH CÔNG — Tệp CSV và siêu dữ liệu nguồn gốc đã sẵn sàng tải về.",
+    "correlation_caution": "Lưu ý khoa học: Tương quan (Correlation) chỉ phản ánh mức độ liên kết, KHÔNG đồng nghĩa với quan hệ nhân quả (Causation).",
+}
+
+PAGE_TEXT: dict[str, dict[str, str]] = {
+    "home": {
+        "page_title": "Trang chủ",
+        "hero_title": "MusicScope AI — Nền tảng Phân tích Âm nhạc & Học máy Hiện đại",
+        "hero_sub": "Kiểm toán siêu dữ liệu MTG-Jamendo có thể tái lập, trích xuất đặc trưng Librosa độc lập, phân cụm K-Means, PCA và Phân loại Đa nhãn Thể loại.",
+    },
+    "01": {
+        "page_title": "Tổng quan",
+        "hero_title": "01 · Tổng quan Dự án & Tập dữ liệu MTG-Jamendo",
+        "hero_sub": "Kiểm toán siêu dữ liệu đã xác minh, điều kiện giấy phép Creative Commons, tính toàn vẹn tập chia split-0 và mức độ sẵn sàng nghiên cứu.",
+    },
+    "02": {
+        "page_title": "Khám phá dữ liệu",
+        "hero_title": "02 · Khám phá Siêu dữ liệu MTG-Jamendo (Dữ liệu Thật Đã Xác minh)",
+        "hero_sub": "Khám phá 55.609 bản nhạc, 3.565 nghệ sĩ, hệ phân loại nhãn, tập chia không trùng nghệ sĩ (split-0) và giấy phép Creative Commons.",
+    },
+    "03": {
+        "page_title": "Đặc trưng âm thanh",
+        "hero_title": "03 · Kỹ thuật Đặc trưng Âm thanh Độc lập (Librosa)",
+        "hero_sub": "65 đặc trưng tín hiệu độc lập thuộc các nhóm Miền thời gian, Phổ tần, Nhịp điệu, Hòa âm và Cepstral. Tuyệt đối không dùng đặc trưng Spotify.",
+    },
+    "04": {
+        "page_title": "Phân tích thống kê",
+        "hero_title": "04 · Phân tích Thống kê Mô tả & Suy diễn",
+        "hero_sub": "Thống kê tóm tắt (Trung bình, Trung vị, Yếu vị, Độ lệch chuẩn, Phương sai, Tứ phân vị, IQR, Độ lệch, Độ nhọn, Ngoại lai) và kiểm định phi tham số.",
+    },
+    "05": {
+        "page_title": "Phân tích tương quan",
+        "hero_title": "05 · Phân tích Tương quan (Pearson, Spearman & Hiệu chỉnh BH-FDR)",
+        "hero_sub": "Đo lường liên kết tuyến tính và đơn điệu với khoảng tin cậy 95%, kích thước ảnh hưởng và kiểm soát tỷ lệ phát hiện sai Benjamini–Hochberg FDR.",
+    },
+    "06": {
+        "page_title": "Phân cụm K-Means",
+        "hero_title": "06 · Phân cụm Âm thanh Không giám sát K-Means",
+        "hero_sub": "Phân cụm thuần túy theo đặc trưng âm thanh với khảo sát Khuỷu tay (Elbow) & Silhouette, hồ sơ tâm cụm và đối chiếu hậu nghiệm theo thể loại.",
+    },
+    "07": {
+        "page_title": "Phân tích thành phần chính",
+        "hero_title": "07 · Phân tích Thành phần Chính (PCA) & Nén Không gian Đặc trưng",
+        "hero_sub": "Khớp bộ chuẩn hóa StandardScaler + PCA hoàn toàn trên tập huấn luyện (train), biểu đồ Scree, không gian 2D/3D, trọng số tải (Loadings) và so sánh trước/sau PCA.",
+    },
+    "08": {
+        "page_title": "Phân loại thể loại nhạc",
+        "hero_title": "08 · Phân loại Đa nhãn Thể loại Nhạc (Multi-label Classification)",
+        "hero_sub": "So sánh mô hình One-vs-Rest (OVR) trên tập chia không trùng nghệ sĩ, tinh chỉnh ngưỡng quyết định trên validation và đánh giá chuẩn trên tập test.",
+    },
+    "09": {
+        "page_title": "Đánh giá mô hình",
+        "hero_title": "09 · Đánh giá Mô hình Đa nhãn & Phân tích Lỗi",
+        "hero_sub": "Điểm F1 (Micro/Macro/Weighted), Hamming Loss, Độ chính xác khớp toàn tập nhãn (Subset Accuracy), ma trận nhầm lẫn từng thể loại, đường cong PR và độ nhạy ngưỡng.",
+    },
+    "10": {
+        "page_title": "Phân tích tệp âm thanh",
+        "hero_title": "10 · Bộ Phân tích Tệp Âm thanh Tức thời (Librosa DSP)",
+        "hero_sub": "Tải lên tệp âm thanh cục bộ (.wav, .mp3, .flac, .ogg <= 50 MB) để trực quan hóa tức thời Dạng sóng, Phổ Mel, MFCC và 65 đặc trưng âm thanh. Tệp tải lên được xóa ngay sau xử lý.",
+    },
+}
+
+FEATURE_GROUP_VI: dict[str, str] = {
+    "Rhythm": "Nhịp điệu",
+    "Time-domain": "Miền thời gian",
+    "Spectral": "Phổ tần",
+    "Cepstral": "Cepstral (MFCC)",
+    "Harmonic": "Hòa âm (Chroma)",
+}
+
+EFFECT_SIZE_VI: dict[str, str] = {
+    "strong": "Mạnh",
+    "moderate": "Trung bình",
+    "weak": "Yếu",
+    "negligible": "Không đáng kể",
+}
+
+METRIC_LABELS: dict[str, str] = {
+    "micro_f1": "Điểm F1 Micro",
+    "macro_f1": "Điểm F1 Macro",
+    "weighted_f1": "Điểm F1 có trọng số",
+    "micro_precision": "Độ chính xác dự đoán (Micro Precision)",
+    "micro_recall": "Độ bao phủ (Micro Recall)",
+    "macro_precision": "Độ chính xác dự đoán (Macro Precision)",
+    "macro_recall": "Độ bao phủ (Macro Recall)",
+    "hamming_loss": "Tổn thất Hamming",
+    "subset_accuracy": "Độ chính xác khớp toàn tập nhãn",
+}
+
+# Ánh xạ tên cột chỉ dùng ở TẦNG HIỂN THỊ (Bảng Streamlit), tuyệt đối giữ nguyên schema gốc trong DataFrame/Parquet/CSV
+COLUMN_DISPLAY_MAP: dict[str, str] = {
+    "name": "Tên đặc trưng",
+    "group": "Nhóm đặc trưng",
+    "meaning": "Ý nghĩa âm học",
+    "unit": "Đơn vị",
+    "method": "Phương pháp tính (Librosa)",
+    "sample_rate_hz": "Tần số lấy mẫu (Hz)",
+    "frame_length": "Độ dài khung FFT",
+    "hop_length": "Bước nhảy khung (Hop)",
+    "software_version": "Phiên bản thư viện",
+    "extracted_value": "Giá trị trích xuất",
+    "feature": "Đặc trưng",
+    "count": "Kích thước mẫu",
+    "missing_count": "Giá trị bị thiếu",
+    "mean": "Giá trị trung bình",
+    "median": "Trung vị",
+    "mode_approx": "Yếu vị xấp xỉ",
+    "std": "Độ lệch chuẩn",
+    "variance": "Phương sai",
+    "min": "Giá trị nhỏ nhất",
+    "q25": "Tứ phân vị 25% (Q1)",
+    "q75": "Tứ phân vị 75% (Q3)",
+    "max": "Giá trị lớn nhất",
+    "iqr": "Khoảng tứ phân vị (IQR)",
+    "skewness": "Độ lệch phân bố (Skewness)",
+    "kurtosis": "Độ nhọn phân bố (Kurtosis)",
+    "outlier_count_iqr": "Số ngoại lai (IQR)",
+    "outlier_pct_iqr": "Tỷ lệ ngoại lai (%)",
+    "test": "Kiểm định thống kê",
+    "n": "Kích thước mẫu (n)",
+    "statistic": "Giá trị thống kê",
+    "p_value": "Giá trị p (gốc)",
+    "reject_normality_at_alpha": "Bác bỏ phân bố chuẩn (α=0.05)",
+    "note": "Ghi chú khoa học",
+    "feature_a": "Đặc trưng A",
+    "feature_b": "Đặc trưng B",
+    "method_corr": "Phương pháp tương quan",
+    "correlation": "Hệ số tương quan (r / ρ)",
+    "abs_correlation": "Độ lớn |r / ρ|",
+    "effect_size": "Mức độ ảnh hưởng",
+    "ci_95_low": "Khoảng tin cậy 95% (Dưới)",
+    "ci_95_high": "Khoảng tin cậy 95% (Trên)",
+    "adjusted_p_value_fdr_bh": "Giá trị q hiệu chỉnh (BH-FDR)",
+    "significant_fdr_bh": "Ý nghĩa thống kê sau FDR",
+    "model": "Mô hình",
+    "micro_precision": "Độ chính xác Micro",
+    "micro_recall": "Độ bao phủ Micro",
+    "micro_f1": "Điểm F1 Micro",
+    "macro_precision": "Độ chính xác Macro",
+    "macro_recall": "Độ bao phủ Macro",
+    "macro_f1": "Điểm F1 Macro",
+    "weighted_f1": "Điểm F1 có trọng số",
+    "hamming_loss": "Tổn thất Hamming",
+    "subset_accuracy": "Khớp toàn tập nhãn",
+    "label": "Thể loại nhạc",
+    "support": "Số mẫu thực tế",
+    "predicted_positives": "Số mẫu dự đoán dương",
+    "precision": "Độ chính xác dự đoán (Precision)",
+    "recall": "Độ bao phủ (Recall)",
+    "f1": "Điểm F1",
+    "average_precision": "PR-AUC (AP)",
+    "tn": "Âm tính đúng (TN)",
+    "fp": "Dương tính giả (FP)",
+    "fn": "Âm tính giả (FN)",
+    "tp": "Dương tính đúng (TP)",
+    "n_features_full": "Số đặc trưng gốc",
+    "n_components_pca": "Số thành phần PCA (PC)",
+    "pca_retained_variance": "Tỷ lệ phương sai giữ lại",
+    "full_silhouette": "Silhouette (Không gian gốc)",
+    "pca_silhouette": "Silhouette (Sau PCA)",
+    "full_davies_bouldin": "Davies-Bouldin (Không gian gốc)",
+    "pca_davies_bouldin": "Davies-Bouldin (Sau PCA)",
+    "partition_agreement_ari": "Độ đồng thuận cụm (ARI)",
+    "fit_seconds_full": "Thời gian chạy gốc (giây)",
+    "fit_seconds_pca": "Thời gian chạy PCA (giây)",
+    "cluster": "Cụm",
+    "track_count": "Số lượng bản nhạc",
+    "share_pct": "Tỷ lệ (%)",
+}
+
+
+def translate_runtime_status(raw_status: str) -> str:
+    """Dịch chuỗi mã trạng thái kỹ thuật nội bộ sang nhãn tiếng Việt nhất quán."""
+    key = raw_status.strip().upper().replace(" ", "_")
+    if key in STATUS_TEXT:
+        return STATUS_TEXT[key]
+    if raw_status == "MTG_JAMENDO_VERIFIED_PILOT":
+        return "DỮ LIỆU PILOT MTG-JAMENDO ĐÃ XÁC MINH"
+    if raw_status == "BLOCKED_NO_REAL_AUDIO":
+        return STATUS_TEXT["AUDIO_PILOT_BLOCKED"]
+    if "SYNTHETIC" in key:
+        return STATUS_TEXT["SYNTHETIC_ORIGIN"]
+    return raw_status
+
+
+def rename_columns_for_display(df: pd.DataFrame) -> pd.DataFrame:
+    """Trả về bản sao DataFrame đã đổi tên cột hiển thị tiếng Việt, bảo toàn dữ liệu gốc."""
+    out = df.copy()
+    rename_map = {col: COLUMN_DISPLAY_MAP[col] for col in out.columns if col in COLUMN_DISPLAY_MAP}
+    if "effect_size" in out.columns:
+        out["effect_size"] = out["effect_size"].map(lambda x: EFFECT_SIZE_VI.get(str(x), str(x)))
+    if "group" in out.columns:
+        out["group"] = out["group"].map(lambda x: FEATURE_GROUP_VI.get(str(x), str(x)))
+    return out.rename(columns=rename_map)
+
+
+FEATURE_UNIT_VI: dict[str, str] = {
+    "BPM": "nhịp/phút (BPM)",
+    "relative": "đơn vị tương đối",
+    "amplitude": "biên độ",
+    "ratio/frame": "tỷ lệ/khung",
+    "Hz": "Hz",
+    "dB": "dB",
+    "log-energy": "năng lượng logarit",
+    "normalized energy": "năng lượng chuẩn hóa",
+}
+
+
+def _translate_feature_meaning(name: str, fallback: str) -> str:
+    direct = {
+        "tempo_bpm": "Nhịp độ ước lượng (BPM)",
+        "onset_strength_mean": "Trung bình cường độ khởi phát dòng phổ (Onset Strength)",
+        "onset_strength_std": "Độ lệch chuẩn cường độ khởi phát dòng phổ",
+        "rms_mean": "Trung bình năng lượng hiệu dụng RMS",
+        "rms_std": "Độ lệch chuẩn năng lượng hiệu dụng RMS",
+        "zcr_mean": "Trung bình tỷ lệ điểm cắt qua trục 0 (ZCR)",
+        "zcr_std": "Độ lệch chuẩn tỷ lệ điểm cắt qua trục 0",
+        "spectral_centroid_mean": "Trung bình trọng tâm phổ (độ sáng âm sắc)",
+        "spectral_centroid_std": "Độ lệch chuẩn trọng tâm phổ",
+        "spectral_bandwidth_mean": "Trung bình độ rộng băng thông phổ",
+        "spectral_bandwidth_std": "Độ lệch chuẩn độ rộng băng thông phổ",
+        "spectral_rolloff_mean": "Trung bình tần số suy giảm phổ 85%",
+        "spectral_rolloff_std": "Độ lệch chuẩn tần số suy giảm phổ",
+        "spectral_contrast_mean": "Trung bình độ tương phản phổ đỉnh-đáy",
+        "spectral_contrast_std": "Độ lệch chuẩn độ tương phản phổ qua các dải",
+    }
+    if name in direct:
+        return direct[name]
+    if name.startswith("mfcc_"):
+        idx = name.split("_")[1]
+        stat_lbl = "Trung bình" if name.endswith("_mean") else "Độ lệch chuẩn"
+        return f"{stat_lbl} hệ số cepstral tần số Mel (MFCC) thứ {int(idx)}"
+    if name.startswith("chroma_"):
+        idx = name.split("_")[1]
+        stat_lbl = "Trung bình" if name.endswith("_mean") else "Độ lệch chuẩn"
+        return f"{stat_lbl} năng lượng hòa âm (Chroma) bậc cao độ {int(idx)}"
+    return fallback
+
+
+def format_feature_catalog_vi(catalog_df: pd.DataFrame) -> pd.DataFrame:
+    """Bổ sung mô tả ý nghĩa âm học, đơn vị và nhóm đặc trưng tiếng Việt cho bảng danh mục."""
+    df = catalog_df.copy()
+    if "name" in df.columns and "meaning" in df.columns:
+        df["meaning"] = [
+            _translate_feature_meaning(str(n), str(m))
+            for n, m in zip(df["name"], df["meaning"])
+        ]
+    if "unit" in df.columns:
+        df["unit"] = df["unit"].map(lambda u: FEATURE_UNIT_VI.get(str(u), str(u)))
+    return rename_columns_for_display(df)
