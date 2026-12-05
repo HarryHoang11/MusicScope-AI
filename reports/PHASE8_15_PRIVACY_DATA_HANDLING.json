@@ -1,0 +1,79 @@
+{
+  "phase": "8.15",
+  "title": "Privacy & Data Handling Audit",
+  "status": "PASS",
+  "audited_commit": "8938663facc50d4a3a060f0644768d082756d746",
+  "branch": "phase8.7-linux-ci",
+  "date": "2026-12-05",
+  "finding": "Audio analyzer used a persistent export helper for upload-derived CSV and provenance files.",
+  "changes": [
+    "Added in-memory CSV and provenance builder.",
+    "Audio analyzer no longer persists upload-derived exports under outputs/exports.",
+    "Original upload filename removed from exported data and provenance.",
+    "Generic source label used for USER_UPLOAD or SYNTHETIC_TEST_SIGNAL.",
+    "JSON provenance download generated in memory.",
+    "Regression test asserts no exports directory is created."
+  ],
+  "temporary_decoder_file_cleanup": "finally block",
+  "verification": [
+    {
+      "name": "Ubuntu Python 3.12 CI",
+      "run_id": 47509479005,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47509479005",
+      "conclusion": "success",
+      "pytest": {
+        "passed": 79,
+        "skipped": 5,
+        "failed": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "name": "Windows Python 3.12 CI",
+      "run_id": 47509479003,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47509479003",
+      "conclusion": "success",
+      "pytest": {
+        "passed": 79,
+        "skipped": 5,
+        "failed": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "name": "Python application security / Bandit",
+      "run_id": 47509478939,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47509478939",
+      "conclusion": "success"
+    },
+    {
+      "name": "Dependency security audit",
+      "run_id": 47509478947,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47509478947",
+      "conclusion": "success"
+    },
+    {
+      "name": "Hashed lock generation and install",
+      "run_id": 47509479007,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47509479007",
+      "conclusion": "success",
+      "platforms": [
+        "ubuntu",
+        "windows"
+      ]
+    }
+  ],
+  "limitations": [
+    "Five optional MTG-Jamendo data-dependent tests skipped on each OS.",
+    "One non-failing pytest warning on each OS.",
+    "In-memory processing and active Streamlit session data still exist while a user upload is being analyzed; this audit does not claim otherwise."
+  ],
+  "pr": {
+    "number": 1,
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "main_modified": false,
+    "deployed": false
+  }
+}
