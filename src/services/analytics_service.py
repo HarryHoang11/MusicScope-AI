@@ -27,6 +27,7 @@ from src.reporting.generator import build_provenance_record
 
 ALLOWED_UPLOAD_EXTENSIONS = {".wav", ".mp3", ".flac", ".ogg"}
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50 MB
+MAX_UPLOAD_FILENAME_CHARS = 255
 
 
 def get_status_snapshot() -> PlatformStatus:
@@ -141,9 +142,16 @@ def get_feature_dataset_for_page(use_synthetic_preview: bool = False) -> tuple[p
 
 def analyze_uploaded_audio_bytes(file_bytes: bytes, filename: str) -> dict[str, Any]:
     """Validate and extract Librosa signal descriptors ephemerally from uploaded audio bytes."""
-    ext = Path(filename).suffix.lower()
+    if not isinstance(filename, str) or not filename or len(filename) > MAX_UPLOAD_FILENAME_CHARS:
+        raise ValueError("Invalid audio filename.")
+    normalized_name = filename.replace("\\", "/").rsplit("/", 1)[-1]
+    if not normalized_name or any(ord(char) < 32 or ord(char) == 127 for char in normalized_name):
+        raise ValueError("Invalid audio filename.")
+    ext = Path(normalized_name).suffix.lower()
     if ext not in ALLOWED_UPLOAD_EXTENSIONS:
         raise ValueError(f"Unsupported audio format {ext!r}. Allowed: {sorted(ALLOWED_UPLOAD_EXTENSIONS)}")
+    if not isinstance(file_bytes, (bytes, bytearray, memoryview)):
+        raise ValueError("Uploaded audio must be provided as bytes.")
     if not file_bytes:
         raise ValueError("Uploaded file is empty (0 bytes).")
     if len(file_bytes) > MAX_UPLOAD_BYTES:
@@ -161,7 +169,7 @@ def analyze_uploaded_audio_bytes(file_bytes: bytes, filename: str) -> dict[str, 
             tmp_path.unlink(missing_ok=True)
 
     return {
-        "filename": filename,
+        "filename": normalized_name,
         "validation": extracted["validation"],
         "waveform": extracted["waveform"],
         "sample_rate_hz": extracted["sample_rate_hz"],
