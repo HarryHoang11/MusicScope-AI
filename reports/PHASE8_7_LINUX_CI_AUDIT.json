@@ -1,0 +1,48 @@
+{
+  "phase": "8.7",
+  "title": "Linux Python 3.12 CI Audit",
+  "date": "2026-12-05",
+  "repository": "HarryHoang11/MusicScope-AI",
+  "branch": "phase8.7-linux-ci",
+  "pull_request": 1,
+  "pull_request_state": "open",
+  "pull_request_draft": true,
+  "merged": false,
+  "deployed": false,
+  "head_commit": "7f7191dc6481330faf612e7c180217802584c15f",
+  "workflow": ".github/workflows/linux-python312.yml",
+  "actions": {
+    "checkout": {
+      "version": "v7.0.1",
+      "commit_sha": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "runtime": "node24"
+    },
+    "setup_python": {
+      "version": "v7.1.0",
+      "commit_sha": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+      "runtime": "node24"
+    }
+  },
+  "verified_run_9": {
+    "run_id": 47494729735,
+    "job_id": 145595160309,
+    "conclusion": "success",
+    "passed": 112,
+    "skipped": 5,
+    "failed": 0,
+    "pytest_seconds": 32.68,
+    "primary_steps_passed": 8
+  },
+  "post_upgrade_runs": [
+    {"run_id": 47495810201, "event": "push", "status_at_audit": "in_progress"},
+    {"run_id": 47495813417, "event": "pull_request", "status_at_audit": "in_progress"}
+  ],
+  "skip_reason": "Optional MTG-Jamendo manifests and downloaded metadata are absent from a clean checkout; corresponding tests skip conditionally and execute when data is present.",
+  "closure_status": "PENDING_POST_UPGRADE_CI",
+  "safety": {
+    "private_dataset_uploaded": false,
+    "main_directly_modified": false,
+    "merge_performed": false,
+    "deployment_performed": false
+  }
+}
