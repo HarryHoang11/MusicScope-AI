@@ -1,0 +1,65 @@
+{
+  "phase": "8.12",
+  "title": "GitHub Actions Security Hardening",
+  "status": "PASS",
+  "date": "2026-12-05",
+  "branch": "phase8.7-linux-ci",
+  "validation_commit": "d5bca915edce142c1c8ca7ab6e449657fdee4212",
+  "workflow_runs": {
+    "linux_ci": {
+      "id": 47505519664,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47505519664",
+      "conclusion": "success",
+      "pytest": {
+        "passed": 64,
+        "skipped": 5,
+        "failed": 0
+      }
+    },
+    "windows_ci": {
+      "id": 47505521597,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47505521597",
+      "conclusion": "success",
+      "pytest": {
+        "passed": 64,
+        "skipped": 5,
+        "failed": 0
+      }
+    },
+    "lock_generation": {
+      "id": 47505260084,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47505260084",
+      "conclusion": "success"
+    },
+    "dependency_security_audit": {
+      "id": 47505260118,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47505260118",
+      "conclusion": "success",
+      "finding": "No known vulnerabilities reported on Ubuntu or Windows"
+    }
+  },
+  "controls": [
+    "Static audit for explicit least-privilege workflow permissions",
+    "Require immutable 40-character SHA references for external actions",
+    "Require workflow concurrency controls",
+    "Require job timeouts",
+    "Flag pull_request_target for security review",
+    "Scope write permissions to commit-locks job in dependency lock generation workflow",
+    "Run static workflow audit in Linux and Windows CI"
+  ],
+  "limitations": [
+    "Five tests skipped per OS because optional verified MTG-Jamendo manifests and downloaded metadata are absent from clean CI checkout",
+    "No verification of private/local dataset assets, audio archive, real audio decoding, or trained model",
+    "pip-audit is a point-in-time scan limited to Python dependencies in platform lockfiles",
+    "Static workflow auditor is not a complete formal review of all workflow semantics or repository settings"
+  ],
+  "repository_safety": {
+    "branch_only": true,
+    "pr_number": 1,
+    "pr_state": "open",
+    "pr_draft": true,
+    "merged": false,
+    "main_modified": false,
+    "deployed": false
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "phase": "8.7",
+  "title": "Linux Python 3.12 CI Audit",
+  "date": "2026-12-05",
+  "repository": "HarryHoang11/MusicScope-AI",
+  "branch": "phase8.7-linux-ci",
+  "pull_request": 1,
+  "pull_request_state": "open",
+  "pull_request_draft": true,
+  "merged": false,
+  "deployed": false,
+  "head_commit": "c74b2e1378e3159304219669b5ef2a3279383d96",
+  "workflow": ".github/workflows/linux-python312.yml",
+  "actions": {
+    "checkout": {
+      "version": "v7.0.1",
+      "commit_sha": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "runtime": "node24"
+    },
+    "setup_python": {
+      "version": "v7.1.0",
+      "commit_sha": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+      "runtime": "node24"
+    }
+  },
+  "verified_post_upgrade_pr_run": {
+    "run_id": 47495880333,
+    "job_id": 145598800421,
+    "event": "pull_request",
+    "conclusion": "success",
+    "passed": 112,
+    "skipped": 5,
+    "failed": 0,
+    "pytest_seconds": 40.81,
+    "all_steps_passed": true,
+    "node20_deprecation_warning_present": false
+  },
+  "verified_post_upgrade_push_run": {
+    "run_id": 47495878367,
+    "job_id": 145598807520,
+    "event": "push",
+    "conclusion": "success",
+    "passed": 61,
+    "skipped": 5,
+    "failed": 0,
+    "pytest_seconds": 22.25,
+    "all_steps_passed": true,
+    "note": "Tests branch head alone; test inventory differs from the PR merge commit."
+  },
+  "previous_integrated_run": {
+    "run_id": 47494729735,
+    "job_id": 145595160309,
+    "conclusion": "success",
+    "passed": 112,
+    "skipped": 5,
+    "failed": 0,
+    "pytest_seconds": 32.68
+  },
+  "skip_reason": "Optional MTG-Jamendo manifests and downloaded metadata are absent from a clean checkout; corresponding tests skip conditionally and execute when data is present.",
+  "remaining_non_blocking_messages": [
+    "Git informational hint about default initial branch name master",
+    "Setuptools BuildBackendWarning for editable installation"
+  ],
+  "closure_status": "LINUX_CI_VERIFICATION_PASS_PENDING_OWNER_REVIEW",
+  "safety": {
+    "private_dataset_uploaded": false,
+    "main_directly_modified": false,
+    "merge_performed": false,
+    "deployment_performed": false
+  }
+}

@@ -1,0 +1,2 @@
+# Preserve Debian package-list line endings on Windows checkouts.
+packages.txt text eol=lf

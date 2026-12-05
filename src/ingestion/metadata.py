@@ -9,7 +9,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import requests
@@ -98,6 +98,28 @@ def fetch_latest_commit_sha(timeout: int = 30) -> dict[str, str]:
     }
 
 
+def _resolve_metadata_destination(target_dir: Path, rel_path: str) -> Path:
+    """Resolve a repository-relative metadata path and reject traversal or symlink escapes."""
+    normalized = rel_path.replace("\\", "/")
+    if (
+        not normalized
+        or normalized.startswith("/")
+        or re.match(r"^[A-Za-z]:", normalized)
+        or not re.fullmatch(r"[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*", normalized)
+    ):
+        raise ValueError(f"Unsafe metadata relative path: {rel_path!r}")
+
+    parts = PurePosixPath(normalized).parts
+    if any(part in {".", ".."} for part in parts):
+        raise ValueError(f"Unsafe metadata relative path: {rel_path!r}")
+
+    root = target_dir.resolve()
+    destination = root.joinpath(*parts).resolve()
+    if destination == root or root not in destination.parents:
+        raise ValueError(f"Metadata destination escapes target directory: {rel_path!r}")
+    return destination
+
+
 def download_official_metadata(
     target_dir: Path,
     commit_sha: str | None = None,
@@ -107,20 +129,25 @@ def download_official_metadata(
     """Download official MTG-Jamendo metadata files pinned to a commit SHA."""
     commit_info = fetch_latest_commit_sha(timeout=timeout) if commit_sha is None else {"commit_sha": commit_sha}
     sha = commit_info["commit_sha"]
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", sha):
+        raise ValueError("commit_sha must be a full 40-character hexadecimal Git commit SHA")
+
     selected_files = files or OFFICIAL_METADATA_FILES
     target_dir.mkdir(parents=True, exist_ok=True)
+    target_root = target_dir.resolve()
 
     records: list[dict[str, Any]] = []
     for rel_path in selected_files:
-        url = f"https://raw.githubusercontent.com/{REPO_OWNER}/{REPO_NAME}/{sha}/{rel_path}"
-        dest = target_dir / rel_path
+        dest = _resolve_metadata_destination(target_root, rel_path)
+        url_path = PurePosixPath(rel_path.replace("\\", "/")).as_posix()
+        url = f"https://raw.githubusercontent.com/{REPO_OWNER}/{REPO_NAME}/{sha}/{url_path}"
         dest.parent.mkdir(parents=True, exist_ok=True)
         resp = requests.get(url, headers={"User-Agent": "MusicScopeAI-Phase2/1.0"}, timeout=timeout)
         resp.raise_for_status()
         dest.write_bytes(resp.content)
         records.append(
             {
-                "relative_path": rel_path,
+                "relative_path": url_path,
                 "local_path": str(dest),
                 "source_url": url,
                 "downloaded_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -136,7 +163,7 @@ def download_official_metadata(
         "file_count": len(records),
         "files": records,
     }
-    manifest_path = target_dir / "download_manifest.json"
+    manifest_path = _resolve_metadata_destination(target_root, "download_manifest.json")
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest
 

@@ -1,0 +1,79 @@
+name: Python Application Security
+
+on:
+  push:
+    branches: [phase8.7-linux-ci]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-application-security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bandit:
+    name: Bandit / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            lockfile: requirements-lock-linux-py312.txt
+          - os: windows-latest
+            lockfile: requirements-lock-windows-py312.txt
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ${{ matrix.lockfile }}
+
+      - name: Install locked application dependencies
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --require-hashes -r "${{ matrix.lockfile }}"
+          python -m pip install --no-deps --no-build-isolation -e .
+
+      - name: Install pinned Bandit scanner
+        run: python -m pip install bandit==1.9.2
+
+      - name: Scan application Python code
+        id: bandit
+        continue-on-error: false
+        shell: bash
+        run: |
+          bandit -r src dashboard pages scripts -l -i -f json -o bandit-report.json
+
+      - name: Record scan exit status
+        if: always()
+        shell: bash
+        run: |
+          echo "Bandit step outcome: ${{ steps.bandit.outcome }}"
+          if [ -f bandit-report.json ]; then
+            python -c "import json; d=json.load(open('bandit-report.json', encoding='utf-8')); print('Metrics:', json.dumps(d.get('metrics', {}), sort_keys=True)); print('Findings:', len(d.get('results', [])))"
+          else
+            echo "Bandit did not produce a JSON report."
+            exit 1
+          fi
+
+      - name: Upload Bandit JSON report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bandit-report-${{ matrix.os }}
+          path: bandit-report.json
+          if-no-files-found: error
+          retention-days: 30

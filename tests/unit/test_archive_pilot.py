@@ -297,6 +297,9 @@ def test_inspect_archive_readiness_states_and_missing_audio_never_passes(
 
 
 def test_real_staging_readiness_on_workspace() -> None:
+    candidates = Path("data/manifests/pilot_candidates_proposed.csv")
+    if not candidates.is_file():
+        pytest.skip("Optional verified MTG-Jamendo manifests are not present in this clean checkout")
     report = check_archive_staging_readiness(
         archive_path=Path("data/interim/raw_30s_audio-10.tar"),
         expected_sha256="05859d9181455b81debaadf94712be66c0019903bafb4eb5451d328a951d4a6a",

@@ -1,0 +1,123 @@
+name: Python 3.12 Dependency Lock Generation
+
+on:
+  push:
+    branches:
+      - phase8.7-linux-ci
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-lock-py312-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: ${{ matrix.label }} lock
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Ubuntu
+            runner: ubuntu-latest
+            lock_file: requirements-lock-linux-py312.txt
+          - label: Windows
+            runner: windows-latest
+            lock_file: requirements-lock-windows-py312.txt
+
+    env:
+      MPLBACKEND: Agg
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install pinned lock generator
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "pip-tools==7.7.0"
+
+      - name: Generate target-platform lock with hashes
+        run: python scripts/generate_dependency_locks.py --output ${{ matrix.lock_file }}
+
+      - name: Install exclusively from generated lock
+        run: |
+          python -m pip install --require-hashes -r ${{ matrix.lock_file }}
+          python -m pip install --no-deps --no-build-isolation -e .
+
+      - name: Verify dependency consistency and runtime
+        run: |
+          python -m pip check
+          python --version
+          python -m pip --version
+          python -c "import numpy, pandas, scipy, sklearn, librosa, soundfile, streamlit; print('NumPy', numpy.__version__); print('Pandas', pandas.__version__); print('SciPy', scipy.__version__); print('scikit-learn', sklearn.__version__); print('Librosa', librosa.__version__); print('SoundFile', soundfile.__version__); print('Streamlit', streamlit.__version__)"
+
+      - name: Compile application and source modules
+        run: python -m compileall -q app.py src dashboard pages
+
+      - name: Run complete pytest suite
+        run: python -m pytest -vv
+
+      - name: Upload generated platform lock
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: python312-lock-${{ matrix.label }}
+          path: ${{ matrix.lock_file }}
+          if-no-files-found: error
+          retention-days: 14
+
+  commit-locks:
+    name: Commit verified platform lockfiles
+    if: github.event_name != 'pull_request'
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Download verified lockfiles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ github.run_id }}" --name python312-lock-Ubuntu --dir locks/linux
+          gh run download "${{ github.run_id }}" --name python312-lock-Windows --dir locks/windows
+          cp locks/linux/requirements-lock-linux-py312.txt .
+          cp locks/windows/requirements-lock-windows-py312.txt .
+
+      - name: Commit lockfiles and trigger locked CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add requirements-lock-linux-py312.txt requirements-lock-windows-py312.txt
+          if git diff --cached --quiet; then
+            echo "Platform lockfiles are already up to date."
+          else
+            git commit -m "build: add hashed Python 3.12 platform locks"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
+          gh workflow run linux-python312.yml --ref "${{ github.ref_name }}"
+          gh workflow run windows-python312.yml --ref "${{ github.ref_name }}"
