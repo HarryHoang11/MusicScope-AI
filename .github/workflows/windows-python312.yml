@@ -46,6 +46,12 @@ jobs:
           python -m pip install --prefer-binary -e ".[dev]"
         shell: pwsh
 
+      - name: Audit resolved dependency environment
+        run: |
+          python -m pip check
+          python -m pip freeze --all
+        shell: pwsh
+
       - name: Verify runtime versions
         run: |
           python --version
