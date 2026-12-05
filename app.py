@@ -10,6 +10,7 @@ from dashboard.components.status import render_page_header
 from dashboard.theme import inject_theme
 from src.i18n.vi import COMMON, PAGE_TEXT, translate_runtime_status
 from src.services.analytics_service import get_verified_overview_metrics
+from src.observability.health import build_health_report
 
 txt = PAGE_TEXT["home"]
 st.set_page_config(
@@ -66,5 +67,22 @@ st.warning(
     "`DỮ LIỆU TỔNG HỢP (SYNTHETIC DATA) — CHỈ PHỤC VỤ KIỂM THỬ VÀ GIAO DIỆN` ở Trang 03–09, hoặc tải tệp âm thanh cá nhân lên Trang 10.",
     icon="⚠️",
 )
+with st.expander("Kiểm tra sức khỏe hệ thống (Application Health)", expanded=False):
+    health = build_health_report()
+    health_labels = {
+        "HEALTHY": "KHỎE MẠNH",
+        "DEGRADED": "HOẠT ĐỘNG CÓ GIỚI HẠN",
+        "UNAVAILABLE": "KHÔNG KHẢ DỤNG",
+    }
+    health_label = health_labels.get(health["overall"], "KHÔNG XÁC ĐỊNH")
+    if health["overall"] == "HEALTHY":
+        st.success(f"Trạng thái: {health_label} — {health['summary']}")
+    elif health["overall"] == "DEGRADED":
+        st.warning(f"Trạng thái: {health_label} — {health['summary']}")
+    else:
+        st.error(f"Trạng thái: {health_label} — {health['summary']}")
+    for check in health["checks"]:
+        st.caption(f"{check['component']} · {check['status']} — {check['detail']}")
+
 st.divider()
 st.caption(COMMON["footer_text"])
