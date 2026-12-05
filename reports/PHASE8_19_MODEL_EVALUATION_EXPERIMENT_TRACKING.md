@@ -19,4 +19,4 @@ Supported classification metrics: Micro/Macro Precision, Recall and F1, Weighted
 The MTG-Jamendo real-audio pipeline remains blocked and no trained model is verified. Therefore current synthetic preview results remain engineering-only and cannot satisfy the production evaluation gate.
 
 ## Validation
-Nine unit tests cover provenance gates, synthetic-result handling, metric bounds, rejected regression metrics, fingerprint/split validation, and baseline deltas. Cross-platform CI is the acceptance gate.
+Twelve test cases cover provenance gates, synthetic-result handling, metric bounds, rejected regression metrics, fingerprint/split validation, and baseline deltas. Cross-platform CI is the acceptance gate.
