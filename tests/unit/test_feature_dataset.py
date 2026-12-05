@@ -94,6 +94,8 @@ def test_invalid_feature_provenance_is_rejected(column, value):
 @pytest.mark.parametrize("value", [float("nan"), float("inf"), "not-a-number"])
 def test_missing_or_nonfinite_features_are_rejected(value):
     metadata, features = _inputs()
+    if isinstance(value, str):
+        features[FEATURE_NAMES[0]] = features[FEATURE_NAMES[0]].astype(object)
     features.loc[0, FEATURE_NAMES[0]] = value
     with pytest.raises(ValueError, match="feature column"):
         build_feature_dataset(metadata, features)
