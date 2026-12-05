@@ -53,3 +53,42 @@ def test_soundfile_declares_mp3_and_no_unverified_audio_exists() -> None:
     audio_dir = Path("data/raw/audio")
     mp3_files = list(audio_dir.rglob("*.mp3"))
     assert mp3_files == []
+
+
+
+def test_audio_validator_rejects_oversized_file_before_metadata_probe(tmp_path: Path, monkeypatch) -> None:
+    oversized = tmp_path / "oversized.wav"
+    oversized.write_bytes(b"x" * 1024)
+    def unexpected_probe(*args, **kwargs):
+        raise AssertionError("metadata probe must not run for oversized files")
+    monkeypatch.setattr("src.audio.validator.sf.info", unexpected_probe)
+    result = validate_audio_file(oversized, max_file_bytes=100)
+    assert result.status == "FAIL_TOO_LARGE"
+
+
+def test_audio_validator_rejects_excessive_duration_before_waveform_decode(tmp_path: Path, monkeypatch) -> None:
+    audio = tmp_path / "long.wav"
+    audio.write_bytes(b"synthetic-container")
+    class Info:
+        samplerate = 22050
+        channels = 2
+        duration = 601.0
+    monkeypatch.setattr("src.audio.validator.sf.info", lambda *_: Info())
+    def unexpected_decode(*args, **kwargs):
+        raise AssertionError("waveform decode must not run for overlong audio")
+    monkeypatch.setattr("src.audio.validator.librosa.load", unexpected_decode)
+    result = validate_audio_file(audio)
+    assert result.status == "FAIL_DURATION"
+    assert result.duration_seconds == 601.0
+
+
+def test_audio_validator_rejects_excessive_channel_count_before_decode(tmp_path: Path, monkeypatch) -> None:
+    audio = tmp_path / "many_channels.wav"
+    audio.write_bytes(b"synthetic-container")
+    class Info:
+        samplerate = 22050
+        channels = 9
+        duration = 2.0
+    monkeypatch.setattr("src.audio.validator.sf.info", lambda *_: Info())
+    result = validate_audio_file(audio)
+    assert result.status == "FAIL_CHANNELS"
