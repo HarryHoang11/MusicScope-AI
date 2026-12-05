@@ -1,4 +1,4 @@
-"""MusicScope AI — Trang chủ Điều hành Nền tảng Phân tích Âm nhạc Khoa học."""
+"""MusicScope AI — Trung tâm điều hành nền tảng phân tích âm nhạc."""
 
 from __future__ import annotations
 
@@ -26,48 +26,61 @@ render_page_header(txt["hero_title"], txt["hero_sub"])
 overview = get_verified_overview_metrics()
 st_info = overview["status"]
 
-c1, c2, c3, c4 = st.columns(4)
-render_kpi_card(c1, "Bản nhạc Siêu dữ liệu (Đã xác minh)", f"{overview['total_metadata_tracks']:,}", "Tệp gốc raw_30s_cleantags_50artists.tsv")
-render_kpi_card(c2, "Nghệ sĩ Duy nhất (Đã xác minh)", f"{overview['total_artists']:,}", "Đã kiểm toán tập chia tách biệt nghệ sĩ")
-render_kpi_card(c3, "Bản nhạc Giấy phép Hợp lệ", f"{overview['eligible_license_count']:,}", "Đã loại 18.973 bản nhạc ND / cần rà soát")
+c1, c2, c3, c4 = st.columns(4, gap="medium")
+render_kpi_card(c1, "Bản nhạc siêu dữ liệu đã xác minh", f"{overview['total_metadata_tracks']:,}", "Nguồn MTG-Jamendo · tập dữ liệu đã kiểm toán")
+render_kpi_card(c2, "Nghệ sĩ duy nhất", f"{overview['total_artists']:,}", "Tập chia tách biệt nghệ sĩ")
+render_kpi_card(c3, "Giấy phép hợp lệ", f"{overview['eligible_license_count']:,}", "Đã áp dụng bộ lọc giấy phép")
 render_kpi_card(
     c4,
-    "Audio Giải mã Cục bộ",
+    "Audio giải mã cục bộ",
     f"{overview['successfully_decoded_audio']}",
-    f"Ứng viên Pilot: {overview['pilot_candidates_count']} | {translate_runtime_status(st_info.audio_status)}",
+    f"Ứng viên Pilot: {overview['pilot_candidates_count']} · {translate_runtime_status(st_info.audio_status)}",
 )
 
-st.markdown("## Điều hướng & Mức độ Sẵn sàng Các Mô-đun")
-col_a, col_b = st.columns(2)
-with col_a:
-    st.markdown(
-        """
-        **Công cụ Siêu dữ liệu Đã Xác minh & Tín hiệu Tức thời (Khả dụng ngay)**
-        - **01 · Tổng quan**: Phễu dữ liệu đã xác minh, chất lượng dữ liệu và toàn vẹn tập chia `split-0`.
-        - **02 · Khám phá dữ liệu**: Khám phá tương tác 55.609 bản nhạc MTG-Jamendo, lọc theo nhãn/giấy phép/tập chia và xuất CSV hợp lệ.
-        - **03 · Đặc trưng âm thanh**: Đặc tả 65 đặc trưng Librosa độc lập và chế độ xem trước dữ liệu tổng hợp có gắn nhãn.
-        - **10 · Phân tích tệp âm thanh**: Tải lên tệp WAV/MP3/FLAC/OGG cục bộ để phân tích dạng sóng, phổ Mel và MFCC tức thời.
-        - **Research & FAQ**: Câu hỏi định tính/định lượng, nguồn MTG-Jamendo, giới hạn audio & quy trình nghiên cứu học thuật.
-        - **Listener Trends**: Thiết kế 3 tầng nguồn dữ liệu, kiểm định khảo sát ẩn danh Privacy by Design & phân tích hành vi (mô phỏng UI khi chưa có dữ liệu người nghe thật).
-        - **Music Similarity**: Truy vấn bài hát tương đồng bằng Cosine / Euclidean / Manhattan / Mahalanobis, PCA 2D, Heatmap cục bộ và Radar (phân tích siêu dữ liệu tách biệt hoàn toàn với 65 đặc trưng tổng hợp).
-        - **Research Reports**: Tự động tổng hợp 7 loại báo cáo khoa học (Markdown/HTML/PDF/CSV/JSON) và chạy pipeline 10 bước tái lập với dấu vết provenance đầy đủ.
-        """
-    )
-with col_b:
-    st.markdown(
-        """
-        **Mô-đun Nghiên cứu Phụ thuộc Audio Thật (Đang chờ Archive chính thức)**
-        - **04 · Phân tích thống kê & 05 · Phân tích tương quan**: Thống kê mô tả, kiểm định chuẩn, Pearson/Spearman + hiệu chỉnh Benjamini–Hochberg FDR.
-        - **06 · Phân cụm K-Means & 07 · Phân tích thành phần chính (PCA)**: Phân cụm không giám sát, Elbow/Silhouette, PCA 2D/3D, so sánh trước/sau.
-        - **08 · Phân loại thể loại nhạc & 09 · Đánh giá mô hình**: Phân loại đa nhãn OVR không trùng nghệ sĩ và báo cáo đánh giá toàn diện.
-        """
-    )
+st.markdown('<div class="ms-section-kicker">WORKSPACE NAVIGATION</div>', unsafe_allow_html=True)
+st.markdown("## Khám phá các không gian làm việc")
+st.caption("Chọn một nhóm công cụ để bắt đầu. Trạng thái dữ liệu và giới hạn nghiên cứu luôn được hiển thị rõ ràng.")
+
+left, right = st.columns(2, gap="large")
+with left:
+    with st.container(border=True):
+        st.markdown("### 🔎 Khám phá dữ liệu")
+        st.caption("Tổng quan tập dữ liệu, kiểm tra giấy phép và tìm hiểu các đặc trưng âm thanh.")
+        st.page_link("pages/01_Overview.py", label="01 · Tổng quan", icon="📊", use_container_width=True)
+        st.page_link("pages/02_Dataset_Explorer.py", label="02 · Khám phá dữ liệu", icon="🔍", use_container_width=True)
+        st.page_link("pages/03_Audio_Features.py", label="03 · Đặc trưng âm thanh", icon="🎛️", use_container_width=True)
+        st.page_link("pages/10_Audio_Analyzer.py", label="10 · Phân tích tệp âm thanh", icon="🎧", use_container_width=True)
+
+    with st.container(border=True):
+        st.markdown("### 📐 Thống kê & nghiên cứu")
+        st.caption("Khảo sát phân phối, kiểm định giả thuyết và đọc tài liệu phương pháp.")
+        st.page_link("pages/04_Statistical_Analysis.py", label="04 · Phân tích thống kê", icon="📐", use_container_width=True)
+        st.page_link("pages/05_Correlation_Analysis.py", label="05 · Phân tích tương quan", icon="🔗", use_container_width=True)
+        st.page_link("pages/11_Research_FAQ.py", label="Research & FAQ", icon="📚", use_container_width=True)
+
+with right:
+    with st.container(border=True):
+        st.markdown("### 🧠 Phòng thí nghiệm học máy")
+        st.caption("Các mô-đun phân cụm, giảm chiều, phân loại và đánh giá mô hình.")
+        st.page_link("pages/06_KMeans_Clustering.py", label="06 · Phân cụm K-Means", icon="🧩", use_container_width=True)
+        st.page_link("pages/07_PCA_Analysis.py", label="07 · Phân tích PCA", icon="📉", use_container_width=True)
+        st.page_link("pages/08_Genre_Classification.py", label="08 · Phân loại thể loại nhạc", icon="🏷️", use_container_width=True)
+        st.page_link("pages/09_Model_Evaluation.py", label="09 · Đánh giá mô hình", icon="🎯", use_container_width=True)
+
+    with st.container(border=True):
+        st.markdown("### 🎼 Music Intelligence & báo cáo")
+        st.caption("Khám phá xu hướng, tìm kiếm tương đồng và xuất báo cáo nghiên cứu.")
+        st.page_link("pages/12_Listener_Trends.py", label="Listener Trends", icon="📈", use_container_width=True)
+        st.page_link("pages/13_Music_Similarity.py", label="Music Similarity", icon="🧬", use_container_width=True)
+        st.page_link("pages/14_Research_Reports.py", label="Research Reports", icon="📝", use_container_width=True)
 
 st.warning(
-    "Kho lưu trữ âm thanh MTG-Jamendo thật (`data/interim/raw_30s_audio-10.tar`) hiện **CHƯA CÓ TỆP (`BLOCKED`)** "
-    "(các kênh tải chính thức trả HTTP 403 / 404). Hệ thống tuyệt đối không ngụy tạo đặc trưng hay điểm số học máy giả cho MTG-Jamendo. "
+    "Kho lưu trữ âm thanh MTG-Jamendo thật (data/interim/raw_30s_audio-10.tar) hiện "
+    "**CHƯA CÓ TỆP (BLOCKED)** (các kênh tải chính thức trả HTTP 403 / 404). "
+    "Hệ thống tuyệt đối không ngụy tạo đặc trưng hay điểm số học máy giả cho MTG-Jamendo. "
     "Bạn có thể khám phá siêu dữ liệu thật ở Trang 01–02, kiểm thử thuật toán ở chế độ "
-    "`DỮ LIỆU TỔNG HỢP (SYNTHETIC DATA) — CHỈ PHỤC VỤ KIỂM THỬ VÀ GIAO DIỆN` ở Trang 03–09, hoặc tải tệp âm thanh cá nhân lên Trang 10.",
+    "DỮ LIỆU TỔNG HỢP (SYNTHETIC DATA) — CHỈ PHỤC VỤ KIỂM THỬ VÀ GIAO DIỆN ở Trang 03–09, "
+    "hoặc tải tệp âm thanh cá nhân lên Trang 10.",
     icon="⚠️",
 )
 st.divider()
