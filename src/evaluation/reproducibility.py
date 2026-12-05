@@ -72,11 +72,24 @@ def build_reproducibility_manifest(
     return payload
 
 
+def _validate_manifest_integrity(manifest: dict[str, Any]) -> None:
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
+        raise ValueError("unsupported reproducibility manifest")
+    supplied = manifest.get("manifest_sha256")
+    payload = {key: value for key, value in manifest.items() if key != "manifest_sha256"}
+    if not isinstance(supplied, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", supplied):
+        raise ValueError("manifest_sha256 is missing or invalid")
+    if _canonical_sha256(payload) != supplied.lower():
+        raise ValueError("manifest integrity check failed")
+
+
 def compare_reproducibility_manifests(
     first: dict[str, Any],
     second: dict[str, Any],
 ) -> dict[str, Any]:
-    """Report whether two manifests describe the same reproducibility conditions."""
+    """Report whether two intact manifests describe the same conditions."""
+    _validate_manifest_integrity(first)
+    _validate_manifest_integrity(second)
     keys = (
         "model_name",
         "dataset_sha256",
