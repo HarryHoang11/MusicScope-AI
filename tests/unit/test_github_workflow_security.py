@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout\n        uses: actions/checkout@v4
 """,
         encoding="utf-8",
     )
