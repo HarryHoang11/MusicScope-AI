@@ -52,7 +52,7 @@ jobs:
 
       - name: Scan application Python code
         id: bandit
-        continue-on-error: true
+        continue-on-error: false
         shell: bash
         run: |
           bandit -r src dashboard pages scripts -ll -ii -f json -o bandit-report.json
