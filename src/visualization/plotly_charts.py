@@ -240,3 +240,92 @@ def audio_signal_plots(y: np.ndarray, sr: int) -> dict[str, go.Figure]:
     apply_scientific_theme(mfcc_fig, "Diễn biến Khung MFCC 1–13", "Biểu diễn Cepstral bằng Librosa", height=360)
 
     return {"waveform": wf_fig, "mel_spectrogram": mel_fig, "mfcc": mfcc_fig}
+
+
+def research_pipeline_diagram(stages: tuple | list) -> go.Figure:
+    """Vẽ sơ đồ quy trình nghiên cứu 10 giai đoạn với trạng thái hoàn thành / đang bị chặn rõ ràng."""
+    color_map = {"done": "#14B8A6", "partial": "#F59E0B", "blocked": "#FB7185"}
+    group_labels = {
+        "done": "SUCCESS · Đã hoàn thành / Đã xác minh",
+        "partial": "WARNING · Một phần (Siêu dữ liệu / Minh họa)",
+        "blocked": "BLOCKED · Chưa thực hiện trên Audio thật",
+    }
+    short_names = {
+        1: "✓ 1. Metadata<br>MTG-Jamendo",
+        2: "✓ 2. Data<br>Validation",
+        3: "✓ 3. License<br>Filtering",
+        4: "✓ 4. Data<br>Cleaning",
+        5: "✕ 5. Audio<br>Extraction",
+        6: "◐ 6. Statistical<br>Analysis",
+        7: "◐ 7. Visual<br>Analytics",
+        8: "✕ 8. Clustering /<br>Classification",
+        9: "✕ 9. Model<br>Evaluation",
+        10: "◐ 10. Research<br>Conclusions",
+    }
+
+    coords: list[tuple[float, float]] = []
+    for idx in range(len(stages)):
+        if idx < 5:
+            coords.append((float(idx + 1), 2.15))
+        else:
+            coords.append((float(idx - 4), 0.75))
+
+    fig = go.Figure()
+
+    # Đường nối liên tiếp giữa 10 bước quy trình
+    for idx in range(len(coords) - 1):
+        x0, y0 = coords[idx]
+        x1, y1 = coords[idx + 1]
+        is_row_jump = idx == 4
+        fig.add_trace(
+            go.Scatter(
+                x=[x0, x1] if not is_row_jump else [x0, x0, x1, x1],
+                y=[y0, y1] if not is_row_jump else [y0, 1.45, 1.45, y1],
+                mode="lines",
+                line=dict(color="rgba(148, 163, 184, 0.45)", width=2, dash="dot" if is_row_jump else "solid"),
+                hoverinfo="skip",
+                showlegend=False,
+            )
+        )
+
+    for status_key in ("done", "partial", "blocked"):
+        indices = [i for i, stg in enumerate(stages) if stg.status_code == status_key]
+        if not indices:
+            continue
+        fig.add_trace(
+            go.Scatter(
+                x=[coords[i][0] for i in indices],
+                y=[coords[i][1] for i in indices],
+                mode="markers+text",
+                name=group_labels[status_key],
+                text=[short_names.get(stages[i].step_no, stages[i].name) for i in indices],
+                textposition="bottom center",
+                textfont=dict(size=11, color=TEXT_COLOR),
+                marker=dict(
+                    size=26,
+                    color=color_map[status_key],
+                    line=dict(color="#0B1120", width=2),
+                    symbol="circle",
+                ),
+                customdata=[[stages[i].name, stages[i].status_label_vi, stages[i].summary] for i in indices],
+                hovertemplate=(
+                    "<b>%{customdata[0]}</b><br>"
+                    "Trạng thái: <b>%{customdata[1]}</b><br>"
+                    "%{customdata[2]}<extra></extra>"
+                ),
+            )
+        )
+
+    fig.update_xaxes(visible=False, range=[0.45, 5.55])
+    fig.update_yaxes(visible=False, range=[0.1, 2.7])
+    apply_scientific_theme(
+        fig,
+        "Sơ đồ Quy trình Nghiên cứu 10 Giai đoạn — MusicScope AI",
+        "Đánh dấu rạch ròi bước đã hoàn thành (xác minh siêu dữ liệu) và bước chưa thể thực hiện do thiếu audio MTG-Jamendo thật",
+        height=410,
+    )
+    fig.update_layout(
+        legend=dict(orientation="h", yanchor="bottom", y=-0.12, xanchor="center", x=0.5),
+        margin=dict(l=20, r=20, t=72, b=64),
+    )
+    return fig

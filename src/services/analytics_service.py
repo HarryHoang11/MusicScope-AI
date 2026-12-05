@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -102,7 +103,7 @@ def filter_metadata_catalog(
     elif license_filter != "ALL":
         out = out[out["license_category"] == license_filter]
     if genre != "ALL":
-        out = out[out["genre_tags"].str.contains(rf"(?:^|\|){genre}(?:\||$)", regex=True, na=False)]
+        out = out[out["genre_tags"].str.contains(rf"(?:^|\|){re.escape(genre)}(?:\||$)", regex=True, na=False)]
     if tag_category == "genre":
         out = out[out["n_genre_tags"] > 0]
     elif tag_category == "instrument":
@@ -112,9 +113,9 @@ def filter_metadata_catalog(
     if artist_query.strip():
         q = artist_query.strip().lower()
         mask = (
-            out["artist_id"].str.lower().str.contains(q, na=False)
-            | out["artist_name"].str.lower().str.contains(q, na=False)
-            | out["track_title"].str.lower().str.contains(q, na=False)
+            out["artist_id"].str.lower().str.contains(q, regex=False, na=False)
+            | out["artist_name"].str.lower().str.contains(q, regex=False, na=False)
+            | out["track_title"].str.lower().str.contains(q, regex=False, na=False)
         )
         out = out[mask]
     return out

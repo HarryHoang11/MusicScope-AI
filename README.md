@@ -26,7 +26,7 @@ Các nguyên tắc cốt lõi được thực thi nghiêm ngặt:
 ```text
 MusicScope AI/
 ├── app.py                        # Điểm khởi chạy chính Streamlit Dashboard (Trang chủ)
-├── pages/                        # 10 trang phân tích (giữ nguyên tên tệp, hiển thị điều hướng tiếng Việt)
+├── pages/                        # 10 trang phân tích + Research & FAQ + Listener Trends + Music Similarity + Research Reports (tiếng Việt)
 ├── dashboard/                    # Chủ đề Dark-Navy Modern Scientific Analytics & component tái sử dụng
 ├── src/
 │   ├── i18n/vi.py                # Từ điển Việt hóa tập trung & ánh xạ cột hiển thị
@@ -36,13 +36,14 @@ MusicScope AI/
 │   ├── preprocessing/            # Trình dựng metadata catalog & fixture tổng hợp tách biệt
 │   ├── feature_extraction/       # Bộ trích xuất 65 đặc trưng Librosa độc lập (librosa_v1_65f)
 │   ├── statistical_analysis/     # Thống kê mô tả, Kruskal–Wallis, Pearson/Spearman + BH-FDR
+│   ├── listener_analytics/       # Phân tích hành vi & xu hướng người nghe Privacy by Design
 │   ├── clustering/               # Phân cụm K-Means không giám sát & đối chiếu thể loại hậu nghiệm
 │   ├── dimensionality_reduction/ # PCA khớp trên train & so sánh K-Means trước/sau PCA
 │   ├── classification/           # Huấn luyện & tinh chỉnh ngưỡng phân loại đa nhãn OVR
 │   ├── evaluation/               # Điểm F1 Micro/Macro/Weighted, Hamming Loss, PR-AUC, Ma trận nhầm lẫn
 │   ├── visualization/            # Biểu đồ tương tác Plotly & biểu đồ tĩnh độ phân giải cao Matplotlib/Seaborn
 │   ├── reporting/                # Sinh tự động 7 báo cáo Markdown, HTML & JSON provenance tiếng Việt
-│   └── services/                 # Tầng dịch vụ backend & bộ phân tích âm thanh tải lên tức thời
+│   └── services/                 # Thống kê suy diễn nâng cao, độ tương đồng âm nhạc, sinh báo cáo PDF/pipeline 10 bước & phân tích tệp tải lên
 ├── notebooks/                    # 5 Jupyter Notebooks đã thực thi kèm thuyết minh tiếng Việt (01..05)
 ├── configs/                      # project_config.yaml, audio_config.yaml, feature_config.yaml, model_config.yaml
 ├── packages.txt                  # Gói hệ thống Linux (libsndfile1, ffmpeg) cho Streamlit Cloud
@@ -113,6 +114,9 @@ MusicScope AI đã sẵn sàng cấu hình phát hành công khai lên **Streaml
 - **Hướng dẫn Sử dụng Dashboard:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 - **Hướng dẫn Kỹ sư Phát triển:** [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)
 - **Phương pháp luận Nghiên cứu:** [docs/RESEARCH_METHODOLOGY.md](docs/RESEARCH_METHODOLOGY.md)
+- **Câu hỏi, Phương pháp & Nguồn Dữ liệu (Research & FAQ):** [docs/RESEARCH_FAQ.md](docs/RESEARCH_FAQ.md)
+- **Phương pháp & Từ điển Dữ liệu Người nghe (Phase 6):** [docs/LISTENER_TRENDS_METHODOLOGY.md](docs/LISTENER_TRENDS_METHODOLOGY.md), [docs/LISTENER_DATA_DICTIONARY.md](docs/LISTENER_DATA_DICTIONARY.md)
+- **Tài liệu Nâng cấp Phase 7:** [docs/ADVANCED_STATISTICS_METHODOLOGY.md](docs/ADVANCED_STATISTICS_METHODOLOGY.md), [docs/MUSIC_SIMILARITY_METHODOLOGY.md](docs/MUSIC_SIMILARITY_METHODOLOGY.md), [docs/RESEARCH_REPORT_GENERATOR.md](docs/RESEARCH_REPORT_GENERATOR.md)
 - **Từ điển Dữ liệu & Đặc trưng:** [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md)
 - **Hồ sơ Quản trị Mô hình (Model Card):** [docs/MODEL_CARD.md](docs/MODEL_CARD.md)
 - **Báo cáo Kiểm toán Gốc & Triển khai:** [PROJECT_SPEC.md](PROJECT_SPEC.md), [DATASET_CARD.md](DATASET_CARD.md), [ML_DESIGN.md](ML_DESIGN.md), [reports/PHASE2_1_FINAL_REPORT.md](reports/PHASE2_1_FINAL_REPORT.md), [reports/VIETNAMIZATION_AUDIT.md](reports/VIETNAMIZATION_AUDIT.md)

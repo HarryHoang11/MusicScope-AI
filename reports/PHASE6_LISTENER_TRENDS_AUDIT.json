@@ -1,0 +1,93 @@
+{
+  "phase": "PHASE 6 — LISTENER TRENDS & MUSIC BEHAVIOR ANALYTICS",
+  "audit_date": "2026-11-28",
+  "final_status": "PHASE6_LISTENER_TRENDS_COMPLETE — AWAITING OWNER REVIEW",
+  "page": {
+    "script": "pages/12_Listener_Trends.py",
+    "sidebar_label": "Listener Trends — Phân tích xu hướng và hành vi người nghe",
+    "i18n_integrated": true,
+    "theme": "Dark-Navy Modern Scientific Analytics"
+  },
+  "data_sources": {
+    "group_1_mtg_metadata": {
+      "tracks": 55609,
+      "real_data_available": true,
+      "usage": "Tag/artist structure baseline only; strictly not user listening history"
+    },
+    "group_2_voluntary_survey": {
+      "real_records": 0,
+      "status": "INSUFFICIENT REAL LISTENER DATA",
+      "pii_collected": false,
+      "consent_required": true,
+      "deletion_supported": true
+    },
+    "group_3_listening_sessions": {
+      "real_records": 0,
+      "status": "INSUFFICIENT REAL LISTENER DATA",
+      "spotify_integrated": false
+    }
+  },
+  "features_with_real_data": [
+    "MTG-Jamendo metadata tag baseline chart (55,609 tracks)",
+    "Privacy-by-Design schemas (VOLUNTARY_SURVEY_SCHEMA, LISTENING_SESSION_SCHEMA)",
+    "PII/Spotify detector, duplicate/timestamp/bounds validation, consent notice, and anonymous record deletion",
+    "Default empty-state INSUFFICIENT REAL LISTENER DATA & INSUFFICIENT DATA forecast gating"
+  ],
+  "features_ui_demo_only": [
+    "Subsystem A: Listener genre preference distribution (bar, donut, cohort stacked bar)",
+    "Subsystem B: Hourly 7x24 heatmap, weekly patterns, and duration distribution",
+    "Subsystem C: Self-reported mood vs genre and independent tempo/RMS distribution (non-causal)",
+    "Subsystem D: Anonymous behavioral segmentation via K-Means and Hierarchical Clustering + PCA 2D",
+    "Subsystem E: Monthly share trends & seasonal period summary (forecast blocked as INSUFFICIENT DATA)"
+  ],
+  "limitations": [
+    "0 real survey responses and 0 real listening session logs exist on disk; no real listener preference shares or behavior conclusions are claimed.",
+    "Spotify Audio Features are strictly prohibited (Acousticness marked INSUFFICIENT DATA).",
+    "Mood is subjective self-reported metadata; psychological diagnosis or causal inference is prohibited.",
+    "MTG-Jamendo real audio archive remains BLOCKED."
+  ],
+  "test_results": {
+    "compileall_exit_code": 0,
+    "pip_check_exit_code": 0,
+    "pytest_summary": "77 passed in 43.03s",
+    "pytest_passed": 77,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "chrome_headless_listener_trends": {
+      "http_status": 200,
+      "desktop_1366_empty_overflow_px": 0,
+      "desktop_1366_synth_overflow_px": 0,
+      "mobile_375_synth_overflow_px": 0,
+      "exceptions": 0,
+      "sidebar_entry_visible": true
+    }
+  },
+  "files_added_phase6": [
+    "src/listener_analytics/__init__.py",
+    "src/listener_analytics/privacy.py",
+    "src/listener_analytics/schemas.py",
+    "src/listener_analytics/analytics.py",
+    "src/visualization/listener_charts.py",
+    "pages/12_Listener_Trends.py",
+    "docs/LISTENER_TRENDS_METHODOLOGY.md",
+    "docs/LISTENER_DATA_DICTIONARY.md",
+    "tests/unit/test_listener_trends.py",
+    "reports/PHASE6_LISTENER_TRENDS_AUDIT.md",
+    "reports/PHASE6_LISTENER_TRENDS_AUDIT.json"
+  ],
+  "files_modified_phase6": [
+    "src/i18n/vi.py",
+    "app.py",
+    "README.md",
+    "docs/USER_GUIDE.md",
+    "tests/unit/test_localization_vi.py",
+    "tests/dashboard/test_streamlit_smoke.py"
+  ],
+  "git_safety": {
+    "head_commit": "c07a1d5fa40ed706fe791125a492735f943be88f",
+    "branch": "main",
+    "committed_or_pushed": false,
+    "deployed": false,
+    "phase2_evidence_modified": false
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "artifact": "synthetic_per_label_evaluation.csv",
+  "created_at_utc": "2026-12-04T04:35:20.235332+00:00",
+  "source_dataset": "D\u1eee LI\u1ec6U M\u00d4 PH\u1eceNG \u2014 CH\u1ec8 D\u00d9NG CHO KI\u1ec2M TH\u1eec V\u00c0 MINH H\u1eccA | D\u1eee LI\u1ec6U T\u1ed4NG H\u1ee2P (SYNTHETIC DATA) \u2014 CH\u1ec8 PH\u1ee4C V\u1ee4 KI\u1ec2M TH\u1eec V\u00c0 GIAO DI\u1ec6N",
+  "dataset_version": "cafd8e20c265ed84f1e61f1c875327971f43a62f",
+  "data_status": "D\u1eee LI\u1ec6U M\u00d4 PH\u1eceNG \u2014 CH\u1ec8 D\u00d9NG CHO KI\u1ec2M TH\u1eec V\u00c0 MINH H\u1eccA | D\u1eee LI\u1ec6U T\u1ed4NG H\u1ee2P (SYNTHETIC DATA) \u2014 CH\u1ec8 PH\u1ee4C V\u1ee4 KI\u1ec2M TH\u1eec V\u00c0 GIAO DI\u1ec6N",
+  "spotify_data_used": false,
+  "software_versions": {
+    "python": "3.14.8",
+    "pandas": "3.1.1",
+    "numpy": "2.5.5",
+    "scikit_learn": "1.9.1",
+    "librosa": "1.0.1"
+  },
+  "configuration": {
+    "row_count": 6,
+    "columns": [
+      "label",
+      "support",
+      "predicted_positives",
+      "precision",
+      "recall",
+      "f1",
+      "average_precision",
+      "tn",
+      "fp",
+      "fn",
+      "tp"
+    ]
+  }
+}

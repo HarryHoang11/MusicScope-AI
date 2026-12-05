@@ -1,0 +1,284 @@
+{
+  "overall_status": "PHASE8_4_COMPLETE — AWAITING OWNER REVIEW",
+  "classification": "A — READY FOR FINAL RELEASE GATE",
+  "initial_git_state": {
+    "repository_root": "D:/CSA/MusicScope AI",
+    "branch": "main",
+    "local_head": "c07a1d5fa40ed706fe791125a492735f943be88f",
+    "origin_main_local_ref": "8211f8f7f4619f3440f94b7920f3f9f2e16ca90f",
+    "ls_remote_origin_main": "8211f8f7f4619f3440f94b7920f3f9f2e16ca90f",
+    "staged_files": 0,
+    "unstaged_modified_tracked_files": 22,
+    "diff_stat_insertions": 551,
+    "diff_stat_deletions": 47
+  },
+  "remote_reconciliation": {
+    "strategy": "git merge --ff-only origin/main",
+    "exit_code": 0,
+    "previous_head": "c07a1d5fa40ed706fe791125a492735f943be88f",
+    "new_head": "8211f8f7f4619f3440f94b7920f3f9f2e16ca90f",
+    "merge_commit_created": false,
+    "remote_commit_is_ancestor": true,
+    "files_brought_in": [".devcontainer/devcontainer.json"],
+    "working_tree_preserved": true
+  },
+  "devcontainer_changes": {
+    "file": ".devcontainer/devcontainer.json",
+    "previous_image": "mcr.microsoft.com/devcontainers/python:1-3.11-bookworm",
+    "new_image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+    "security_fixes": [
+      "Removed global --server.enableCORS false and --server.enableXsrfProtection false from postAttachCommand",
+      "Kept forwardPorts restricted to [8501] with streamlit run app.py --server.port 8501"
+    ],
+    "reproducibility_fixes": [
+      "Removed JSONC comment line so file parses cleanly as strict JSON",
+      "Replaced updateContentCommand semicolons (;), sudo apt upgrade -y, and redundant pip3 install --user streamlit with postCreateCommand using strict && chaining and --no-cache-dir"
+    ],
+    "json_valid": true,
+    "python_312_runtime_executed": false
+  },
+  "staged_allowlist": [
+    ".devcontainer/devcontainer.json",
+    ".streamlit/config.toml",
+    "app.py",
+    "dashboard/components/metrics.py",
+    "dashboard/components/status.py",
+    "dashboard/theme.py",
+    "pages/01_Overview.py",
+    "pages/04_Statistical_Analysis.py",
+    "pages/05_Correlation_Analysis.py",
+    "pages/06_KMeans_Clustering.py",
+    "pages/07_PCA_Analysis.py",
+    "pages/08_Genre_Classification.py",
+    "pages/09_Model_Evaluation.py",
+    "pages/10_Audio_Analyzer.py",
+    "pages/11_Research_FAQ.py",
+    "pages/12_Listener_Trends.py",
+    "pages/13_Music_Similarity.py",
+    "pages/14_Research_Reports.py",
+    "src/i18n/vi.py",
+    "src/listener_analytics/__init__.py",
+    "src/listener_analytics/analytics.py",
+    "src/listener_analytics/privacy.py",
+    "src/listener_analytics/schemas.py",
+    "src/services/advanced_statistics.py",
+    "src/services/analytics_service.py",
+    "src/services/music_similarity.py",
+    "src/services/research_faq_content.py",
+    "src/services/research_report_generator.py",
+    "src/visualization/listener_charts.py",
+    "src/visualization/plotly_charts.py",
+    "src/visualization/similarity_charts.py",
+    "tests/dashboard/test_streamlit_smoke.py",
+    "tests/unit/test_advanced_statistics.py",
+    "tests/unit/test_listener_trends.py",
+    "tests/unit/test_localization_vi.py",
+    "tests/unit/test_music_similarity.py",
+    "tests/unit/test_research_faq.py",
+    "tests/unit/test_research_report_generator.py",
+    "tests/validation/test_pdf_regression_phase8_1.py",
+    "tests/validation/test_platform_security_phase8_3.py",
+    "tests/validation/test_similarity_and_analytics_validation.py",
+    "tests/validation/test_statistical_edge_cases_phase8_1.py",
+    "tests/validation/test_statistical_independent_validation.py",
+    "README.md",
+    "docs/ADVANCED_STATISTICS_METHODOLOGY.md",
+    "docs/DATA_DICTIONARY.md",
+    "docs/LISTENER_DATA_DICTIONARY.md",
+    "docs/LISTENER_TRENDS_METHODOLOGY.md",
+    "docs/MUSIC_SIMILARITY_METHODOLOGY.md",
+    "docs/RESEARCH_FAQ.md",
+    "docs/RESEARCH_METHODOLOGY.md",
+    "docs/RESEARCH_REPORT_GENERATOR.md",
+    "docs/USER_GUIDE.md",
+    "reports/RESEARCH_FAQ_IMPLEMENTATION_AUDIT.json",
+    "reports/RESEARCH_FAQ_IMPLEMENTATION_AUDIT.md",
+    "reports/PHASE5_VISUAL_QA_AUDIT.json",
+    "reports/PHASE5_VISUAL_QA_AUDIT.md",
+    "reports/PHASE6_LISTENER_TRENDS_AUDIT.json",
+    "reports/PHASE6_LISTENER_TRENDS_AUDIT.md",
+    "reports/PHASE7_ADVANCED_MUSIC_INTELLIGENCE_AUDIT.json",
+    "reports/PHASE7_ADVANCED_MUSIC_INTELLIGENCE_AUDIT.md",
+    "reports/PHASE8_INDEPENDENT_SCIENTIFIC_VALIDATION_AUDIT.json",
+    "reports/PHASE8_INDEPENDENT_SCIENTIFIC_VALIDATION_AUDIT.md",
+    "reports/PHASE8_1_ENVIRONMENT_ACCESSIBILITY_AUDIT.json",
+    "reports/PHASE8_1_ENVIRONMENT_ACCESSIBILITY_AUDIT.md",
+    "reports/PHASE8_2_GIT_RECONCILIATION_AUDIT.json",
+    "reports/PHASE8_2_GIT_RECONCILIATION_AUDIT.md",
+    "reports/PHASE8_3_PLATFORM_COMPATIBILITY_SECURITY_AUDIT.json",
+    "reports/PHASE8_3_PLATFORM_COMPATIBILITY_SECURITY_AUDIT.md"
+  ],
+  "staged_file_inventory": {
+    "total_staged": 69,
+    "additions": 46,
+    "modifications": 23,
+    "deletions": 0,
+    "by_category": {
+      "category_a_application_source_and_config": {"total": 31, "modified": 17, "added": 14},
+      "category_b_tests": {"total": 12, "modified": 2, "added": 10},
+      "category_c_documentation": {"total": 10, "modified": 4, "added": 6},
+      "category_d_milestone_audit_reports": {"total": 16, "modified": 0, "added": 16},
+      "category_e_phase2_evidence_changes": 0
+    }
+  },
+  "excluded_files": {
+    "legacy_phase4_release_reports_untracked": [
+      "reports/FINAL_GITHUB_RELEASE_EXECUTION.json",
+      "reports/FINAL_GITHUB_RELEASE_EXECUTION.md",
+      "reports/FINAL_STAGED_RELEASE_AUDIT.json",
+      "reports/FINAL_STAGED_RELEASE_AUDIT.md",
+      "reports/PHASE4_FINAL_STAGED_RELEASE_AUDIT.json",
+      "reports/PHASE4_FINAL_STAGED_RELEASE_AUDIT.md"
+    ],
+    "generated_runtime_exports_untracked": [
+      "outputs/exports/ephemeral_audio_features.csv",
+      "outputs/exports/ephemeral_audio_features_provenance.json",
+      "outputs/exports/synthetic_classification_comparison.csv",
+      "outputs/exports/synthetic_classification_comparison_provenance.json",
+      "outputs/exports/synthetic_correlations_fdr.csv",
+      "outputs/exports/synthetic_correlations_fdr_provenance.json",
+      "outputs/exports/synthetic_descriptive_stats.csv",
+      "outputs/exports/synthetic_descriptive_stats_provenance.json",
+      "outputs/exports/synthetic_kmeans_assignments.csv",
+      "outputs/exports/synthetic_kmeans_assignments_provenance.json",
+      "outputs/exports/synthetic_per_label_evaluation.csv",
+      "outputs/exports/synthetic_per_label_evaluation_provenance.json"
+    ],
+    "build_artifacts_untracked": [
+      "dist/MusicScope_AI_SHA256.txt"
+    ],
+    "gitignored_excluded_directories_and_archives": [
+      "dist/MusicScope_AI_Complete.zip",
+      ".venv/",
+      "__pycache__/",
+      ".pytest_cache/",
+      "data/raw/",
+      "data/interim/",
+      "data/manifests/*.csv"
+    ],
+    "new_phase8_4_reports_intentionally_unstaged": [
+      "reports/PHASE8_4_EXPLICIT_STAGING_AUDIT.md",
+      "reports/PHASE8_4_EXPLICIT_STAGING_AUDIT.json"
+    ]
+  },
+  "staged_diff_audit": {
+    "cached_insertions": 9393,
+    "cached_deletions": 53,
+    "binary_blobs": 0,
+    "accidental_deletions": 0,
+    "largest_staged_files_bytes": {
+      "src/services/research_faq_content.py": 51206,
+      "src/services/advanced_statistics.py": 42261,
+      "src/services/research_report_generator.py": 36664,
+      "src/listener_analytics/analytics.py": 30699
+    },
+    "runtime_windows_drive_paths": 0,
+    "non_runtime_windows_or_artifact_path_mentions": {
+      "docs/USER_GUIDE.md": 1,
+      "reports/PHASE5_VISUAL_QA_AUDIT.md": 1,
+      "reports/PHASE6_LISTENER_TRENDS_AUDIT.md": 1,
+      "reports/PHASE7_ADVANCED_MUSIC_INTELLIGENCE_AUDIT.json": 1,
+      "reports/PHASE7_ADVANCED_MUSIC_INTELLIGENCE_AUDIT.md": 1,
+      "reports/PHASE8_1_ENVIRONMENT_ACCESSIBILITY_AUDIT.json": 1,
+      "reports/PHASE8_1_ENVIRONMENT_ACCESSIBILITY_AUDIT.md": 3,
+      "reports/PHASE8_2_GIT_RECONCILIATION_AUDIT.json": 1,
+      "reports/PHASE8_2_GIT_RECONCILIATION_AUDIT.md": 2,
+      "reports/PHASE8_3_PLATFORM_COMPATIBILITY_SECURITY_AUDIT.json": 1,
+      "reports/PHASE8_3_PLATFORM_COMPATIBILITY_SECURITY_AUDIT.md": 1,
+      "reports/PHASE8_INDEPENDENT_SCIENTIFIC_VALIDATION_AUDIT.json": 1,
+      "reports/PHASE8_INDEPENDENT_SCIENTIFIC_VALIDATION_AUDIT.md": 6
+    },
+    "debug_code_or_runtime_print_hits": 0,
+    "git_diff_cached_check": {
+      "exit_code": 2,
+      "conflict_markers": 0,
+      "code_config_doc_whitespace_errors": 0,
+      "historical_markdown_two_space_linebreaks_count": 23,
+      "historical_markdown_files_affected": [
+        "reports/PHASE5_VISUAL_QA_AUDIT.md",
+        "reports/PHASE6_LISTENER_TRENDS_AUDIT.md",
+        "reports/PHASE7_ADVANCED_MUSIC_INTELLIGENCE_AUDIT.md",
+        "reports/PHASE8_1_ENVIRONMENT_ACCESSIBILITY_AUDIT.md",
+        "reports/PHASE8_2_GIT_RECONCILIATION_AUDIT.md",
+        "reports/PHASE8_INDEPENDENT_SCIENTIFIC_VALIDATION_AUDIT.md",
+        "reports/RESEARCH_FAQ_IMPLEMENTATION_AUDIT.md"
+      ]
+    },
+    "mtg_jamendo_provenance_preserved": true,
+    "real_audio_or_training_claimed": false,
+    "synthetic_properly_labeled": true
+  },
+  "security_scan": {
+    "secrets_and_api_keys_found": 0,
+    "spotify_integrations_found": 0,
+    "pii_collection_found": 0,
+    "email_literals_observed": {
+      "public_git_commit_author_in_phase8_2_audit": [
+        "reports/PHASE8_2_GIT_RECONCILIATION_AUDIT.json:37",
+        "reports/PHASE8_2_GIT_RECONCILIATION_AUDIT.md:46"
+      ],
+      "synthetic_pii_blocker_unit_test_fixtures": [
+        "tests/unit/test_listener_trends.py:133",
+        "tests/unit/test_listener_trends.py:135",
+        "tests/validation/test_similarity_and_analytics_validation.py:122"
+      ]
+    },
+    "streamlit_xsrf_protection_preserved": true,
+    "cors_not_disabled_globally": true
+  },
+  "regression": {
+    "host_python_version": "3.14.8",
+    "python_312_runtime_executed": false,
+    "linux_container_executed": false,
+    "compileall_exit_code": 0,
+    "pip_check_exit_code": 0,
+    "pytest_total": 117,
+    "pytest_passed": 117,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "pytest_duration_sec": 76.02,
+    "devcontainer_json_valid": true
+  },
+  "phase2_integrity": {
+    "all_9_checksums_match": true,
+    "sha256": {
+      "reports/PHASE2_FINAL_REPORT.md": "8a4b0c77cacfb55901a161810b91a2649c9e62d7d0db01538f239ab6d4963149",
+      "reports/PHASE2_1_FINAL_REPORT.md": "107f9675714e91f5a64d57e18c5e8fb591d150ce6818646b9f612241fe0d7594",
+      "reports/PHASE2_2_FINAL_REPORT.md": "db0a229d71ba2dedba5dd6ff5f28c55308d8e04894115ab365131d2aa42aaada",
+      "data/manifests/audio_licenses.csv": "72b1780332f6e8f88f3a372837ed7177f79e4a1ef7025a254eb67cb84d27422d",
+      "data/manifests/pilot_candidates_proposed.csv": "6510e528c8bcff4b4c64dac6dfcfcb50af9a56e5a0f5f5a01d26c3580d74de7d",
+      "data/splits/split_audit.json": "b39a635146dcc88a41471af22a14222581fe531e7c859d099b973d62040403ad",
+      "data/metadata/metadata_catalog.parquet": "20ddef1affe91bbf5b2e90f6f6bdce151dc7446c1a12e558a51c2435f55838de",
+      "data/synthetic/synthetic_audio_features.parquet": "aae1180fb0e6439e39aa710adfcd29a31f792015bd969755001e7f8afbe6ce2e",
+      "reports/archive_readiness_audit.json": "2d4d40abba114aa0ccad418921e9688ef9ba046a67e874bdc5c65a95f938b4ed"
+    }
+  },
+  "final_git_state": {
+    "branch": "main",
+    "head": "8211f8f7f4619f3440f94b7920f3f9f2e16ca90f",
+    "remote_head": "8211f8f7f4619f3440f94b7920f3f9f2e16ca90f",
+    "fast_forward_only": true,
+    "merge_commit_created": false,
+    "staged_files": 69,
+    "staged_additions": 46,
+    "staged_modifications": 23,
+    "staged_deletions": 0,
+    "unstaged_modified_tracked_files": 0,
+    "untracked_files_excluding_phase8_4_reports": 19,
+    "untracked_files_including_phase8_4_reports": 21,
+    "committed": false,
+    "pushed": false,
+    "deployed": false
+  },
+  "unresolved_issues": [
+    "PYTHON_312_RUNTIME_NOT_EXECUTED and LINUX VALIDATION NOT EXECUTED on host (no Docker/WSL/Python 3.12 interpreter locally installed; Dev Container verified by schema/diff review only).",
+    "git diff --cached --check exits 2 strictly on 23 intentional two-space Markdown line breaks across 7 preserved historical audit .md reports; zero whitespace errors in source, config, JSON, or docs.",
+    "Real MTG-Jamendo audio (raw_30s_audio-10.tar) and real listener survey logs remain BLOCKED / 0 records."
+  ],
+  "owner_actions": [
+    "Review the 69 staged files and decide whether to commit as-is or also stage reports/PHASE8_4_EXPLICIT_STAGING_AUDIT.{md,json}.",
+    "When ready, explicitly authorize git commit and git push origin main.",
+    "Optionally archive or delete the 19 excluded untracked files (6 older Phase 4 release logs, 12 generated outputs/exports/*, dist/MusicScope_AI_SHA256.txt) outside this audit phase.",
+    "Verify Dev Container startup live on GitHub Codespaces or Docker Python 3.12 and deploy to Streamlit Community Cloud with Python 3.12 selected."
+  ]
+}

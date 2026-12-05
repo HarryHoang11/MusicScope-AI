@@ -53,7 +53,11 @@ if file_bytes is None or file_name is None:
     st.info("Hãy tải lên một tệp âm thanh ở trên — hoặc bấm **Tạo Tệp WAV Sóng hài Kiểm thử (4 giây)** — để xem Dạng sóng, Phổ Mel, MFCC và 65 đặc trưng âm học tức thời.")
 else:
     if is_demo_tone:
-        st.warning("**TÍN HIỆU KIỂM THỬ TỔNG HỢP (SYNTHETIC):** Được sinh tạm trong bộ nhớ (`hợp âm 440 Hz`) nhằm kiểm chứng pipeline DSP.", icon="🧪")
+        st.warning(
+            "**DỮ LIỆU MÔ PHỎNG — CHỈ DÙNG CHO KIỂM THỬ VÀ MINH HỌA | TÍN HIỆU KIỂM THỬ TỔNG HỢP (SYNTHETIC):** "
+            "Được sinh tạm trong bộ nhớ (`hợp âm 440 Hz`) nhằm kiểm chứng pipeline DSP.",
+            icon="🧪",
+        )
 
     try:
         with st.spinner("Đang giải mã và trích xuất 65 đặc trưng âm thanh bằng Librosa..."):

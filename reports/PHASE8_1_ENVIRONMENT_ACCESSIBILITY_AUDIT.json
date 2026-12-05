@@ -1,0 +1,150 @@
+{
+  "phase": "PHASE 8.1 — LINUX ENVIRONMENT, ACCESSIBILITY & RELEASE READINESS VERIFICATION",
+  "audit_date": "2026-11-28",
+  "overall_status": "PHASE8_1_COMPLETE — AWAITING OWNER REVIEW",
+  "classification": "B — CONDITIONALLY VERIFIED",
+  "classification_reason": "All 112 pytest tests, compileall, pip check, 15-route accessibility DOM/keyboard audit (plus Page 13 root-cause verification), expanded statistical edge cases, 5-report PDF visual/cross-format regression, secrets check, and 9/9 Phase 2 SHA-256 integrity passed; graded B strictly because Linux execution (WSL/Docker unavailable) and physical screen reader testing (NVDA/JAWS unavailable) were NOT_EXECUTED.",
+  "workstreams": {
+    "A_linux_clean_environment": {
+      "status": "NOT EXECUTED",
+      "reason": "WSL not installed and Docker not available on Windows host; no Python 3.12 installed; static audit only."
+    },
+    "B_accessibility_audit": {
+      "routes_checked": 15,
+      "skipped_headings_after_fix": 0,
+      "page_13_inputs_total": 8,
+      "page_13_unlabeled_inputs": 0,
+      "page_13_root_cause_note": "All 8 inputs are accessible (2 radio inputs inside <label data-testid='stRadioOption'>, 5 comboboxes with aria-label, 1 text input with label[for]+aria-label); Phase 8 script missed closest('label').",
+      "page_12_form_submit_note": "stBaseButton-secondaryFormSubmit is inside a collapsed <details> expander so innerText is empty while textContent equals 'Kiểm định & Lưu tạm trong Phiên Hiện tại'.",
+      "keyboard_navigation": "Tab (8 forward targets) and Shift+Tab (3 reverse targets) move linearly with 0 traps; Space toggles expander; global :focus-visible outline added.",
+      "screen_reader_status": "SCREEN_READER_TEST_NOT_EXECUTED"
+    },
+    "C_statistical_edge_cases": {
+      "status": "PASSED",
+      "test_file": "tests/validation/test_statistical_edge_cases_phase8_1.py",
+      "cases_verified": ["NaN/Inf", "empty_sample", "single_observation", "unequal_group_sizes", "identical_nonconstant_groups", "dual_zero_variance_rejected", "extreme_outliers_1e9", "singular_covariance", "collinear_partial_corr", "fixed_seed_bootstrap", "fdr_p0_p1", "constant_var_correlation", "cosine_zero_vector"]
+    },
+    "D_pdf_regression": {
+      "status": "PASSED",
+      "reports_verified": ["dataset_overview", "descriptive_stats", "music_similarity", "listener_trends", "comprehensive"],
+      "test_file": "tests/validation/test_pdf_regression_phase8_1.py",
+      "visual_pngs_inspected": ["sim_p1.png", "sim_p4.png", "sim_p5.png"]
+    },
+    "E_security_and_data_integrity": {
+      "secrets_in_git_diff": [],
+      "spotify_integrated": false,
+      "pii_leakage": false,
+      "phase2_sha256_all_matched": true
+    },
+    "F_release_readiness": {
+      "requirements_txt_covers_imports": true,
+      "requirements_lock_lines": 104,
+      "packages_txt_lf_only": true,
+      "packages_txt_items": ["libsndfile1", "ffmpeg"],
+      "streamlit_config_dark_navy": true,
+      "windows_only_imports_count": 0,
+      "hardcoded_windows_drive_paths_count": 0,
+      "case_sensitive_local_mismatches": 0,
+      "runtime_output_files_count": 31
+    }
+  },
+  "executed_checks": [
+    "Git state, diff, remote ls-remote check",
+    "15-route Chrome Headless CDP A11y DOM + Tab/Shift+Tab/Space keyboard audit",
+    "Exact 8-input inspection on Page 13 and form submit button check on Page 12",
+    "Independent statistical edge cases suite (4 tests)",
+    "5-report PDF regression & cross-format verification (5 parametrized tests + PNG visual inspection)",
+    "Full pytest -vv regression (112 tests), compileall, pip check",
+    "Case-sensitivity POSIX path check, git diff secrets scan, and 9-file Phase 2 SHA-256 comparison"
+  ],
+  "not_executed_checks": [
+    "Workstream A: Live execution in Linux / Python 3.12 clean venv (WSL and Docker not installed -> LINUX VALIDATION NOT EXECUTED)",
+    "Workstream B3: Live physical screen reader audit with NVDA or JAWS (none installed -> SCREEN_READER_TEST_NOT_EXECUTED)"
+  ],
+  "defects": [
+    {
+      "id": "P81-01",
+      "severity": "low",
+      "component": "pages/01_Overview.py",
+      "description": "Line 85 used markdown ### resulting in skipped heading transition H1 -> H3.",
+      "root_cause": "Author heading level mismatch under page H1 hero.",
+      "side_effects": "None"
+    },
+    {
+      "id": "P81-02",
+      "severity": "low",
+      "component": "dashboard/theme.py",
+      "description": "Sidebar links and generic Streamlit controls lacked consistent high-contrast cyan :focus-visible outline.",
+      "root_cause": ":focus-visible rule was previously scoped only to .ms-toc-link.",
+      "side_effects": "None; visible only during keyboard focus."
+    }
+  ],
+  "fixes": [
+    {
+      "defect_id": "P81-01",
+      "file": "pages/01_Overview.py",
+      "line": 85,
+      "minimal_change": "Changed ### to ## and re-verified OVERVIEW_HEADINGS_VERIFIED: ['H1', 'H2'] and full pytest 112 passed."
+    },
+    {
+      "defect_id": "P81-02",
+      "file": "dashboard/theme.py",
+      "line": 137,
+      "minimal_change": "Added global .stApp button/a/summary/input/[role=tab]:focus-visible outline: 2px solid #22D3EE; verified FOCUS_CSS_ACTIVE: True and 112 passed."
+    }
+  ],
+  "test_results": {
+    "compileall_exit_code": 0,
+    "pip_check_exit_code": 0,
+    "pytest_total": 112,
+    "pytest_passed": 112,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "pytest_duration_sec": 72.77
+  },
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.14.8",
+    "python_3_12_available": false,
+    "wsl_installed": false,
+    "docker_installed": false,
+    "nvda_installed": false,
+    "jaws_installed": false
+  },
+  "git_state": {
+    "repository_root": "D:/CSA/MusicScope AI",
+    "branch": "main",
+    "local_head": "c07a1d5fa40ed706fe791125a492735f943be88f",
+    "origin_main_remote": "8211f8f7f4619f3440f94b7920f3f9f2e16ca90f",
+    "local_and_remote_diverged": true,
+    "staged_files": 0,
+    "committed": false,
+    "pushed": false,
+    "deployed": false
+  },
+  "phase2_integrity": {
+    "all_9_checksums_invariant": true,
+    "sha256": {
+      "reports/PHASE2_FINAL_REPORT.md": "8a4b0c77cacfb55901a161810b91a2649c9e62d7d0db01538f239ab6d4963149",
+      "reports/PHASE2_1_FINAL_REPORT.md": "107f9675714e91f5a64d57e18c5e8fb591d150ce6818646b9f612241fe0d7594",
+      "reports/PHASE2_2_FINAL_REPORT.md": "db0a229d71ba2dedba5dd6ff5f28c55308d8e04894115ab365131d2aa42aaada",
+      "data/manifests/audio_licenses.csv": "72b1780332f6e8f88f3a372837ed7177f79e4a1ef7025a254eb67cb84d27422d",
+      "data/manifests/pilot_candidates_proposed.csv": "6510e528c8bcff4b4c64dac6dfcfcb50af9a56e5a0f5f5a01d26c3580d74de7d",
+      "data/splits/split_audit.json": "b39a635146dcc88a41471af22a14222581fe531e7c859d099b973d62040403ad",
+      "data/metadata/metadata_catalog.parquet": "20ddef1affe91bbf5b2e90f6f6bdce151dc7446c1a12e558a51c2435f55838de",
+      "data/synthetic/synthetic_audio_features.parquet": "aae1180fb0e6439e39aa710adfcd29a31f792015bd969755001e7f8afbe6ce2e",
+      "reports/archive_readiness_audit.json": "2d4d40abba114aa0ccad418921e9688ef9ba046a67e874bdc5c65a95f938b4ed"
+    }
+  },
+  "limitations": [
+    "Linux clean Python 3.12 validation was NOT EXECUTED because neither WSL nor Docker exists on the Windows host.",
+    "Physical screen-reader testing (NVDA/JAWS) was NOT EXECUTED because no screen reader software is installed.",
+    "MTG-Jamendo real audio archive remains BLOCKED (0/349 files) and real listener survey/session datasets remain empty (0 records).",
+    "In PDF monospace table layout, long cell strings like explanation or feature names truncate to column width (full text remains in CSV/HTML)."
+  ],
+  "owner_actions": [
+    "Decide how to reconcile diverged local HEAD (c07a1d5fa40ed706fe791125a492735f943be88f) with origin/main (8211f8f7f4619f3440f94b7920f3f9f2e16ca90f) before staging/committing Phase 5-8.1 changes.",
+    "Run CI or a clean Linux Python 3.12 test environment + NVDA walkthrough if Class A upgrade is required prior to public deployment.",
+    "Provide authorized access to official raw_30s_audio-10.tar if moving beyond metadata/UI testing to real MTG-Jamendo audio training."
+  ]
+}

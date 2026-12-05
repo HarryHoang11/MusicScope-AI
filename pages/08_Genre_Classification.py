@@ -26,9 +26,16 @@ df_feat, is_synth, origin = require_feature_dataset_or_preview(
 if df_feat is not None:
     if is_synth:
         st.warning(
-            "**CHỈ LÀ KIỂM THỬ TRÊN DỮ LIỆU TỔNG HỢP (SYNTHETIC):** Các kết quả bên dưới tính trên dữ liệu giả lập kiểm thử "
-            "và **TUYỆT ĐỐI KHÔNG** đại diện cho độ chính xác trên âm thanh MTG-Jamendo thật. Hệ thống từ chối lưu mô hình tổng hợp vào `models/trained/`.",
+            "**DỮ LIỆU MÔ PHỎNG — CHỈ DÙNG CHO KIỂM THỬ VÀ MINH HỌA | CHỈ LÀ KIỂM THỬ TRÊN DỮ LIỆU TỔNG HỢP (SYNTHETIC):** "
+            "Các kết quả bên dưới tính trên dữ liệu giả lập kiểm thử và **TUYỆT ĐỐI KHÔNG** đại diện cho độ chính xác trên âm thanh MTG-Jamendo thật. "
+            "Hệ thống từ chối lưu mô hình tổng hợp vào `models/trained/`.",
             icon="⚠️",
+        )
+    with st.expander("Hướng dẫn đọc các chỉ số Phân loại Đa nhãn (Micro/Macro F1, Subset Accuracy, Hamming Loss)", expanded=False):
+        st.markdown(
+            "- **Micro-F1:** Gộp tổng TP/FP/FN toàn tập (phản ánh hiệu năng chung có lợi cho thể loại phổ biến).\n"
+            "- **Macro-F1:** Trung bình cộng F1 từng nhãn (đánh giá công bằng cả thể loại ít mẫu).\n"
+            "- **Subset Accuracy:** Yêu cầu khớp 100% vector đa nhãn (rất khắt khe); **Hamming Loss:** Càng gần `0` càng tốt."
         )
 
     pca_labels = {

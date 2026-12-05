@@ -1,0 +1,124 @@
+{
+  "phase": "PHASE 5 — VISUAL QA, ACADEMIC VALIDATION & UX REFINEMENT",
+  "audit_date": "2026-11-28",
+  "final_status": "PHASE5_QA_COMPLETE — AWAITING OWNER REVIEW",
+  "acceptance_level": "B — PARTIALLY COMPLETE",
+  "acceptance_rationale": "All 71/71 pytest tests, compileall, pip check, Phase 2 SHA-256 invariance, academic accuracy, data provenance, and Chrome headless layout/screenshot checks passed without serious defects. Kept conservatively at B due to unverified external/manual accessibility checks (screen reader/full keyboard Tab audit, Chrome DevTools MCP DevToolsActivePort absent, interactive sub-tab screenshots on secondary pages 02-05/07/08/10), automated HTTP 403 on https://www.upf.edu/web/mtg, and remaining audio archive blocker.",
+  "defects_found_and_fixed": [
+    "Mobile multi-line .ms-pill wrapping glitch at 375x812 fixed via display:inline-block and line-height:1.38 in dashboard/theme.py.",
+    "Status key 'NOT VERIFIED' normalized lookup mismatch ('NOT_VERIFIED') fixed in src/i18n/vi.py.",
+    "Stray backticks wrapping mathematical variable symbols in Phần B fixed in pages/11_Research_FAQ.py.",
+    "Unescaped genre filter regex in src/services/analytics_service.py fixed with re.escape(genre).",
+    "Academic wording tightened in QUANT-02 (onset flux), QUANT-07 (K-Means vs Classification), QUANT-08 (PCA is not classification), and QUANT-09 (Subset Accuracy formula).",
+    "Phase 5 required notices added consistently across status banner, synthetic warnings, Page 09, Page 10, Page 11, and docs."
+  ],
+  "visual_qa_chrome_headless": {
+    "routes_tested_http_200": 12,
+    "streamlit_health_endpoint": "200 ok",
+    "research_faq_viewports_zero_overflow": [
+      "375x812",
+      "430x932",
+      "768x1024",
+      "1366x768",
+      "1920x1080"
+    ],
+    "all_12_routes_desktop_1366_mobile_375_zero_overflow": true,
+    "sidebar_click_to_research_faq": true,
+    "post_fix_spot_check": {
+      "overflow_px": 0,
+      "katex_elements": 56,
+      "katex_errors": 0,
+      "plotly_charts": 3,
+      "streamlit_exceptions": 0,
+      "untranslated_not_verified_raw": false
+    }
+  },
+  "data_provenance_integrity": {
+    "cleantags_tracks": 55609,
+    "unique_artists": 3565,
+    "unique_tags": 195,
+    "license_records_total": 55701,
+    "eligible_license_records": 36728,
+    "eligible_clean_tracks": 36664,
+    "difference_explained_not_error": 64,
+    "pilot_candidates": 349,
+    "pilot_split": {
+      "train": 211,
+      "validation": 61,
+      "test": 77
+    },
+    "extracted_audio_files": 0,
+    "verified_audio_tracks": 0,
+    "audio_pilot_notice": "AUDIO PILOT: BLOCKED — AWAITING OFFICIAL DATA ACCESS",
+    "synthetic_warning_notice": "DỮ LIỆU MÔ PHỎNG — CHỈ DÙNG CHO KIỂM THỬ VÀ MINH HỌA"
+  },
+  "performance_benchmarks": {
+    "heavy_library_import_sec": 2.395,
+    "project_src_import_sec": 0.107,
+    "metadata_parquet_cold_load_sec": 0.052,
+    "metadata_parquet_warm_load_sec": 0.014,
+    "synthetic_and_overview_sec": 0.117,
+    "metadata_memory_mb": 24.85
+  },
+  "regression_results": {
+    "compileall_exit_code": 0,
+    "pip_check_exit_code": 0,
+    "pytest_summary": "71 passed in 34.72s",
+    "pytest_passed": 71,
+    "pytest_failed": 0,
+    "pytest_skipped": 0
+  },
+  "phase2_sha256_preserved": {
+    "reports/PHASE2_FINAL_REPORT.md": "8a4b0c77cacfb55901a161810b91a2649c9e62d7d0db01538f239ab6d4963149",
+    "reports/PHASE2_1_FINAL_REPORT.md": "107f9675714e91f5a64d57e18c5e8fb591d150ce6818646b9f612241fe0d7594",
+    "reports/PHASE2_2_FINAL_REPORT.md": "db0a229d71ba2dedba5dd6ff5f28c55308d8e04894115ab365131d2aa42aaada",
+    "data/manifests/audio_licenses.csv": "72b1780332f6e8f88f3a372837ed7177f79e4a1ef7025a254eb67cb84d27422d",
+    "data/manifests/pilot_candidates_proposed.csv": "6510e528c8bcff4b4c64dac6dfcfcb50af9a56e5a0f5f5a01d26c3580d74de7d",
+    "data/splits/split_audit.json": "b39a635146dcc88a41471af22a14222581fe531e7c859d099b973d62040403ad",
+    "data/metadata/metadata_catalog.parquet": "20ddef1affe91bbf5b2e90f6f6bdce151dc7446c1a12e558a51c2435f55838de",
+    "data/synthetic/synthetic_audio_features.parquet": "aae1180fb0e6439e39aa710adfcd29a31f792015bd969755001e7f8afbe6ce2e"
+  },
+  "files_added": [
+    "pages/11_Research_FAQ.py",
+    "src/services/research_faq_content.py",
+    "docs/RESEARCH_FAQ.md",
+    "tests/unit/test_research_faq.py",
+    "reports/RESEARCH_FAQ_IMPLEMENTATION_AUDIT.md",
+    "reports/RESEARCH_FAQ_IMPLEMENTATION_AUDIT.json",
+    "reports/PHASE5_VISUAL_QA_AUDIT.md",
+    "reports/PHASE5_VISUAL_QA_AUDIT.json"
+  ],
+  "files_modified": [
+    "README.md",
+    "app.py",
+    "dashboard/components/status.py",
+    "dashboard/theme.py",
+    "docs/DATA_DICTIONARY.md",
+    "docs/RESEARCH_METHODOLOGY.md",
+    "docs/USER_GUIDE.md",
+    "pages/04_Statistical_Analysis.py",
+    "pages/05_Correlation_Analysis.py",
+    "pages/06_KMeans_Clustering.py",
+    "pages/07_PCA_Analysis.py",
+    "pages/08_Genre_Classification.py",
+    "pages/09_Model_Evaluation.py",
+    "pages/10_Audio_Analyzer.py",
+    "src/i18n/vi.py",
+    "src/services/analytics_service.py",
+    "src/visualization/plotly_charts.py",
+    "tests/dashboard/test_streamlit_smoke.py",
+    "tests/unit/test_localization_vi.py"
+  ],
+  "remaining_limitations": [
+    "Interactive Chrome DevTools MCP (DevToolsActivePort absent), screen reader (NVDA/JAWS), full keyboard Tab-order walkthrough, and manual screenshot review of every secondary interactive sub-tab on pages 02-05, 07, 08, 10 were not executed.",
+    "https://www.upf.edu/web/mtg returns HTTP 403 Forbidden to scripted urllib checks (11/12 other references return HTTP 200).",
+    "Real MTG-Jamendo audio archive remains BLOCKED (0 extracted audio files, 0 decoded tracks, models/trained empty)."
+  ],
+  "git_safety": {
+    "head_commit": "c07a1d5fa40ed706fe791125a492735f943be88f",
+    "branch": "main",
+    "committed_or_pushed": false,
+    "deployed": false,
+    "git_diff_check_errors": 0
+  }
+}

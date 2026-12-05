@@ -19,6 +19,10 @@ ALL_SCRIPTS = [
     "pages/08_Genre_Classification.py",
     "pages/09_Model_Evaluation.py",
     "pages/10_Audio_Analyzer.py",
+    "pages/11_Research_FAQ.py",
+    "pages/12_Listener_Trends.py",
+    "pages/13_Music_Similarity.py",
+    "pages/14_Research_Reports.py",
 ]
 
 
@@ -75,3 +79,25 @@ def test_page_08_and_09_synthetic_flow_and_page_10_ephemeral_dsp() -> None:
     btn = next(b for b in at10.button if "Sóng hài Kiểm thử" in b.label)
     btn.click().run()
     assert not at10.exception
+
+
+def test_phase7_upgraded_pages_04_and_05_interactive_controls() -> None:
+    at4 = AppTest.from_file(str(REPO_ROOT / "pages/04_Statistical_Analysis.py"), default_timeout=45)
+    at4.run()
+    next(t for t in at4.toggle if t.key == "synth_toggle_04_stats").set_value(True).run()
+    assert not at4.exception
+    ht_sb = next(s for s in at4.selectbox if s.key == "stat_ht_choice")
+    ht_sb.set_value("welch_anova").run()
+    assert not at4.exception
+    md4 = " ".join(m.value for m in at4.markdown)
+    assert "Khoảng tin cậy" in md4 and "Trạm Kiểm định Giả thuyết" in md4
+
+    at5 = AppTest.from_file(str(REPO_ROOT / "pages/05_Correlation_Analysis.py"), default_timeout=45)
+    at5.run()
+    next(t for t in at5.toggle if t.key == "synth_toggle_05_corr").set_value(True).run()
+    assert not at5.exception
+    rad5 = next(r for r in at5.radio)
+    rad5.set_value("kendall").run()
+    assert not at5.exception
+    md5 = " ".join(m.value for m in at5.markdown)
+    assert "Partial Correlation" in md5

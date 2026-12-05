@@ -33,6 +33,11 @@ st.info(
     "trước khi huấn luyện K-Means và chỉ dùng **hậu nghiệm** sau khi gán cụm để mô tả diễn giải.",
     icon="🛡️",
 )
+with st.expander("Hướng dẫn đọc biểu đồ Elbow, Silhouette & Phân biệt với Phân loại", expanded=False):
+    st.markdown(
+        "- **K-Means** là học **không giám sát** (tìm nhóm theo khoảng cách hình học), khác với **Phân loại (Classification)** dùng nhãn thể loại.\n"
+        "- Tìm điểm gập khuỷu tay trên đường **WCSS** đồng thời ưu tiên **Silhouette** gần `1` và **Davies–Bouldin** thấp."
+    )
 
 df_feat, is_synth, origin = require_feature_dataset_or_preview(
     "06_kmeans",

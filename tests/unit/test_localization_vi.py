@@ -20,15 +20,32 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_i18n_navigation_and_statuses_complete() -> None:
-    assert len(NAV_PAGES) == 11
+    assert len(NAV_PAGES) == 15
     for script_path, icon, label in NAV_PAGES:
         assert (REPO_ROOT / script_path).is_file()
         assert len(icon) >= 1
         assert len(label.strip()) > 0
-        # Không giữ tên tiếng Anh thô trong nhãn điều hướng
+        # Không giữ tên tiếng Anh thô trong nhãn điều hướng phân tích chính
         assert "Overview" not in label
         assert "Dataset Explorer" not in label
         assert "Audio Analyzer" not in label
+
+    assert any(
+        script == "pages/11_Research_FAQ.py" and "Research & FAQ — Câu hỏi và phương pháp nghiên cứu" in lbl
+        for script, _, lbl in NAV_PAGES
+    )
+    assert any(
+        script == "pages/12_Listener_Trends.py" and "Listener Trends — Phân tích xu hướng và hành vi người nghe" in lbl
+        for script, _, lbl in NAV_PAGES
+    )
+    assert any(
+        script == "pages/13_Music_Similarity.py" and "Music Similarity — Phân tích độ tương đồng âm nhạc" in lbl
+        for script, _, lbl in NAV_PAGES
+    )
+    assert any(
+        script == "pages/14_Research_Reports.py" and "Research Reports — Báo cáo nghiên cứu tự động" in lbl
+        for script, _, lbl in NAV_PAGES
+    )
 
     assert STATUS_TEXT["METADATA_VERIFIED"] == "SIÊU DỮ LIỆU ĐÃ XÁC MINH"
     assert STATUS_TEXT["AUDIO_PILOT_BLOCKED"] == "THỬ NGHIỆM AUDIO ĐANG BỊ CHẶN"
@@ -36,7 +53,8 @@ def test_i18n_navigation_and_statuses_complete() -> None:
     assert STATUS_TEXT["EVALUATION_NOT_AVAILABLE"] == "CHƯA CÓ KẾT QUẢ ĐÁNH GIÁ"
     assert translate_runtime_status("BLOCKED") == "ĐANG BỊ CHẶN"
     assert translate_runtime_status("VERIFIED") == "ĐÃ XÁC MINH"
-    assert len(PAGE_TEXT) == 11
+    assert translate_runtime_status("NOT VERIFIED") == "CHƯA XÁC MINH"
+    assert len(PAGE_TEXT) == 15
 
 
 def test_display_column_mapping_preserves_original_schemas() -> None:

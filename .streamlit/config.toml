@@ -11,3 +11,7 @@ showSidebarNavigation = false
 
 [browser]
 gatherUsageStats = false
+
+[server]
+enableXsrfProtection = true
+maxUploadSize = 50

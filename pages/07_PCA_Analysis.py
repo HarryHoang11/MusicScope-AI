@@ -27,6 +27,11 @@ st.info(
     "áp dụng sang tập `validation` và `test` mà tuyệt đối không khớp lại.",
     icon="🛡️",
 )
+with st.expander("Hướng dẫn đọc biểu đồ Scree & Trọng số tải (Lưu ý: PCA không phải phân loại)", expanded=False):
+    st.markdown(
+        "- **PCA là kỹ thuật giảm chiều không giám sát**, hoàn toàn **không phải thuật toán phân loại** và không dự đoán nhãn thể loại.\n"
+        "- Trọng số tải (**Loadings**) cho biết đặc trưng nào đóng góp mạnh vào trục `PC1`, `PC2`; điểm chiếu gần nhau phản ánh cấu trúc tương đồng trên tập tổng hợp minh họa."
+    )
 
 df_feat, is_synth, origin = require_feature_dataset_or_preview(
     "07_pca",

@@ -1,0 +1,205 @@
+{
+  "phase": "PHASE 8.2 — GIT RECONCILIATION & RELEASE PREPARATION AUDIT",
+  "audit_date": "2026-11-28",
+  "final_status": "PHASE8_2_COMPLETE — READY FOR OWNER DECISION",
+  "local_head": {
+    "sha": "c07a1d5fa40ed706fe791125a492735f943be88f",
+    "branch": "main",
+    "message": "Release MusicScope AI: Vietnamese localization and verified analytics platform",
+    "repository_root": "D:/CSA/MusicScope AI"
+  },
+  "remote_head": {
+    "remote": "origin",
+    "url": "https://github.com/HarryHoang11/MusicScope-AI.git",
+    "ref": "refs/heads/main",
+    "sha": "8211f8f7f4619f3440f94b7920f3f9f2e16ca90f",
+    "objects_available_locally": true
+  },
+  "merge_base": "c07a1d5fa40ed706fe791125a492735f943be88f",
+  "ahead_behind": {
+    "local_ahead": 0,
+    "remote_ahead": 1,
+    "local_head_is_ancestor_of_origin_main": true,
+    "origin_main_is_ancestor_of_local_head": false,
+    "commit_divergence": false
+  },
+  "commit_graph": {
+    "linear_chain": true,
+    "recent_commits": [
+      {"sha": "8211f8f7f4619f3440f94b7920f3f9f2e16ca90f", "ref": "origin/main", "subject": "Added Dev Container Folder"},
+      {"sha": "c07a1d5fa40ed706fe791125a492735f943be88f", "ref": "HEAD -> main", "subject": "Release MusicScope AI: Vietnamese localization and verified analytics platform"},
+      {"sha": "0e492a1", "ref": null, "subject": "continue"},
+      {"sha": "f437b63", "ref": null, "subject": "Continue"}
+    ]
+  },
+  "remote_commit_analysis": {
+    "sha": "8211f8f7f4619f3440f94b7920f3f9f2e16ca90f",
+    "author": "Trần Huy Hoàng <hoang.572010@gmail.com>",
+    "date": "2026-11-28T15:34:22+07:00",
+    "subject": "Added Dev Container Folder",
+    "files_added": [".devcontainer/devcontainer.json"],
+    "files_modified": [],
+    "files_deleted": [],
+    "summary": "Adds Python 3.11 Bookworm devcontainer running packages.txt + requirements.txt and launching streamlit run app.py --server.enableCORS false --server.enableXsrfProtection false on port 8501.",
+    "conceptual_conflict_with_musicscope": false,
+    "affects_app_requirements_config_data_tests_docs": false,
+    "review_notes": [
+      "Devcontainer specifies Python 3.11 while README recommends Python 3.12 on Streamlit Community Cloud; both are supported by requirements.txt.",
+      "Disables CORS and XSRF flags for devcontainer forwarding; keep scoped to Codespaces/dev only."
+    ]
+  },
+  "working_tree_inventory": {
+    "staged_count": 0,
+    "unignored_status_count": 80,
+    "gitignored_dist_zip_count": 1,
+    "category_counts": {
+      "A. Required application source": 28,
+      "B. Required tests": 11,
+      "C. Required documentation": 10,
+      "D. Audit reports (excluding new Phase 8.2 reports)": 18,
+      "E. Research evidence and data provenance (modified/untracked)": 0,
+      "F. Generated exports": 12,
+      "G. Build artifacts": 2,
+      "H. Temporary/debug artifacts": 0,
+      "I. Unknown — owner review required": 0
+    },
+    "items": [
+      {"path": "app.py", "status": "M", "size_bytes": 4674, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "dashboard/components/status.py", "status": "M", "size_bytes": 2750, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "dashboard/theme.py", "status": "M", "size_bytes": 6508, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "pages/01_Overview.py", "status": "M", "size_bytes": 5846, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "pages/04_Statistical_Analysis.py", "status": "M", "size_bytes": 11420, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "pages/05_Correlation_Analysis.py", "status": "M", "size_bytes": 6082, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "pages/06_KMeans_Clustering.py", "status": "M", "size_bytes": 7371, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "pages/07_PCA_Analysis.py", "status": "M", "size_bytes": 6352, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "pages/08_Genre_Classification.py", "status": "M", "size_bytes": 6678, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "pages/09_Model_Evaluation.py", "status": "M", "size_bytes": 7935, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "pages/10_Audio_Analyzer.py", "status": "M", "size_bytes": 5309, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "pages/11_Research_FAQ.py", "status": "??", "size_bytes": 20630, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "pages/12_Listener_Trends.py", "status": "??", "size_bytes": 21256, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "pages/13_Music_Similarity.py", "status": "??", "size_bytes": 7432, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "pages/14_Research_Reports.py", "status": "??", "size_bytes": 6595, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "src/i18n/vi.py", "status": "M", "size_bytes": 19580, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "src/services/analytics_service.py", "status": "M", "size_bytes": 8812, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "src/visualization/plotly_charts.py", "status": "M", "size_bytes": 13593, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "src/listener_analytics/__init__.py", "status": "??", "size_bytes": 1295, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "src/listener_analytics/analytics.py", "status": "??", "size_bytes": 30699, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "src/listener_analytics/privacy.py", "status": "??", "size_bytes": 5035, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "src/listener_analytics/schemas.py", "status": "??", "size_bytes": 9516, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "src/services/advanced_statistics.py", "status": "??", "size_bytes": 42261, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "src/services/music_similarity.py", "status": "??", "size_bytes": 15287, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "src/services/research_faq_content.py", "status": "??", "size_bytes": 51206, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "src/services/research_report_generator.py", "status": "??", "size_bytes": 36664, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "src/visualization/listener_charts.py", "status": "??", "size_bytes": 8570, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "src/visualization/similarity_charts.py", "status": "??", "size_bytes": 4541, "category": "A. Required application source", "release_needed": true, "sensitive": false},
+      {"path": "tests/dashboard/test_streamlit_smoke.py", "status": "M", "size_bytes": 4102, "category": "B. Required tests", "release_needed": true, "sensitive": false},
+      {"path": "tests/unit/test_localization_vi.py", "status": "M", "size_bytes": 3625, "category": "B. Required tests", "release_needed": true, "sensitive": false},
+      {"path": "tests/unit/test_advanced_statistics.py", "status": "??", "size_bytes": 5508, "category": "B. Required tests", "release_needed": true, "sensitive": false},
+      {"path": "tests/unit/test_listener_trends.py", "status": "??", "size_bytes": 10678, "category": "B. Required tests", "release_needed": true, "sensitive": false},
+      {"path": "tests/unit/test_music_similarity.py", "status": "??", "size_bytes": 6006, "category": "B. Required tests", "release_needed": true, "sensitive": false},
+      {"path": "tests/unit/test_research_faq.py", "status": "??", "size_bytes": 7902, "category": "B. Required tests", "release_needed": true, "sensitive": false},
+      {"path": "tests/unit/test_research_report_generator.py", "status": "??", "size_bytes": 2397, "category": "B. Required tests", "release_needed": true, "sensitive": false},
+      {"path": "tests/validation/test_pdf_regression_phase8_1.py", "status": "??", "size_bytes": 2923, "category": "B. Required tests", "release_needed": true, "sensitive": false},
+      {"path": "tests/validation/test_similarity_and_analytics_validation.py", "status": "??", "size_bytes": 9031, "category": "B. Required tests", "release_needed": true, "sensitive": false},
+      {"path": "tests/validation/test_statistical_edge_cases_phase8_1.py", "status": "??", "size_bytes": 7495, "category": "B. Required tests", "release_needed": true, "sensitive": false},
+      {"path": "tests/validation/test_statistical_independent_validation.py", "status": "??", "size_bytes": 15757, "category": "B. Required tests", "release_needed": true, "sensitive": false},
+      {"path": "README.md", "status": "M", "size_bytes": 11021, "category": "C. Required documentation", "release_needed": true, "sensitive": false},
+      {"path": "docs/DATA_DICTIONARY.md", "status": "M", "size_bytes": 7605, "category": "C. Required documentation", "release_needed": true, "sensitive": false},
+      {"path": "docs/RESEARCH_METHODOLOGY.md", "status": "M", "size_bytes": 6505, "category": "C. Required documentation", "release_needed": true, "sensitive": false},
+      {"path": "docs/USER_GUIDE.md", "status": "M", "size_bytes": 5955, "category": "C. Required documentation", "release_needed": true, "sensitive": false},
+      {"path": "docs/ADVANCED_STATISTICS_METHODOLOGY.md", "status": "??", "size_bytes": 3901, "category": "C. Required documentation", "release_needed": true, "sensitive": false},
+      {"path": "docs/LISTENER_DATA_DICTIONARY.md", "status": "??", "size_bytes": 3375, "category": "C. Required documentation", "release_needed": true, "sensitive": false},
+      {"path": "docs/LISTENER_TRENDS_METHODOLOGY.md", "status": "??", "size_bytes": 3996, "category": "C. Required documentation", "release_needed": true, "sensitive": false},
+      {"path": "docs/MUSIC_SIMILARITY_METHODOLOGY.md", "status": "??", "size_bytes": 3438, "category": "C. Required documentation", "release_needed": true, "sensitive": false},
+      {"path": "docs/RESEARCH_FAQ.md", "status": "??", "size_bytes": 22096, "category": "C. Required documentation", "release_needed": true, "sensitive": false},
+      {"path": "docs/RESEARCH_REPORT_GENERATOR.md", "status": "??", "size_bytes": 2847, "category": "C. Required documentation", "release_needed": true, "sensitive": false},
+      {"path": "reports/RESEARCH_FAQ_IMPLEMENTATION_AUDIT.md", "status": "??", "size_bytes": 9144, "category": "D. Audit reports", "release_needed": true, "sensitive": false},
+      {"path": "reports/RESEARCH_FAQ_IMPLEMENTATION_AUDIT.json", "status": "??", "size_bytes": 3867, "category": "D. Audit reports", "release_needed": true, "sensitive": false},
+      {"path": "reports/PHASE5_VISUAL_QA_AUDIT.md", "status": "??", "size_bytes": 13566, "category": "D. Audit reports", "release_needed": true, "sensitive": false},
+      {"path": "reports/PHASE5_VISUAL_QA_AUDIT.json", "status": "??", "size_bytes": 5938, "category": "D. Audit reports", "release_needed": true, "sensitive": false},
+      {"path": "reports/PHASE6_LISTENER_TRENDS_AUDIT.md", "status": "??", "size_bytes": 6776, "category": "D. Audit reports", "release_needed": true, "sensitive": false},
+      {"path": "reports/PHASE6_LISTENER_TRENDS_AUDIT.json", "status": "??", "size_bytes": 3703, "category": "D. Audit reports", "release_needed": true, "sensitive": false},
+      {"path": "reports/PHASE7_ADVANCED_MUSIC_INTELLIGENCE_AUDIT.md", "status": "??", "size_bytes": 11731, "category": "D. Audit reports", "release_needed": true, "sensitive": false},
+      {"path": "reports/PHASE7_ADVANCED_MUSIC_INTELLIGENCE_AUDIT.json", "status": "??", "size_bytes": 3769, "category": "D. Audit reports", "release_needed": true, "sensitive": false},
+      {"path": "reports/PHASE8_INDEPENDENT_SCIENTIFIC_VALIDATION_AUDIT.md", "status": "??", "size_bytes": 22108, "category": "D. Audit reports", "release_needed": true, "sensitive": false},
+      {"path": "reports/PHASE8_INDEPENDENT_SCIENTIFIC_VALIDATION_AUDIT.json", "status": "??", "size_bytes": 6844, "category": "D. Audit reports", "release_needed": true, "sensitive": false},
+      {"path": "reports/PHASE8_1_ENVIRONMENT_ACCESSIBILITY_AUDIT.md", "status": "??", "size_bytes": 9789, "category": "D. Audit reports", "release_needed": true, "sensitive": false},
+      {"path": "reports/PHASE8_1_ENVIRONMENT_ACCESSIBILITY_AUDIT.json", "status": "??", "size_bytes": 8212, "category": "D. Audit reports", "release_needed": true, "sensitive": false},
+      {"path": "reports/PHASE4_FINAL_STAGED_RELEASE_AUDIT.md", "status": "??", "size_bytes": 7929, "category": "D. Audit reports", "release_needed": false, "sensitive": false},
+      {"path": "reports/PHASE4_FINAL_STAGED_RELEASE_AUDIT.json", "status": "??", "size_bytes": 6654, "category": "D. Audit reports", "release_needed": false, "sensitive": false},
+      {"path": "reports/FINAL_STAGED_RELEASE_AUDIT.md", "status": "??", "size_bytes": 7569, "category": "D. Audit reports", "release_needed": false, "sensitive": false},
+      {"path": "reports/FINAL_STAGED_RELEASE_AUDIT.json", "status": "??", "size_bytes": 5368, "category": "D. Audit reports", "release_needed": false, "sensitive": false},
+      {"path": "reports/FINAL_GITHUB_RELEASE_EXECUTION.md", "status": "??", "size_bytes": 6802, "category": "D. Audit reports", "release_needed": false, "sensitive": false},
+      {"path": "reports/FINAL_GITHUB_RELEASE_EXECUTION.json", "status": "??", "size_bytes": 5173, "category": "D. Audit reports", "release_needed": false, "sensitive": false},
+      {"path": "outputs/exports/ephemeral_audio_features.csv", "status": "??", "size_bytes": 2222, "category": "F. Generated exports", "release_needed": false, "sensitive": false},
+      {"path": "outputs/exports/ephemeral_audio_features_provenance.json", "status": "??", "size_bytes": 2186, "category": "F. Generated exports", "release_needed": false, "sensitive": false},
+      {"path": "outputs/exports/synthetic_classification_comparison.csv", "status": "??", "size_bytes": 772, "category": "F. Generated exports", "release_needed": false, "sensitive": false},
+      {"path": "outputs/exports/synthetic_classification_comparison_provenance.json", "status": "??", "size_bytes": 1194, "category": "F. Generated exports", "release_needed": false, "sensitive": false},
+      {"path": "outputs/exports/synthetic_correlations_fdr.csv", "status": "??", "size_bytes": 14738, "category": "F. Generated exports", "release_needed": false, "sensitive": false},
+      {"path": "outputs/exports/synthetic_correlations_fdr_provenance.json", "status": "??", "size_bytes": 1239, "category": "F. Generated exports", "release_needed": false, "sensitive": false},
+      {"path": "outputs/exports/synthetic_descriptive_stats.csv", "status": "??", "size_bytes": 1964, "category": "F. Generated exports", "release_needed": false, "sensitive": false},
+      {"path": "outputs/exports/synthetic_descriptive_stats_provenance.json", "status": "??", "size_bytes": 1249, "category": "F. Generated exports", "release_needed": false, "sensitive": false},
+      {"path": "outputs/exports/synthetic_kmeans_assignments.csv", "status": "??", "size_bytes": 11697, "category": "F. Generated exports", "release_needed": false, "sensitive": false},
+      {"path": "outputs/exports/synthetic_kmeans_assignments_provenance.json", "status": "??", "size_bytes": 1091, "category": "F. Generated exports", "release_needed": false, "sensitive": false},
+      {"path": "outputs/exports/synthetic_per_label_evaluation.csv", "status": "??", "size_bytes": 472, "category": "F. Generated exports", "release_needed": false, "sensitive": false},
+      {"path": "outputs/exports/synthetic_per_label_evaluation_provenance.json", "status": "??", "size_bytes": 1160, "category": "F. Generated exports", "release_needed": false, "sensitive": false},
+      {"path": "dist/MusicScope_AI_SHA256.txt", "status": "??", "size_bytes": 94, "category": "G. Build artifacts", "release_needed": false, "sensitive": false},
+      {"path": "dist/MusicScope_AI_Complete.zip", "status": "ignored", "size_bytes": 20645144, "category": "G. Build artifacts", "release_needed": false, "sensitive": false}
+    ]
+  },
+  "phase_release_inventory": {
+    "phase_5_and_research_faq": {"pages": ["pages/11_Research_FAQ.py"], "modules": ["src/services/research_faq_content.py", "dashboard/theme.py", "dashboard/components/status.py"], "tests": ["tests/unit/test_research_faq.py", "tests/unit/test_localization_vi.py"], "audits": ["RESEARCH_FAQ_IMPLEMENTATION_AUDIT", "PHASE5_VISUAL_QA_AUDIT"]},
+    "phase_6_listener_trends": {"pages": ["pages/12_Listener_Trends.py"], "modules": ["src/listener_analytics/{__init__,analytics,privacy,schemas}.py", "src/visualization/listener_charts.py"], "tests": ["tests/unit/test_listener_trends.py"], "audits": ["PHASE6_LISTENER_TRENDS_AUDIT"]},
+    "phase_7_music_intelligence": {"pages": ["pages/13_Music_Similarity.py", "pages/14_Research_Reports.py", "pages/04", "pages/05", "pages/12"], "modules": ["src/services/{advanced_statistics,music_similarity,research_report_generator}.py", "src/visualization/similarity_charts.py"], "tests": ["tests/unit/test_advanced_statistics.py", "tests/unit/test_music_similarity.py", "tests/unit/test_research_report_generator.py"], "audits": ["PHASE7_ADVANCED_MUSIC_INTELLIGENCE_AUDIT"]},
+    "phase_8_scientific_validation": {"pages": ["app.py", "pages/13", "pages/12"], "modules": ["src/services/advanced_statistics.py", "src/listener_analytics/schemas.py", "src/services/research_report_generator.py"], "tests": ["tests/validation/test_statistical_independent_validation.py", "tests/validation/test_similarity_and_analytics_validation.py"], "audits": ["PHASE8_INDEPENDENT_SCIENTIFIC_VALIDATION_AUDIT"]},
+    "phase_8_1_env_and_a11y": {"pages": ["pages/01_Overview.py"], "modules": ["dashboard/theme.py"], "tests": ["tests/validation/test_statistical_edge_cases_phase8_1.py", "tests/validation/test_pdf_regression_phase8_1.py"], "audits": ["PHASE8_1_ENVIRONMENT_ACCESSIBILITY_AUDIT"]}
+  },
+  "conflict_risks": {
+    "file_level_overlap_with_remote_8211f8f7": 0,
+    "conflicting_paths": [],
+    "files_for_manual_owner_inspection": [
+      ".devcontainer/devcontainer.json",
+      "dist/MusicScope_AI_SHA256.txt",
+      "outputs/exports/synthetic_* and ephemeral_*",
+      "reports/PHASE4_* and FINAL_* historical release logs"
+    ]
+  },
+  "phase2_integrity": {
+    "all_9_checksums_invariant": true,
+    "sha256": {
+      "reports/PHASE2_FINAL_REPORT.md": "8a4b0c77cacfb55901a161810b91a2649c9e62d7d0db01538f239ab6d4963149",
+      "reports/PHASE2_1_FINAL_REPORT.md": "107f9675714e91f5a64d57e18c5e8fb591d150ce6818646b9f612241fe0d7594",
+      "reports/PHASE2_2_FINAL_REPORT.md": "db0a229d71ba2dedba5dd6ff5f28c55308d8e04894115ab365131d2aa42aaada",
+      "data/manifests/audio_licenses.csv": "72b1780332f6e8f88f3a372837ed7177f79e4a1ef7025a254eb67cb84d27422d",
+      "data/manifests/pilot_candidates_proposed.csv": "6510e528c8bcff4b4c64dac6dfcfcb50af9a56e5a0f5f5a01d26c3580d74de7d",
+      "data/splits/split_audit.json": "b39a635146dcc88a41471af22a14222581fe531e7c859d099b973d62040403ad",
+      "data/metadata/metadata_catalog.parquet": "20ddef1affe91bbf5b2e90f6f6bdce151dc7446c1a12e558a51c2435f55838de",
+      "data/synthetic/synthetic_audio_features.parquet": "aae1180fb0e6439e39aa710adfcd29a31f792015bd969755001e7f8afbe6ce2e",
+      "reports/archive_readiness_audit.json": "2d4d40abba114aa0ccad418921e9688ef9ba046a67e874bdc5c65a95f938b4ed"
+    },
+    "constraints_preserved": {
+      "clean_tags_tracks": 55609,
+      "eligible_license_records": 36728,
+      "eligible_clean_tracks": 36664,
+      "pilot_candidates": 349,
+      "pilot_split": {"train": 211, "validation": 61, "test": 77},
+      "audio_pilot_status": "BLOCKED",
+      "spotify_used": false,
+      "unverified_mirrors": false
+    }
+  },
+  "recommended_strategy": {
+    "option": "A. Fast-forward possible",
+    "summary": "Local main (c07a1d5) is strictly behind origin/main (8211f8f) by 1 commit (0 local commits ahead) with 0 file overlap against .devcontainer/devcontainer.json. When owner authorizes reconciliation, fast-forward local main to 8211f8f first (keeping working tree safe, without --autostash or reset), then explicitly stage approved release groups A+B+C and milestone reports in D while excluding G (dist/) and F (generated synthetic/ephemeral exports)."
+  },
+  "owner_decisions": [
+    "Authorize fast-forwarding local main from c07a1d5 to 8211f8f7 (Added Dev Container Folder).",
+    "Confirm exclusion of dist/MusicScope_AI_SHA256.txt and runtime-generated outputs/exports/synthetic_* / ephemeral_* from the release commit.",
+    "Decide whether historical Phase 4 / FINAL_* leftover audit files stay tracked or remain local-only.",
+    "Decide whether to align .devcontainer Python 3.11 image vs README Python 3.12 recommendation and Codespaces CORS/XSRF flags after pulling 8211f8f7."
+  ],
+  "limitations": [
+    "Read-only audit strictly performed zero repository mutations outside creating these two Phase 8.2 audit files.",
+    "Git object inspection for 8211f8f7 used locally cached origin/main object database without running git fetch or git pull."
+  ]
+}

@@ -17,6 +17,10 @@ NAV_PAGES: list[tuple[str, str, str]] = [
     ("pages/08_Genre_Classification.py", "🏷️", "08 · Phân loại thể loại nhạc"),
     ("pages/09_Model_Evaluation.py", "🎯", "09 · Đánh giá mô hình"),
     ("pages/10_Audio_Analyzer.py", "🎧", "10 · Phân tích tệp âm thanh"),
+    ("pages/11_Research_FAQ.py", "📚", "Research & FAQ — Câu hỏi và phương pháp nghiên cứu"),
+    ("pages/12_Listener_Trends.py", "📈", "Listener Trends — Phân tích xu hướng và hành vi người nghe"),
+    ("pages/13_Music_Similarity.py", "🧬", "Music Similarity — Phân tích độ tương đồng âm nhạc"),
+    ("pages/14_Research_Reports.py", "📝", "Research Reports — Báo cáo nghiên cứu tự động"),
 ]
 
 STATUS_TEXT: dict[str, str] = {
@@ -26,6 +30,7 @@ STATUS_TEXT: dict[str, str] = {
     "VERIFIED": "ĐÃ XÁC MINH",
     "BLOCKED": "ĐANG BỊ CHẶN",
     "NOT VERIFIED": "CHƯA XÁC MINH",
+    "NOT_VERIFIED": "CHƯA XÁC MINH",
     "MISSING": "CHƯA CÓ TỆP",
     "PASS": "ĐẠT KIỂM ĐỊNH",
     "PARTIALLY_RESOLVED": "GIẢI QUYẾT MỘT PHẦN",
@@ -37,11 +42,13 @@ STATUS_TEXT: dict[str, str] = {
     "LOADING_DATA": "ĐANG TẢI DỮ LIỆU",
     "EXPORT_SUCCESSFUL": "XUẤT DỮ LIỆU THÀNH CÔNG",
     "SPOTIFY_PROHIBITED": "CẤM SỬ DỤNG (ĐÃ DÙNG: 0)",
-    "SYNTHETIC_ORIGIN": "DỮ LIỆU TỔNG HỢP (SYNTHETIC DATA) — CHỈ PHỤC VỤ KIỂM THỬ VÀ GIAO DIỆN",
+    "SYNTHETIC_ORIGIN": "DỮ LIỆU MÔ PHỎNG — CHỈ DÙNG CHO KIỂM THỬ VÀ MINH HỌA | DỮ LIỆU TỔNG HỢP (SYNTHETIC DATA) — CHỈ PHỤC VỤ KIỂM THỬ VÀ GIAO DIỆN",
     "SYNTHETIC_BANNER": (
+        "DỮ LIỆU MÔ PHỎNG — CHỈ DÙNG CHO KIỂM THỬ VÀ MINH HỌA | "
         "DỮ LIỆU TỔNG HỢP (SYNTHETIC DATA) — CHỈ PHỤC VỤ KIỂM THỬ VÀ GIAO DIỆN. "
         "Các giá trị này được sinh ra riêng để kiểm thử thuật toán và giao diện, KHÔNG phải kết quả MTG-Jamendo thật."
     ),
+    "AUDIO_BLOCKED_BANNER": "AUDIO PILOT: BLOCKED — AWAITING OFFICIAL DATA ACCESS",
     "MODEL_BLOCKED_FULL": (
         "MÔ HÌNH CHƯA ĐƯỢC HUẤN LUYỆN | CHƯA CÓ KẾT QUẢ ĐÁNH GIÁ | "
         "LÝ DO: THỬ NGHIỆM AUDIO ĐANG BỊ CHẶN"
@@ -128,6 +135,26 @@ PAGE_TEXT: dict[str, dict[str, str]] = {
         "page_title": "Phân tích tệp âm thanh",
         "hero_title": "10 · Bộ Phân tích Tệp Âm thanh Tức thời (Librosa DSP)",
         "hero_sub": "Tải lên tệp âm thanh cục bộ (.wav, .mp3, .flac, .ogg <= 50 MB) để trực quan hóa tức thời Dạng sóng, Phổ Mel, MFCC và 65 đặc trưng âm thanh. Tệp tải lên được xóa ngay sau xử lý.",
+    },
+    "11": {
+        "page_title": "Research & FAQ",
+        "hero_title": "Research & FAQ — Câu hỏi Nghiên cứu, Phương pháp & Nguồn Dữ liệu",
+        "hero_sub": "Hỏi đáp Định tính & Định lượng kèm công thức minh bạch, kiểm toán nguồn MTG-Jamendo, quyền giấy phép, trạng thái truy cập audio và quy trình nghiên cứu khoa học.",
+    },
+    "12": {
+        "page_title": "Listener Trends",
+        "hero_title": "Listener Trends — Phân tích Xu hướng & Hành vi Người nghe",
+        "hero_sub": "Tách biệt siêu dữ liệu MTG-Jamendo với khảo sát tự nguyện ẩn danh và nhật ký phiên nghe hợp lệ theo nguyên tắc Privacy by Design (Không thu thập PII, không Spotify).",
+    },
+    "13": {
+        "page_title": "Music Similarity",
+        "hero_title": "Music Similarity — Phân tích Độ tương đồng Âm nhạc",
+        "hero_sub": "Tính toán khoảng cách Cosine, Euclidean, Manhattan và Mahalanobis trên không gian đặc trưng chuẩn hóa fit theo tập Train, kèm PCA 2D, Heatmap cục bộ và Radar trực quan (tách biệt rõ phân tích siêu dữ liệu với mẫu 65 đặc trưng tổng hợp).",
+    },
+    "14": {
+        "page_title": "Research Reports",
+        "hero_title": "Research Reports — Tự động hóa Báo cáo & Quy trình Nghiên cứu",
+        "hero_sub": "Sinh 7 loại báo cáo học thuật chuẩn tái lập (Markdown, HTML, PDF đa trang có biểu đồ, CSV, JSON) kèm kiểm toán provenance SHA-256 và pipeline nghiên cứu 10 bước kích hoạt theo yêu cầu.",
     },
 }
 

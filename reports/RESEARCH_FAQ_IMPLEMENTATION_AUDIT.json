@@ -1,0 +1,83 @@
+{
+  "audit_date": "2026-11-28",
+  "conclusion_code": "B",
+  "conclusion_status": "PARTIALLY_COMPLETE",
+  "conclusion_summary": "Tất cả mã nguồn, câu hỏi Định tính/Định lượng, công thức LaTeX, kiểm toán nguồn MTG-Jamendo, tài liệu và 71/71 kiểm thử pytest đã hoàn thành và ĐẠT; giữ mức B do chưa kiểm tra được Chrome DevTools viewport thực tế (thiếu DevToolsActivePort), URL https://www.upf.edu/web/mtg trả HTTP 403 với script urllib và audio MTG-Jamendo thật vẫn BLOCKED.",
+  "files_added": [
+    "pages/11_Research_FAQ.py",
+    "src/services/research_faq_content.py",
+    "docs/RESEARCH_FAQ.md",
+    "tests/unit/test_research_faq.py",
+    "reports/RESEARCH_FAQ_IMPLEMENTATION_AUDIT.md",
+    "reports/RESEARCH_FAQ_IMPLEMENTATION_AUDIT.json"
+  ],
+  "files_modified": [
+    "README.md",
+    "app.py",
+    "dashboard/theme.py",
+    "docs/DATA_DICTIONARY.md",
+    "docs/RESEARCH_METHODOLOGY.md",
+    "docs/USER_GUIDE.md",
+    "src/i18n/vi.py",
+    "src/visualization/plotly_charts.py",
+    "tests/dashboard/test_streamlit_smoke.py",
+    "tests/unit/test_localization_vi.py"
+  ],
+  "content_metrics": {
+    "qualitative_questions_count": 7,
+    "qualitative_minimum_required": 6,
+    "quantitative_questions_count": 10,
+    "quantitative_minimum_required": 8,
+    "mandatory_quantitative_topics_covered": 10,
+    "minimum_sentences_per_answer_verified": true,
+    "reference_sources_count": 12,
+    "mandatory_reference_urls_count": 7,
+    "pipeline_stages_count": 10
+  },
+  "verified_dataset_consistency": {
+    "cleantags_tracks": 55609,
+    "unique_artists": 3565,
+    "unique_tags": 195,
+    "license_records_total": 55701,
+    "eligible_license_records": 36728,
+    "eligible_clean_tracks": 36664,
+    "clean_vs_license_difference": 64,
+    "difference_explanation_verified": "Chênh 64 track IDs thuộc nhóm 92 bản ghi nằm trong audio_licenses.txt nhưng ngoài tập raw_30s_cleantags_50artists.tsv; không phải lỗi dữ liệu.",
+    "pilot_candidates": 349,
+    "pilot_split_distribution": {
+      "train": 211,
+      "validation": 61,
+      "test": 77
+    },
+    "extracted_audio_files": 0,
+    "verified_audio_tracks": 0,
+    "real_audio_decoding_executed": false,
+    "real_model_training_executed": false,
+    "spotify_used": false
+  },
+  "test_and_security_results": {
+    "compileall_exit_code": 0,
+    "pip_check_exit_code": 0,
+    "pytest_summary": "71 passed in 32.45s",
+    "pytest_passed": 71,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "reference_url_http_200_count": 11,
+    "reference_url_http_403": [
+      "https://www.upf.edu/web/mtg"
+    ],
+    "phase2_evidence_diff_files": [],
+    "secrets_found": [],
+    "git_diff_check_errors": 0,
+    "committed_or_pushed": false
+  },
+  "remaining_limitations": [
+    "Kho âm thanh thật raw_30s_audio-10.tar chưa tải được (CDN HTTP 403, Google Drive IDs HTTP 404, Zenodo 3826813 chỉ chứa metadata); 0 tệp MP3 thật được giải mã và chưa huấn luyện mô hình trên MTG-Jamendo.",
+    "Dữ liệu tổng hợp (240 bản ghi) chỉ dùng cho kiểm thử thuật toán và xem trước giao diện với nhãn cảnh báo bắt buộc.",
+    "https://www.upf.edu/web/mtg trả HTTP 403 Forbidden đối với truy vấn tự động không qua trình duyệt thực tế."
+  ],
+  "unverified_items": [
+    "Kiểm tra hiển thị pixel thực tế và bố cục responsive đa khung hình trên Google Chrome qua Chrome DevTools MCP không thực hiện được vì thiếu file DevToolsActivePort (Chrome chưa bật remote debugging trên máy chủ).",
+    "Thao tác nhấp liên kết sidebar trực tiếp trong cửa sổ Chrome đa trang thực tế chưa được kiểm tra trực quan (mới kiểm chứng qua Streamlit AppTest cho từng tệp và test NAV_PAGES)."
+  ]
+}

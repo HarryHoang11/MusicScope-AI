@@ -82,7 +82,7 @@ with col_r:
         key="ov_lic",
     )
 
-st.markdown("### Toàn vẹn Tập chia `split-0` & Mức độ Sẵn sàng Pipeline")
+st.markdown("## Toàn vẹn Tập chia `split-0` & Mức độ Sẵn sàng Pipeline")
 if split_audit:
     genre_sub = split_audit.get("genre_subset", {})
     st.json(

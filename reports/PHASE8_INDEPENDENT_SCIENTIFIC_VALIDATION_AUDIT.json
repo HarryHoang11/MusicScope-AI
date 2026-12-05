@@ -1,0 +1,125 @@
+{
+  "phase": "PHASE 8 — INDEPENDENT SCIENTIFIC VALIDATION, REPRODUCIBILITY & RELEASE READINESS AUDIT",
+  "audit_date": "2026-11-28",
+  "repository_root": "D:/CSA/MusicScope AI",
+  "git_branch": "main",
+  "head_sha": "c07a1d5fa40ed706fe791125a492735f943be88f",
+  "final_classification": "B — CONDITIONALLY VERIFIED",
+  "final_status": "PHASE8_COMPLETE — AWAITING OWNER REVIEW",
+  "classification_rationale": "All 103 pytest tests (including 7 independent first-principles validation tests), compileall, pip check, PDF Chrome visual/structural QA, cross-format fixes, 5 reproducibility runs, privacy/security checks, and Phase 2 SHA-256 invariance passed with zero unresolved critical defects; graded conservatively as B because live Linux execution was not possible (WSL/Docker unavailable), interactive screen-reader (NVDA/JAWS) walkthrough was not executed, and real MTG-Jamendo audio / real listener records remain unavailable.",
+  "statistical_independent_validation": {
+    "conventions_verified": {
+      "variance_ddof": 1,
+      "quartiles_method": "numpy linear interpolation",
+      "skewness_bias": false,
+      "kurtosis": "excess Fisher (bias=False, normal=0.0)",
+      "confidence_interval_bootstrap": "Bootstrap Percentile (not BCa)"
+    },
+    "workstream_a_tests_passed": true
+  },
+  "defects_found_and_fixed": [
+    {
+      "id": "P8-01",
+      "severity": "critical",
+      "component": "src/services/advanced_statistics.py",
+      "description": "run_hypothesis_test('paired_t') stripped NaNs independently from both sequences prior to pair alignment, causing index-shifted mis-pairing when NaNs sat at different positions.",
+      "fix": "Validated equal raw sequence lengths and filtered jointly via np.isfinite(s1) & np.isfinite(s2) before differencing; verified df=2 vs df=3 before fix."
+    },
+    {
+      "id": "P8-02",
+      "severity": "medium",
+      "component": "src/services/advanced_statistics.py",
+      "description": "independent_t returned NaN when both groups had zero variance; partial correlation lacked rank-deficiency notice under collinear controls.",
+      "fix": "Added ValueError guard for dual zero-variance groups and matrix-rank multicollinearity note via OLS pinv."
+    },
+    {
+      "id": "P8-03",
+      "severity": "medium",
+      "component": "src/listener_analytics/schemas.py",
+      "description": "validate_survey_dataframe coerced consent_given strings ('False', '0', 'no') to True via .astype(bool).",
+      "fix": "Added _coerce_strict_consent_bool rejecting 'False', '0', 'no', empty strings, and NaN."
+    },
+    {
+      "id": "P8-04",
+      "severity": "medium",
+      "component": "src/services/research_report_generator.py",
+      "description": "HTML export omitted result_table completely while Markdown, CSV, and PDF included it.",
+      "fix": "Embedded full styled HTML table (<table class='ms-table'>) from result_table into html_bytes."
+    },
+    {
+      "id": "P8-05",
+      "severity": "high",
+      "component": "src/services/research_report_generator.py",
+      "description": "PDF page headers (Pages 1-4) rendered off-canvas due to missing transform=ax.transAxes, table sliced at [:6] columns dropping cv_pct, and pdf.infodict() lacked Title/Author/Subject metadata.",
+      "fix": "Added transform=ax.transAxes on page header, expanded PDF table to 8 monospace columns preserving cv_pct, populated pdf.infodict(), and verified visually via Chrome PDFium screenshots (after_desc_p1/p4/p5.png)."
+    },
+    {
+      "id": "P8-06",
+      "severity": "low",
+      "component": "app.py, pages/13_Music_Similarity.py, pages/12_Listener_Trends.py, docs/LISTENER_TRENDS_METHODOLOGY.md",
+      "description": "Skipped H2 heading level on Home and Page 13; Page 12 needed explicit caption noting |Z| >= 1.8 is an exploratory heuristic.",
+      "fix": "Adjusted headings to H2 and documented heuristic Z threshold explicitly."
+    }
+  ],
+  "pdf_qa": {
+    "representative_reports_checked": ["dataset_overview", "descriptive_stats", "music_similarity", "listener_trends", "comprehensive"],
+    "pdf_header": "%PDF-1.4",
+    "eof_marker_present": true,
+    "has_info_title_after_fix": true,
+    "descriptive_stats_pdf_size_bytes": 151050,
+    "declared_pages": 5,
+    "embedded_image_objects": 1,
+    "visual_pages_inspected_png": ["after_desc_p1.png", "after_desc_p4.png", "after_desc_p5.png"],
+    "remaining_cosmetic_note": "In 7-column monospace PDF table view, column names wider than 11 chars display truncated (e.g., spectral_ce); full untruncated values exist in CSV and HTML."
+  },
+  "linux_validation": {
+    "status": "LINUX VALIDATION NOT EXECUTED",
+    "reason": "Neither WSL nor Docker is installed on this Windows host; policy prohibits installing heavy OS/container tooling unprompted.",
+    "static_audit": {
+      "packages_txt_lf_only": true,
+      "packages_txt_contents": ["libsndfile1", "ffmpeg"],
+      "requirements_txt_lines": 17,
+      "hardcoded_windows_drive_paths_in_runtime": 0
+    }
+  },
+  "reproducibility": {
+    "experiments_verified": 5,
+    "numerical_differences": 0.0,
+    "deterministic_table_and_sections_match": true
+  },
+  "accessibility": {
+    "routes_dom_checked": ["home", "stats_04", "sim_13", "rep_14"],
+    "unlabeled_buttons": 0,
+    "missing_alt_images": 0,
+    "keyboard_tab_focus_verified": true,
+    "screen_reader_tested": false,
+    "unlabeled_internal_streamlit_inputs_on_page_13": 2
+  },
+  "regression_results": {
+    "compileall_exit_code": 0,
+    "pip_check_broken_requirements": 0,
+    "pytest_total": 103,
+    "pytest_passed": 103,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "pytest_duration_sec": 68.03
+  },
+  "phase2_evidence_sha256": {
+    "reports/PHASE2_FINAL_REPORT.md": "8a4b0c77cacfb55901a161810b91a2649c9e62d7d0db01538f239ab6d4963149",
+    "reports/PHASE2_1_FINAL_REPORT.md": "107f9675714e91f5a64d57e18c5e8fb591d150ce6818646b9f612241fe0d7594",
+    "reports/PHASE2_2_FINAL_REPORT.md": "db0a229d71ba2dedba5dd6ff5f28c55308d8e04894115ab365131d2aa42aaada",
+    "data/manifests/audio_licenses.csv": "72b1780332f6e8f88f3a372837ed7177f79e4a1ef7025a254eb67cb84d27422d",
+    "data/manifests/pilot_candidates_proposed.csv": "6510e528c8bcff4b4c64dac6dfcfcb50af9a56e5a0f5f5a01d26c3580d74de7d",
+    "data/splits/split_audit.json": "b39a635146dcc88a41471af22a14222581fe531e7c859d099b973d62040403ad",
+    "data/metadata/metadata_catalog.parquet": "20ddef1affe91bbf5b2e90f6f6bdce151dc7446c1a12e558a51c2435f55838de",
+    "data/synthetic/synthetic_audio_features.parquet": "aae1180fb0e6439e39aa710adfcd29a31f792015bd969755001e7f8afbe6ce2e",
+    "reports/archive_readiness_audit.json": "2d4d40abba114aa0ccad418921e9688ef9ba046a67e874bdc5c65a95f938b4ed"
+  },
+  "git_safety": {
+    "committed": false,
+    "pushed": false,
+    "deployed": false,
+    "staged_files": 0,
+    "phase2_evidence_unchanged": true
+  }
+}

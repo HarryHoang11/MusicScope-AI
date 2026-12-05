@@ -27,6 +27,7 @@ status = inspect_platform_status()
 if not status.trained_model_available:
     st.error(
         f"**{STATUS_TEXT['MODEL_BLOCKED_FULL']}**\n\n"
+        f"**Trạng thái dữ liệu:** `{STATUS_TEXT['AUDIO_BLOCKED_BANNER']}`. "
         "Hiện chưa có bất kỳ mô hình MTG-Jamendo thật nào đã xác minh trong `models/trained/` vì tệp "
         "`data/interim/raw_30s_audio-10.tar` chưa tồn tại (`Cổng Phase 2.1: ĐANG BỊ CHẶN`).",
         icon="🚫",

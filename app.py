@@ -37,7 +37,7 @@ render_kpi_card(
     f"Ứng viên Pilot: {overview['pilot_candidates_count']} | {translate_runtime_status(st_info.audio_status)}",
 )
 
-st.markdown("### Điều hướng & Mức độ Sẵn sàng Các Mô-đun")
+st.markdown("## Điều hướng & Mức độ Sẵn sàng Các Mô-đun")
 col_a, col_b = st.columns(2)
 with col_a:
     st.markdown(
@@ -47,6 +47,10 @@ with col_a:
         - **02 · Khám phá dữ liệu**: Khám phá tương tác 55.609 bản nhạc MTG-Jamendo, lọc theo nhãn/giấy phép/tập chia và xuất CSV hợp lệ.
         - **03 · Đặc trưng âm thanh**: Đặc tả 65 đặc trưng Librosa độc lập và chế độ xem trước dữ liệu tổng hợp có gắn nhãn.
         - **10 · Phân tích tệp âm thanh**: Tải lên tệp WAV/MP3/FLAC/OGG cục bộ để phân tích dạng sóng, phổ Mel và MFCC tức thời.
+        - **Research & FAQ**: Câu hỏi định tính/định lượng, nguồn MTG-Jamendo, giới hạn audio & quy trình nghiên cứu học thuật.
+        - **Listener Trends**: Thiết kế 3 tầng nguồn dữ liệu, kiểm định khảo sát ẩn danh Privacy by Design & phân tích hành vi (mô phỏng UI khi chưa có dữ liệu người nghe thật).
+        - **Music Similarity**: Truy vấn bài hát tương đồng bằng Cosine / Euclidean / Manhattan / Mahalanobis, PCA 2D, Heatmap cục bộ và Radar (phân tích siêu dữ liệu tách biệt hoàn toàn với 65 đặc trưng tổng hợp).
+        - **Research Reports**: Tự động tổng hợp 7 loại báo cáo khoa học (Markdown/HTML/PDF/CSV/JSON) và chạy pipeline 10 bước tái lập với dấu vết provenance đầy đủ.
         """
     )
 with col_b:
