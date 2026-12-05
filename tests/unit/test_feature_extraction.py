@@ -154,3 +154,29 @@ def test_temp_cleanup_failure_does_not_mask_audio_decode_error(tmp_path: Path, m
     assert "event=audio_temp_cleanup_failed" in caplog.text
     assert "private cleanup path detail" not in caplog.text
     assert "C:/private/upload.wav" not in caplog.text
+
+
+def test_partial_temp_file_is_removed_when_upload_write_fails(tmp_path: Path, monkeypatch) -> None:
+    import src.services.analytics_service as service
+
+    partial_path = tmp_path / "partial-upload.wav"
+
+    class FailingTempFile:
+        name = str(partial_path)
+
+        def __enter__(self):
+            partial_path.touch()
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def write(self, _data: bytes) -> int:
+            raise OSError("simulated partial write failure")
+
+    monkeypatch.setattr(service.tempfile, "NamedTemporaryFile", lambda **_kwargs: FailingTempFile())
+
+    with pytest.raises(OSError, match="partial write failure"):
+        service.analyze_uploaded_audio_bytes(b"audio-bytes", "upload.wav")
+
+    assert not partial_path.exists()
