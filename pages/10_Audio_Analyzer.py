@@ -59,7 +59,8 @@ else:
         with st.spinner("Đang giải mã và trích xuất 65 đặc trưng âm thanh bằng Librosa..."):
             analysis = analyze_uploaded_audio_bytes(file_bytes, file_name)
     except Exception as exc:
-        st.error(f"Giải mã hoặc kiểm định tệp âm thanh thất bại: {exc}", icon="❌")
+        # Keep temporary paths and decoder internals out of the public UI.
+        st.error("Không thể phân tích tệp này. Hãy kiểm tra định dạng, dung lượng (≤ 50 MB), thời lượng (≤ 10 phút) và tính toàn vẹn của âm thanh.", icon="❌")
     else:
         val = analysis["validation"]
         y_sig = analysis["waveform"]
