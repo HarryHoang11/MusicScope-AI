@@ -66,3 +66,11 @@ def test_manifest_comparison_detects_library_version_drift():
     result = compare_reproducibility_manifests(first, second)
     assert result["reproducible_match"] is False
     assert "library_versions" in result["differences"]
+
+
+def test_manifest_comparison_rejects_tampered_manifest():
+    first = _manifest()
+    second = _manifest()
+    second["random_seed"] = 123
+    with pytest.raises(ValueError, match="integrity"):
+        compare_reproducibility_manifests(first, second)
