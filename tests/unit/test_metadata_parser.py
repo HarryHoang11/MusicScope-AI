@@ -4,7 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from src.ingestion.metadata import parse_autotagging_tsv, summarize_tag_distributions
+from src.ingestion.metadata import (
+    _resolve_metadata_destination,
+    download_official_metadata,
+    parse_autotagging_tsv,
+    summarize_tag_distributions,
+)
 
 
 def test_parse_autotagging_tsv_variable_columns(tmp_path: Path) -> None:
@@ -51,3 +56,44 @@ def test_real_downloaded_split0_genre_train_schema() -> None:
     assert summary["malformed_row_count"] == 0
     assert len(summary["duplicate_track_ids"]) == 0
     assert len(records) == 32572
+
+
+
+@pytest.mark.parametrize(
+    "rel_path",
+    [
+        "../outside.txt",
+        "nested/../../outside.txt",
+        "/absolute/path.txt",
+        r"..\\outside.txt",
+        r"C:\\outside.txt",
+    ],
+)
+def test_metadata_download_rejects_unsafe_relative_paths(tmp_path: Path, rel_path: str) -> None:
+    with pytest.raises(ValueError, match="Unsafe metadata relative path"):
+        _resolve_metadata_destination(tmp_path, rel_path)
+
+
+def test_metadata_download_rejects_symlink_escape(tmp_path: Path) -> None:
+    root = tmp_path / "metadata"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    link = root / "linked"
+    try:
+        link.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are unavailable on this runner")
+    with pytest.raises(ValueError, match="escapes target directory"):
+        _resolve_metadata_destination(root, "linked/payload.tsv")
+
+
+def test_metadata_download_rejects_invalid_commit_sha_before_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unexpected_request(*args: object, **kwargs: object) -> None:
+        raise AssertionError("HTTP request must not run for an invalid commit SHA")
+
+    monkeypatch.setattr("src.ingestion.metadata.requests.get", unexpected_request)
+    with pytest.raises(ValueError, match="40-character hexadecimal"):
+        download_official_metadata(tmp_path, commit_sha="../main", files=["data/sample.tsv"])
