@@ -1,0 +1,30 @@
+{
+  "phase": "8.17",
+  "title": "Application Health Monitoring & Graceful Degradation",
+  "status": "IMPLEMENTED_PENDING_CI",
+  "health_states": [
+    "HEALTHY",
+    "DEGRADED",
+    "UNAVAILABLE"
+  ],
+  "checks": [
+    "verified_metadata",
+    "real_audio_pipeline",
+    "trained_model",
+    "spotify_integration"
+  ],
+  "privacy": [
+    "no_local_paths",
+    "no_exception_messages",
+    "no_uploaded_filenames",
+    "no_audio_content"
+  ],
+  "data_provenance": {
+    "synthetic_preview_is_not_real_data": true,
+    "model_trained_requires_verified_audio": true
+  },
+  "validation": {
+    "tests_added": 4,
+    "cross_platform_ci": "PENDING"
+  }
+}
