@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import argparse
-import platform
 import shutil
 import subprocess
-import sys
 import tempfile
 import tomllib
 from pathlib import Path
@@ -42,7 +40,6 @@ def main() -> int:
         input_file = Path(temp_dir) / "requirements-ci.in"
         header = [
             "# Generated from pyproject.toml by scripts/generate_dependency_locks.py.",
-            f"# Target: {platform.system()} / Python {sys.version_info.major}.{sys.version_info.minor}.",
             "# Includes build-system, runtime, and [dev] dependencies.",
             "",
         ]
@@ -53,6 +50,7 @@ def main() -> int:
             "--generate-hashes",
             "--allow-unsafe",
             "--strip-extras",
+            "--no-header",
             "--output-file",
             str(output),
             str(input_file),
@@ -60,6 +58,13 @@ def main() -> int:
         print("Generating platform-specific lock:")
         print(" ".join(command))
         subprocess.run(command, cwd=ROOT, check=True)
+
+        # pip-compile records the temporary input path in provenance comments.
+        # Normalize it so committed lockfiles do not contain runner-specific paths.
+        lock_text = output.read_text(encoding="utf-8")
+        lock_text = lock_text.replace(str(input_file), "pyproject.toml")
+        lock_text = lock_text.replace(input_file.as_posix(), "pyproject.toml")
+        output.write_text(lock_text, encoding="utf-8", newline="\n")
 
     print(f"Generated {output}")
     return 0
