@@ -101,3 +101,21 @@ def test_uploaded_audio_filename_is_sanitized_and_controls_are_rejected() -> Non
         analyze_uploaded_audio_bytes(b"not-empty", "../folder/" + "x" * 300 + ".wav")
     with pytest.raises(ValueError, match="Invalid audio filename"):
         analyze_uploaded_audio_bytes(b"not-empty", "bad\x00name.wav")
+
+
+def test_ephemeral_audio_export_is_in_memory_and_omits_original_filename(tmp_path: Path, monkeypatch) -> None:
+    import pandas as pd
+    import src.services.analytics_service as service
+
+    monkeypatch.setattr(service, "EXPORTS_DIR", tmp_path / "exports")
+    export_df = pd.DataFrame([{"source": "USER_UPLOAD", "tempo_bpm": 120.0}])
+    csv_bytes, provenance = service.build_ephemeral_audio_export(
+        export_df, data_status="USER_UPLOAD_EPHEMERAL"
+    )
+
+    assert b"tempo_bpm" in csv_bytes
+    assert b"USER_UPLOAD" in csv_bytes
+    assert provenance["source_dataset"] == "USER_UPLOADED_AUDIO_EPHEMERAL"
+    assert "filename" not in csv_bytes.decode("utf-8").splitlines()[0]
+    assert not (tmp_path / "exports").exists()
+    assert provenance["spotify_data_used"] is False
