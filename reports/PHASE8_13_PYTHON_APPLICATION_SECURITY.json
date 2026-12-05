@@ -1,0 +1,144 @@
+{
+  "phase": "8.13",
+  "title": "Python Application Security Audit",
+  "status": "PASS",
+  "audited_branch": "phase8.7-linux-ci",
+  "audited_code_head": "e7d4384b63fb89f726e8ef636fb9d0292c210242",
+  "report_commit": "5d87077c5313becfd014dab096bdb2fe55c1415b",
+  "date": "2026-12-05",
+  "scanner": {
+    "name": "Bandit",
+    "version": "1.9.2",
+    "command": "bandit -r src dashboard pages scripts -l -i -f json -o bandit-report.json",
+    "severity_threshold": "LOW",
+    "confidence_threshold": "LOW",
+    "platforms": [
+      "ubuntu-latest",
+      "windows-latest"
+    ],
+    "python": "3.12",
+    "lines_of_code": 5701,
+    "unsuppressed_findings": 0,
+    "accepted_rule_specific_suppressions": [
+      {
+        "rule": "B404",
+        "file": "scripts/generate_dependency_locks.py",
+        "reason": "Required subprocess module for invoking pip-compile CLI; executable resolved with shutil.which."
+      },
+      {
+        "rule": "B603",
+        "file": "scripts/generate_dependency_locks.py",
+        "reason": "Fixed argv list, no shell, check=True; invocation is required for lock generation."
+      }
+    ]
+  },
+  "manual_review": {
+    "finding_count": 1,
+    "findings": [
+      {
+        "id": "APPSEC-001",
+        "severity": "medium",
+        "confidence": "high",
+        "component": "src/ingestion/metadata.py",
+        "function": "download_official_metadata",
+        "issue": "Caller-provided metadata relative paths were joined directly to target_dir without containment validation, allowing path traversal or symlink escape.",
+        "remediation": [
+          "Normalize slash styles and validate relative path components.",
+          "Reject absolute paths, drive-prefixed paths, traversal segments, and unsupported characters.",
+          "Resolve destination and enforce containment beneath canonical metadata root.",
+          "Validate commit_sha as a full 40-character hexadecimal SHA.",
+          "Apply safe destination resolution to download_manifest.json."
+        ],
+        "regression_tests": [
+          "Parent and nested path traversal",
+          "Absolute path",
+          "Windows drive and backslash paths",
+          "Symlink parent escape",
+          "Invalid commit SHA rejected before HTTP request"
+        ],
+        "status": "fixed"
+      }
+    ],
+    "reviewed_components": [
+      "src/ingestion/metadata.py",
+      "src/ingestion/channels.py",
+      "src/ingestion/archive_pilot.py",
+      "src/audio/validator.py",
+      "scripts/generate_dependency_locks.py"
+    ],
+    "notes": [
+      "HTTP requests reviewed use explicit timeouts.",
+      "TAR handling rejects traversal, absolute paths, links, special files, unsupported types, overwrite conflicts, size-budget violations, and insufficient disk margin.",
+      "Archive staging assumes the archive and target directory are not concurrently modified by an untrusted local process."
+    ]
+  },
+  "ci": {
+    "bandit_push": {
+      "run_id": 47507461612,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47507461612",
+      "conclusion": "success",
+      "ubuntu": "success",
+      "windows": "success"
+    },
+    "bandit_pull_request": {
+      "run_id": 47507464926,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47507464926",
+      "conclusion": "success",
+      "ubuntu": "success",
+      "windows": "success"
+    },
+    "linux_push": {
+      "run_id": 47507461600,
+      "conclusion": "success",
+      "passed": 71,
+      "skipped": 5,
+      "failed": 0
+    },
+    "windows_push": {
+      "run_id": 47507461638,
+      "conclusion": "success",
+      "passed": 71,
+      "skipped": 5,
+      "failed": 0
+    },
+    "linux_pull_request": {
+      "run_id": 47507464960,
+      "conclusion": "success",
+      "passed": 122,
+      "skipped": 5,
+      "failed": 0
+    },
+    "windows_pull_request": {
+      "run_id": 47507464935,
+      "conclusion": "success",
+      "passed": 122,
+      "skipped": 5,
+      "failed": 0
+    },
+    "dependency_audit_push": {
+      "run_id": 47507461610,
+      "conclusion": "success"
+    },
+    "dependency_audit_pull_request": {
+      "run_id": 47507464925,
+      "conclusion": "success"
+    }
+  },
+  "skipped_test_reason": "Five tests require optional verified MTG-Jamendo manifests/downloaded metadata absent from clean CI checkouts. They do not verify real audio archives, decoding, or trained-model artifacts.",
+  "limitations": [
+    "Static analysis is not proof of vulnerability-free software.",
+    "No full dynamic security assessment, formal threat model, or exhaustive secret-history scan is claimed.",
+    "Archive extraction assumes a trusted staging directory not concurrently modified by an untrusted local process.",
+    "Real audio and trained-model validation are outside this phase."
+  ],
+  "repository_state": {
+    "branch": "phase8.7-linux-ci",
+    "pr_number": 1,
+    "pr_state": "open",
+    "draft": true,
+    "merged": false,
+    "main_modified": false,
+    "deployed": false,
+    "private_dataset_uploaded": false
+  }
+}
