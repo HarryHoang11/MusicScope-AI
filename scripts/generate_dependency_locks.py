@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import shutil
-import subprocess
+import subprocess  # nosec B404 - required to invoke the pinned pip-compile CLI without a shell
 import tempfile
 import tomllib
 from pathlib import Path
@@ -57,7 +57,8 @@ def main() -> int:
         ]
         print("Generating platform-specific lock:")
         print(" ".join(command))
-        subprocess.run(command, cwd=ROOT, check=True)
+        # The executable is resolved from the controlled CI environment; argv is a list and shell is never enabled.
+        subprocess.run(command, cwd=ROOT, check=True)  # nosec B603 - fixed argv, no shell, checked exit status
 
         # pip-compile records the temporary input path in provenance comments.
         # Normalize it so committed lockfiles do not contain runner-specific paths.
