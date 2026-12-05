@@ -44,7 +44,8 @@ def test_parse_autotagging_tsv_rejects_bad_header(tmp_path: Path) -> None:
 
 def test_real_downloaded_split0_genre_train_schema() -> None:
     tsv = Path("data/raw/metadata/data/splits/split-0/autotagging_genre-train.tsv")
-    assert tsv.is_file()
+    if not tsv.is_file():
+        pytest.skip("Optional downloaded MTG-Jamendo metadata is not present in this clean checkout")
     records, summary = parse_autotagging_tsv(tsv)
     assert summary["valid_row_count"] == 32572
     assert summary["malformed_row_count"] == 0
