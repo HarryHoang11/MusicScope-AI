@@ -13,7 +13,7 @@ Bổ sung cổng preflight fail-closed trước huấn luyện production. Cổn
 
 ## Kiểm thử
 - `tests/unit/test_training_readiness.py`: 14 test cases, gồm happy path và các trường hợp chặn: artist leakage, artist ID không khớp metadata, thiếu audio/license/split, hash sai, synthetic data, chưa có phê duyệt, duplicate assignment.
-- CI Phase 8.20 đã xanh trước khi bắt đầu Phase 8.21. CI Phase 8.21 chưa được xác nhận tại thời điểm tạo báo cáo.
+- CI Phase 8.21 đã xanh trên cùng commit `0a8e7959edefba78b3a87df56267b267ceb72aae`: Linux và Windows Python 3.12 đều **130 passed, 5 skipped, 0 failed**. Windows hoàn tất ở lần chạy lại thứ 2; 5 skip cần các manifest/metadata MTG-Jamendo tùy chọn không có trong clean checkout. Dependency Security Audit, Bandit và Dependency Lock Generation đều thành công.
 
 ## Giới hạn và an toàn khoa học
 - Đây là preflight validator, không tải dữ liệu, không đọc/giải mã audio, không trích xuất feature và không fit mô hình.
@@ -24,4 +24,6 @@ Bổ sung cổng preflight fail-closed trước huấn luyện production. Cổn
 - Không có model training hoặc metric thực nghiệm nào được tạo trong Phase 8.21.
 
 ## Kết luận
+**Phase 8.21 implementation và CI validation đã hoàn tất trong phạm vi kiểm tra tự động.** Kết quả CI xanh không thay thế bằng chứng audio/approval thực tế.
+
 Phase 8.21 bổ sung cơ chế chặn huấn luyện khi thiếu bằng chứng dữ liệu/quyền sử dụng hoặc có nguy cơ data leakage. Chỉ chuyển sang huấn luyện khi có audio thật được xác minh, split chính thức artist-disjoint, license hợp lệ và phê duyệt sử dụng dữ liệu.
