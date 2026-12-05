@@ -218,3 +218,18 @@ def export_table_with_provenance(
         prov_path.write_text(json.dumps(prov, indent=2), encoding="utf-8")
 
     return csv_bytes, prov, csv_path, prov_path
+
+
+def build_ephemeral_audio_export(
+    df: pd.DataFrame,
+    data_status: str,
+) -> tuple[bytes, dict[str, Any]]:
+    """Build downloadable audio features and provenance in memory without persisting upload-derived data."""
+    csv_bytes = df.to_csv(index=False).encode("utf-8")
+    provenance = build_provenance_record(
+        artifact_name="ephemeral_audio_features.csv",
+        data_status=data_status,
+        source_dataset="USER_UPLOADED_AUDIO_EPHEMERAL",
+        config_snapshot={"row_count": len(df), "columns": list(df.columns)},
+    )
+    return csv_bytes, provenance
