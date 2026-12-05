@@ -1,0 +1,91 @@
+{
+  "phase": "8.10",
+  "title": "Hashed Platform Lockfiles and CI Verification",
+  "date": "2026-12-05",
+  "repository": "HarryHoang11/MusicScope-AI",
+  "branch": "phase8.7-linux-ci",
+  "audited_commit": "6e4a2589b9d441600da2e036c234371e75a39936",
+  "pull_request": {
+    "number": 1,
+    "state": "open",
+    "draft": true,
+    "merged": false
+  },
+  "lockfiles": [
+    {
+      "path": "requirements-lock-linux-py312.txt",
+      "lines": 2583,
+      "platform": "Ubuntu / Python 3.12"
+    },
+    {
+      "path": "requirements-lock-windows-py312.txt",
+      "lines": 2583,
+      "platform": "Windows / Python 3.12"
+    }
+  ],
+  "generator": {
+    "path": "scripts/generate_dependency_locks.py",
+    "pip_tools": "7.7.0",
+    "hashes": "SHA-256",
+    "requirements_sources": [
+      "build-system.requires",
+      "project.dependencies",
+      "project.optional-dependencies.dev"
+    ]
+  },
+  "verification": {
+    "lock_generation_push": {
+      "run_id": 47500856158,
+      "conclusion": "success",
+      "platforms": [
+        "Ubuntu",
+        "Windows"
+      ]
+    },
+    "lock_generation_pr": {
+      "run_id": 47500860202,
+      "conclusion": "success",
+      "platforms": [
+        "Ubuntu",
+        "Windows"
+      ]
+    },
+    "ubuntu": {
+      "run_id": 47501552825,
+      "conclusion": "success",
+      "pip_check": "No broken requirements found",
+      "compileall": "success",
+      "pytest": {
+        "passed": 61,
+        "skipped": 5,
+        "failed": 0,
+        "duration_seconds": 21.6
+      }
+    },
+    "windows": {
+      "run_id": 47501554816,
+      "conclusion": "success",
+      "pip_check": "No broken requirements found",
+      "compileall": "success",
+      "pytest": {
+        "passed": 61,
+        "skipped": 5,
+        "failed": 0,
+        "duration_seconds": 51.88
+      }
+    }
+  },
+  "skips": {
+    "count_per_platform": 5,
+    "reason": "Optional local MTG-Jamendo manifests/downloaded metadata are absent from clean checkout",
+    "real_data_validation": false
+  },
+  "assessment": "PASS",
+  "safety": {
+    "private_dataset_uploaded": false,
+    "main_directly_modified": false,
+    "merged": false,
+    "deployed": false
+  },
+  "next_workstream": "Security and supply-chain audit of pinned dependencies and GitHub Actions configuration."
+}
