@@ -1,0 +1,29 @@
+{
+  "phase": "8.21",
+  "title": "ML Dataset & Training Readiness",
+  "status": "IMPLEMENTED_CI_PENDING",
+  "training_performed": false,
+  "production_training_allowed_by_current_evidence": false,
+  "checks": [
+    "metadata identity and uniqueness",
+    "dataset SHA-256",
+    "complete official train/validation/test split",
+    "split artist ID matches canonical metadata",
+    "artist-disjoint split",
+    "license eligibility and uniqueness",
+    "verified audio manifest structure",
+    "data-use approval flag",
+    "non-synthetic data"
+  ],
+  "tests": {
+    "file": "tests/unit/test_training_readiness.py",
+    "cases": 14
+  },
+  "limitations": [
+    "No audio decoding or checksum verification of audio bytes in this preflight function",
+    "verified_audio_records must originate from a trusted upstream validator",
+    "data_use_approved must only be true with documented approval",
+    "No training or empirical metrics produced"
+  ],
+  "ci_status": "PENDING"
+}
