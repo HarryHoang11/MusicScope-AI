@@ -62,6 +62,8 @@ def test_complete_verified_artist_disjoint_dataset_passes():
 
 def test_artist_overlap_across_splits_blocks_training():
     data = valid_inputs()
+    # Canonical metadata confirms both tracks belong to the same artist.
+    data[0][1] = row("track_2", "artist_1", "validation")
     data[1][1] = row("track_2", "artist_1", "validation")
     result = audit(data)
     assert result["training_allowed"] is False
