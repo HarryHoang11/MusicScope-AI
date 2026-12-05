@@ -1,0 +1,36 @@
+{
+  "phase": "8.19",
+  "title": "Model Evaluation & Experiment Tracking",
+  "status": "IMPLEMENTED_PENDING_CI",
+  "metric_contract": [
+    "micro_precision",
+    "micro_recall",
+    "micro_f1",
+    "macro_precision",
+    "macro_recall",
+    "macro_f1",
+    "weighted_f1",
+    "hamming_loss",
+    "subset_accuracy"
+  ],
+  "gates": [
+    "non_synthetic",
+    "verified_audio",
+    "dataset_sha256",
+    "verified_model_artifact",
+    "independent_test_split"
+  ],
+  "regression_metrics_rejected": [
+    "mae",
+    "rmse"
+  ],
+  "current_evidence": {
+    "real_audio_verified": false,
+    "trained_model_verified": false,
+    "synthetic_preview_is_production_evidence": false
+  },
+  "validation": {
+    "tests_added": 9,
+    "cross_platform_ci": "PENDING"
+  }
+}
