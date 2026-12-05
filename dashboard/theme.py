@@ -208,6 +208,121 @@ CUSTOM_CSS = """
         .ms-toc-link { font-size: 0.8rem; padding: 0.26rem 0.58rem; }
         .ms-stage-card { min-height: auto; }
     }
+
+    /* MusicScope AI UI/UX refresh: shared layout and responsive controls */
+    :root {
+        --ms-bg: #080f1d; --ms-surface: #101b2d; --ms-border: rgba(148,163,184,.18);
+        --ms-text: #e6edf7; --ms-muted: #9aabc2; --ms-accent: #22d3ee;
+        --ms-radius: 14px; --ms-shadow: 0 12px 32px rgba(0,0,0,.16);
+    }
+    .stApp {
+        background: radial-gradient(ellipse at 8% 0%, rgba(14,116,144,.10), transparent 34%),
+                    linear-gradient(180deg,#0a1424 0%,var(--ms-bg) 52%);
+        color: var(--ms-text);
+    }
+    [data-testid="stAppViewContainer"] .main .block-container {
+        max-width: 1480px; padding: 2rem clamp(1rem,3vw,2.75rem) 4rem;
+    }
+    section[data-testid="stSidebar"] {
+        background: linear-gradient(180deg,#101c30 0%,#0b1423 100%);
+        border-right: 1px solid var(--ms-border);
+    }
+    section[data-testid="stSidebar"] > div { padding-top: 1.15rem; }
+    .ms-hero {
+        position: relative; background: linear-gradient(115deg,rgba(17,35,57,.98),rgba(13,27,45,.96));
+        border: 1px solid rgba(34,211,238,.30); border-left: 4px solid var(--ms-accent);
+        border-radius: 16px; padding: clamp(1.15rem,2.4vw,1.8rem);
+        margin: .15rem 0 1.1rem; box-shadow: var(--ms-shadow); overflow: hidden;
+    }
+    .ms-hero::after {
+        content: ""; position: absolute; width: 210px; height: 210px; right: -95px; top: -115px;
+        border-radius: 50%; background: rgba(34,211,238,.08); pointer-events: none;
+    }
+    .ms-hero-eyebrow {
+        color: #67e8f9; font-size: .70rem; font-weight: 800; letter-spacing: .15em;
+        text-transform: uppercase; margin-bottom: .55rem;
+    }
+    .ms-hero h1 {
+        font-size: clamp(1.35rem,2.2vw,2rem); line-height: 1.22;
+        letter-spacing: -.035em; margin: 0 0 .55rem; color: #f8fafc;
+    }
+    .ms-hero p { max-width: 1000px; color: #b6c5d8; font-size: .94rem; line-height: 1.65; margin: 0; }
+    .ms-banner {
+        border-radius: 12px; border-color: var(--ms-border); background: rgba(16,27,45,.82);
+        padding: .8rem 1rem; gap: .7rem 1rem; box-shadow: 0 5px 18px rgba(0,0,0,.10);
+    }
+    .ms-card, .ms-stage-card {
+        border-radius: var(--ms-radius); border-color: var(--ms-border);
+        background: linear-gradient(155deg,rgba(20,34,56,.96),rgba(14,25,42,.98));
+        box-shadow: 0 7px 22px rgba(0,0,0,.12);
+        transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+    }
+    .ms-card:hover, .ms-stage-card:hover {
+        border-color: rgba(34,211,238,.42); transform: translateY(-2px);
+        box-shadow: 0 12px 28px rgba(0,0,0,.20);
+    }
+    .ms-card-label { color: #9fb0c7; font-size: .72rem; font-weight: 750; letter-spacing: .075em; }
+    .ms-card-value { font-size: clamp(1.35rem,2vw,1.85rem); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+    .ms-card-sub { color: #9bddea; line-height: 1.45; }
+    .stApp h1, .stApp h2, .stApp h3 { letter-spacing: -.025em; color: #f1f5f9; }
+    .stApp h2 { margin-top: 1.7rem; margin-bottom: .8rem; }
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        border-color: var(--ms-border) !important; border-radius: var(--ms-radius) !important;
+        background: rgba(16,27,45,.62);
+    }
+    [data-testid="stMetric"] {
+        background: rgba(16,27,45,.72); border: 1px solid var(--ms-border);
+        border-radius: 12px; padding: .85rem 1rem;
+    }
+    [data-testid="stMetricLabel"] { color: var(--ms-muted); }
+    [data-testid="stMetricValue"] { color: #f8fafc; font-variant-numeric: tabular-nums; }
+    [data-testid="stDataFrame"], [data-testid="stTable"], [data-testid="stPlotlyChart"] {
+        border-radius: 12px; overflow: hidden;
+    }
+    .stApp button[kind="primary"] {
+        border: 1px solid rgba(34,211,238,.48); background: linear-gradient(105deg,#0891b2,#0e7490);
+        color: #f0fdff; font-weight: 700; border-radius: 9px;
+    }
+    .stApp button[kind="secondary"] { border-radius: 9px; border-color: var(--ms-border); }
+    .stApp [data-baseweb="tab-list"] { gap: .35rem; border-bottom: 1px solid var(--ms-border); }
+    .stApp [data-baseweb="tab"] { border-radius: 8px 8px 0 0; padding-left: .9rem; padding-right: .9rem; }
+    .stApp [data-testid="stExpander"] {
+        border-color: var(--ms-border); border-radius: 11px; background: rgba(16,27,45,.45);
+    }
+    section[data-testid="stSidebar"] [data-testid="stPageLink"] a {
+        border-radius: 8px; min-height: 2.55rem; padding: .35rem .55rem;
+        transition: background 140ms ease, border-color 140ms ease;
+    }
+    section[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover { background: rgba(34,211,238,.09); }
+    .ms-sidebar-brand { display: flex; align-items: center; gap: .7rem; padding: .25rem 0 .9rem; }
+    .ms-sidebar-mark {
+        display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px;
+        border: 1px solid rgba(34,211,238,.42); border-radius: 12px;
+        background: linear-gradient(145deg,rgba(8,145,178,.28),rgba(15,23,42,.8));
+        color: #67e8f9; font-size: 1.3rem; font-weight: 800;
+    }
+    .ms-sidebar-brand-name { color: #f8fafc; font-weight: 800; font-size: 1.05rem; line-height: 1.25; }
+    .ms-sidebar-brand-sub { color: #91a4bd; font-size: .72rem; line-height: 1.4; margin-top: .18rem; }
+    .ms-nav-group {
+        color: #7dd3fc; font-size: .69rem; font-weight: 800; letter-spacing: .10em;
+        text-transform: uppercase; margin: .85rem 0 .3rem;
+    }
+    .ms-section-kicker {
+        color: #67e8f9; font-size: .7rem; font-weight: 800; letter-spacing: .12em;
+        text-transform: uppercase; margin-bottom: .25rem;
+    }
+    @media (max-width: 768px) {
+        [data-testid="stAppViewContainer"] .main .block-container { padding: 1rem .8rem 2.5rem; }
+        .ms-hero { padding: 1rem; border-radius: 12px; }
+        .ms-hero h1 { font-size: 1.3rem; } .ms-hero p { font-size: .84rem; }
+        .ms-card { padding: .8rem .85rem; } .ms-banner { padding: .65rem .75rem; font-size: .74rem; }
+        [data-testid="stMetric"] { padding: .7rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important;
+            animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+    }
+
 </style>
 """
 
