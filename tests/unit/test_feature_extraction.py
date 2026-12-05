@@ -79,6 +79,6 @@ def test_ephemeral_uploaded_audio_bytes_and_cleanup(tmp_path: Path) -> None:
 def test_extract_pilot_feature_table_blocks_when_pilot_actual_empty(tmp_path: Path) -> None:
     with pytest.raises(RuntimeError, match="REAL AUDIO PILOT BLOCKED"):
         extract_pilot_feature_table(
-            Path("data/manifests/pilot_actual.csv"),
+            tmp_path / "pilot_actual.csv",
             tmp_path / "should_not_exist.parquet",
         )
