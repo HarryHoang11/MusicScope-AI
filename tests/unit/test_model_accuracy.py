@@ -8,7 +8,7 @@ from src.evaluation.metrics import bootstrap_metric_intervals
 
 
 def test_vocabulary_excludes_labels_without_negative_training_examples():
-    genres = [["all_tracks", "rock"], ["all_tracks", "pop"], ["all_tracks", "rock"], ["all_tracks", "jazz"]]
+    genres = [["all_tracks", "rock"], ["all_tracks", "pop"], ["all_tracks", "rock"], ["all_tracks", "jazz"], ["all_tracks", "ambient"]]
     assert select_train_genre_vocabulary(genres, top_k=8, min_support=2) == ["rock"]
 
 
