@@ -1,0 +1,53 @@
+{
+  "phase": "8.11",
+  "title": "Dependency Vulnerability Audit",
+  "date": "2026-12-05",
+  "repository": "HarryHoang11/MusicScope-AI",
+  "branch": "phase8.7-linux-ci",
+  "audited_commit": "881ad3a88d6957c5dad7741f7fcb73af48729214",
+  "workflow": ".github/workflows/dependency-security-audit.yml",
+  "run": {
+    "id": 47502214325,
+    "conclusion": "success",
+    "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47502214325"
+  },
+  "auditor": {
+    "name": "pip-audit",
+    "version": "2.9.0",
+    "strict": true
+  },
+  "results": {
+    "ubuntu": {
+      "job_id": 145618541622,
+      "conclusion": "success",
+      "dependencies_audited": 104,
+      "known_vulnerabilities": 0,
+      "artifact_id": 15925540577,
+      "artifact_name": "dependency-security-Ubuntu"
+    },
+    "windows": {
+      "job_id": 145618541902,
+      "conclusion": "success",
+      "dependencies_audited": 103,
+      "known_vulnerabilities": 0,
+      "artifact_id": 15925570736,
+      "artifact_name": "dependency-security-Windows"
+    }
+  },
+  "totals": {
+    "dependency_entries": 207,
+    "known_vulnerabilities": 0
+  },
+  "limitations": [
+    "Point-in-time advisory scan; new advisories may appear later.",
+    "Covers Python dependencies in platform lockfiles only.",
+    "Does not certify OS, runner image, app behavior, secrets handling, or all GitHub Actions supply-chain risks."
+  ],
+  "safety": {
+    "private_dataset_uploaded": false,
+    "main_directly_modified": false,
+    "merged": false,
+    "deployed": false
+  },
+  "assessment": "PASS"
+}
