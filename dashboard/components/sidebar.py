@@ -1,6 +1,8 @@
-"""Thanh điều hướng Sidebar và thông tin quản trị nguồn dữ liệu bằng tiếng Việt."""
+"""Thanh điều hướng phân nhóm và thông tin quản trị dữ liệu MusicScope AI."""
 
 from __future__ import annotations
+
+import html
 
 import streamlit as st
 from streamlit.errors import StreamlitAPIException
@@ -9,32 +11,60 @@ from src.i18n.vi import COMMON, NAV_PAGES, translate_runtime_status
 from src.services.analytics_service import get_status_snapshot
 
 
+NAV_GROUPS: tuple[tuple[str, tuple[int, ...]], ...] = (
+    ("Tổng quan & dữ liệu", (0, 1, 2)),
+    ("Âm thanh & tín hiệu", (3, 10)),
+    ("Thống kê & học máy", (4, 5, 6, 7, 8, 9)),
+    ("Xu hướng & nghiên cứu", (11, 12, 13, 14)),
+)
+
+
+def _render_navigation() -> None:
+    """Render navigation in task-oriented groups without changing page routes."""
+    try:
+        for group_title, indices in NAV_GROUPS:
+            st.markdown(
+                f'<div class="ms-nav-group">{html.escape(group_title)}</div>',
+                unsafe_allow_html=True,
+            )
+            for index in indices:
+                script_path, icon, label = NAV_PAGES[index]
+                st.page_link(script_path, label=label, icon=icon, use_container_width=True)
+    except (StreamlitAPIException, IndexError):
+        # Keep the sidebar usable in isolated AppTest runs and partial page contexts.
+        for _, indices in NAV_GROUPS:
+            for index in indices:
+                if index < len(NAV_PAGES):
+                    _, icon, label = NAV_PAGES[index]
+                    st.markdown(f"- {icon} {label}")
+
+
 def render_sidebar() -> None:
-    """Hiển thị thanh bên chứa liên kết điều hướng tiếng Việt và trạng thái quản trị dữ liệu."""
+    """Hiển thị điều hướng theo nhóm và trạng thái nguồn dữ liệu."""
     st_info = get_status_snapshot()
     aud_vi = translate_runtime_status(st_info.audio_status)
+
     with st.sidebar:
-        st.markdown(f"### {COMMON['brand_title']}")
-        st.caption(COMMON["brand_subtitle"])
-        st.divider()
-        st.markdown(f"**{COMMON['sidebar_nav_header']}**")
-        # Khi chạy qua `streamlit run app.py` (multipage đầy đủ), dùng st.page_link tiếng Việt;
-        # Khi chạy cô lập từng file pages/*.py trong AppTest, fallback sang danh sách điều hướng Markdown.
-        try:
-            for script_path, icon, label in NAV_PAGES:
-                st.page_link(script_path, label=label, icon=icon, use_container_width=True)
-        except StreamlitAPIException:
-            for _, icon, label in NAV_PAGES:
-                st.markdown(f"- {icon} {label}")
-        st.divider()
-        st.markdown(f"**{COMMON['sidebar_gov_header']}**")
+        brand = html.escape(COMMON["brand_title"])
+        subtitle = html.escape(COMMON["brand_subtitle"])
         st.markdown(
-            f"- Nguồn dữ liệu: MTG-Jamendo (`cafd8e20c2`)\n"
-            f"- Tổng số bản nhạc siêu dữ liệu: `{st_info.metadata_tracks_count:,}`\n"
-            f"- Giấy phép hợp lệ: `{st_info.license_eligible_count:,}`\n"
-            f"- Ứng viên Pilot (bucket 10): `{st_info.pilot_candidates_count:,}`\n"
-            f"- Tệp audio cục bộ: `{st_info.local_audio_files_count}` (`{aud_vi}`)"
+            f'<div class="ms-sidebar-brand">'
+            f'<div class="ms-sidebar-mark" aria-hidden="true">♪</div>'
+            f'<div><div class="ms-sidebar-brand-name">{brand}</div>'
+            f'<div class="ms-sidebar-brand-sub">{subtitle}</div></div></div>',
+            unsafe_allow_html=True,
         )
         st.divider()
-        st.info(COMMON["sidebar_compliance"], icon="🛡️")
+        _render_navigation()
+        st.divider()
+
+        with st.expander("Quản trị & nguồn gốc dữ liệu", expanded=False):
+            st.caption("Nguồn: MTG-Jamendo · mã kiểm toán cafd8e20c2")
+            st.metric("Bản nhạc siêu dữ liệu", f"{st_info.metadata_tracks_count:,}")
+            st.metric("Giấy phép hợp lệ", f"{st_info.license_eligible_count:,}")
+            st.metric("Ứng viên Pilot", f"{st_info.pilot_candidates_count:,}")
+            st.metric("Tệp audio cục bộ", str(st_info.local_audio_files_count))
+            st.caption(f"Trạng thái audio: {aud_vi}")
+            st.info(COMMON["sidebar_compliance"], icon="🛡️")
+
         st.caption(COMMON["footer_text"])
