@@ -50,6 +50,11 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --prefer-binary -e ".[dev]"
 
+      - name: Audit resolved dependency environment
+        run: |
+          python -m pip check
+          python -m pip freeze --all
+
       - name: Verify runtime versions
         run: |
           python --version
