@@ -87,3 +87,17 @@ def test_extract_pilot_feature_table_blocks_when_pilot_actual_empty(tmp_path: Pa
             empty_manifest,
             tmp_path / "should_not_exist.parquet",
         )
+
+
+
+def test_uploaded_audio_filename_is_sanitized_and_controls_are_rejected() -> None:
+    sr = 22050
+    buffer = io.BytesIO()
+    sf.write(buffer, np.zeros(sr * 2, dtype=np.float32), sr, format="WAV")
+    result = analyze_uploaded_audio_bytes(buffer.getvalue(), r"..\\folder\\safe.wav")
+    assert result["filename"] == "safe.wav"
+
+    with pytest.raises(ValueError, match="Invalid audio filename"):
+        analyze_uploaded_audio_bytes(b"not-empty", "../folder/" + "x" * 300 + ".wav")
+    with pytest.raises(ValueError, match="Invalid audio filename"):
+        analyze_uploaded_audio_bytes(b"not-empty", "bad\x00name.wav")
