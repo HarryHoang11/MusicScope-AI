@@ -63,6 +63,10 @@ def test_ephemeral_uploaded_audio_bytes_and_cleanup(tmp_path: Path) -> None:
     assert file_out["validation"].status == "PASS"
     assert len(file_out["features"]) == 65
 
+    # Pilot extraction must compare decoded duration against source metadata.
+    with pytest.raises(ValueError, match="FAIL_TRUNCATED"):
+        extract_features_from_file(wav_path, expected_duration_s=30.0)
+
     buf = io.BytesIO()
     sf.write(buf, sig, sr, format="WAV")
     upload_out = analyze_uploaded_audio_bytes(buf.getvalue(), "tone.wav")
