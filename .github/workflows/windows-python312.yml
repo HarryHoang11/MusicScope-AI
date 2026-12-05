@@ -64,6 +64,9 @@ jobs:
         run: python -m compileall -q app.py src dashboard pages
         shell: pwsh
 
+      - name: Audit GitHub Actions workflow security
+        run: python scripts/audit_github_workflows.py
+
       - name: Run complete pytest suite
         run: python -m pytest -vv
         shell: pwsh
