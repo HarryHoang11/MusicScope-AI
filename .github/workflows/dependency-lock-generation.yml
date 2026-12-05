@@ -10,7 +10,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 concurrency:
   group: dependency-lock-py312-${{ github.workflow }}-${{ github.ref }}
@@ -80,3 +81,41 @@ jobs:
           path: ${{ matrix.lock_file }}
           if-no-files-found: error
           retention-days: 14
+
+  commit-locks:
+    name: Commit verified platform lockfiles
+    if: github.event_name != 'pull_request'
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Download verified lockfiles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ github.run_id }}" --name python312-lock-Ubuntu --dir locks/linux
+          gh run download "${{ github.run_id }}" --name python312-lock-Windows --dir locks/windows
+          cp locks/linux/requirements-lock-linux-py312.txt .
+          cp locks/windows/requirements-lock-windows-py312.txt .
+
+      - name: Commit lockfiles and trigger locked CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add requirements-lock-linux-py312.txt requirements-lock-windows-py312.txt
+          if git diff --cached --quiet; then
+            echo "Platform lockfiles are already up to date."
+          else
+            git commit -m "build: add hashed Python 3.12 platform locks"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
+          gh workflow run linux-python312.yml --ref "${{ github.ref_name }}"
+          gh workflow run windows-python312.yml --ref "${{ github.ref_name }}"
