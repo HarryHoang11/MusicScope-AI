@@ -11,3 +11,7 @@ showSidebarNavigation = false
 
 [browser]
 gatherUsageStats = false
+
+[server]
+maxUploadSize = 50
+maxMessageSize = 60
