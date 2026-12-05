@@ -1,0 +1,97 @@
+{
+  "phase": "8.9",
+  "title": "Dependency Resolution Audit",
+  "date": "2026-12-05",
+  "repository": "HarryHoang11/MusicScope-AI",
+  "branch": "phase8.7-linux-ci",
+  "pull_request": {
+    "number": 1,
+    "state": "open",
+    "draft": true,
+    "merged": false
+  },
+  "audited_head": "72de0058332ccea8ab7079f5968bb125d90af7de",
+  "workflows": {
+    "push_windows": {
+      "run_id": 47498753878,
+      "job_id": 145607764925,
+      "conclusion": "success",
+      "python": "3.12",
+      "pip_check": "No broken requirements found",
+      "tests": {
+        "passed": 61,
+        "skipped": 5,
+        "failed": 0
+      }
+    },
+    "push_ubuntu": {
+      "run_id": 47498753901,
+      "job_id": 145607807211,
+      "conclusion": "success",
+      "python": "3.12",
+      "pip_check": "No broken requirements found",
+      "tests": {
+        "passed": 61,
+        "skipped": 5,
+        "failed": 0
+      }
+    },
+    "pull_request_windows": {
+      "run_id": 47498758015,
+      "job_id": 145607782748,
+      "conclusion": "success",
+      "python": "3.12",
+      "pip_check": "No broken requirements found",
+      "tests": {
+        "passed": 112,
+        "skipped": 5,
+        "failed": 0
+      }
+    },
+    "pull_request_ubuntu": {
+      "run_id": 47498758005,
+      "job_id": 145607827502,
+      "conclusion": "success",
+      "python": "3.12",
+      "pip_check": "No broken requirements found",
+      "tests": {
+        "passed": 112,
+        "skipped": 5,
+        "failed": 0
+      }
+    }
+  },
+  "resolved_key_packages": {
+    "librosa": "1.0.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1",
+    "plotly": "7.2.0",
+    "matplotlib": "3.11.2",
+    "streamlit": "1.68.0",
+    "pyarrow": "26.0.1",
+    "pytest": "9.2.0",
+    "soundfile": "0.14.0",
+    "statsmodels": "0.15.0"
+  },
+  "skipped_tests": {
+    "count_per_job": 5,
+    "reason": "Optional local MTG-Jamendo manifests or downloaded metadata are absent from a clean checkout.",
+    "indicates_real_dataset_validation": false
+  },
+  "dependency_assessment": {
+    "pip_check_passed_all_jobs": true,
+    "pip_freeze_logged_all_jobs": true,
+    "strict_deterministic_reproducibility": false,
+    "existing_requirements_lock_suitable_for_ci": false,
+    "next_requirement": "Resolve and test separate Python 3.12 lockfiles for Linux and Windows, with hashes and a documented regeneration process."
+  },
+  "safety": {
+    "private_dataset_uploaded": false,
+    "main_directly_modified": false,
+    "merged": false,
+    "deployed": false
+  },
+  "closure_status": "PHASE8_9_AUDIT_PASS_STRICT_REPRODUCIBILITY_PENDING_PLATFORM_LOCKFILES"
+}
