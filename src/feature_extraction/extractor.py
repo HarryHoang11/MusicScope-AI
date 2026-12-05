@@ -144,12 +144,14 @@ def extract_features_from_waveform(
 def extract_features_from_file(
     audio_path: Path,
     expected_sha256: str | None = None,
+    expected_duration_s: float | None = None,
     min_duration_s: float = MIN_DURATION_SECONDS,
 ) -> dict[str, Any]:
     """Validate audio integrity first, then extract Librosa features and signal summaries."""
     val = validate_audio_file(
         audio_path,
         expected_sha256=expected_sha256,
+        expected_duration=expected_duration_s,
         target_sr=SAMPLE_RATE_HZ,
         min_duration_s=min_duration_s,
     )
@@ -188,7 +190,11 @@ def extract_pilot_feature_table(
 
     rows: list[dict[str, Any]] = []
     for rec in pilot_df.to_dict(orient="records"):
-        res = extract_features_from_file(Path(rec["local_audio_path"]), expected_sha256=rec["expected_sha256"])
+        res = extract_features_from_file(
+            Path(rec["local_audio_path"]),
+            expected_sha256=rec["expected_sha256"],
+            expected_duration_s=float(rec["duration_metadata_s"]),
+        )
         val = res["validation"]
         row = {
             "track_id": rec["track_id"],
