@@ -1,0 +1,84 @@
+{
+  "phase": "8.14",
+  "title": "Runtime & Input Security Audit",
+  "status": "PASS",
+  "audited_commit": "f4967596365d74c99b56599eb924ea3fdf54ba62",
+  "branch": "phase8.7-linux-ci",
+  "date": "2026-12-05",
+  "controls": {
+    "max_audio_file_bytes": 52428800,
+    "max_audio_duration_seconds": 600,
+    "max_native_sample_rate_hz": 192000,
+    "max_audio_channels": 8,
+    "max_upload_filename_chars": 255,
+    "max_artist_search_chars": 128,
+    "streamlit_max_upload_mb": 50,
+    "streamlit_max_message_mb": 60,
+    "literal_genre_token_matching": true,
+    "literal_case_insensitive_artist_search": true,
+    "raw_exception_path_disclosure": false
+  },
+  "verification": [
+    {
+      "name": "Ubuntu Python 3.12 CI",
+      "run_id": 47508440048,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47508440048",
+      "conclusion": "success",
+      "pytest": {
+        "passed": 78,
+        "skipped": 5,
+        "failed": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "name": "Windows Python 3.12 CI",
+      "run_id": 47508440136,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47508440136",
+      "conclusion": "success",
+      "pytest": {
+        "passed": 78,
+        "skipped": 5,
+        "failed": 0,
+        "warnings": 1
+      }
+    },
+    {
+      "name": "Hashed dependency lock generation and install",
+      "run_id": 47508440137,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47508440137",
+      "conclusion": "success",
+      "platforms": [
+        "ubuntu",
+        "windows"
+      ],
+      "lockfile_commit_job": "success"
+    },
+    {
+      "name": "Python application security / Bandit",
+      "run_id": 47508440138,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47508440138",
+      "conclusion": "success"
+    },
+    {
+      "name": "Dependency vulnerability audit",
+      "run_id": 47508440143,
+      "url": "https://github.com/HarryHoang11/MusicScope-AI/actions/runs/47508440143",
+      "conclusion": "success"
+    }
+  ],
+  "skipped_test_reason": "Five optional integration tests require verified MTG-Jamendo manifests/downloaded metadata absent from clean checkout. Skips do not verify real audio or model training.",
+  "limitations": [
+    "One non-failing pytest warning on each platform.",
+    "Point-in-time security checks do not prove the application vulnerability-free.",
+    "No real audio/model training is claimed."
+  ],
+  "pr": {
+    "number": 1,
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "main_modified": false,
+    "deployed": false
+  }
+}
