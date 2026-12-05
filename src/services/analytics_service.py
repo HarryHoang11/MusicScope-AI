@@ -165,8 +165,9 @@ def analyze_uploaded_audio_bytes(file_bytes: bytes, filename: str) -> dict[str, 
     tmp_path: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
-            tmp.write(file_bytes)
+            # Capture the path before writing so a partial-write failure is still cleaned up.
             tmp_path = Path(tmp.name)
+            tmp.write(file_bytes)
         extracted = extract_features_from_file(tmp_path)
     finally:
         if tmp_path is not None:
