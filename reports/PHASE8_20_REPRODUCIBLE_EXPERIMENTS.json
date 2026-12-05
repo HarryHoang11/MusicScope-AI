@@ -15,7 +15,8 @@
   "real_audio_verified": false,
   "trained_model_verified": false,
   "validation": {
-    "test_cases": 10,
+    "test_cases": 11,
     "ci": "PENDING"
-  }
+  },
+  "manifest_integrity_verification": true
 }
