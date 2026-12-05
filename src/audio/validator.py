@@ -67,6 +67,11 @@ def validate_audio_file(
             error="Audio file does not exist",
         )
 
+    if expected_sha256 is not None:
+        expected_sha256 = expected_sha256.strip().lower()
+        if len(expected_sha256) != 64 or any(ch not in "0123456789abcdef" for ch in expected_sha256):
+            raise ValueError("expected_sha256 must be a 64-character hexadecimal SHA-256 digest")
+
     size_bytes = audio_path.stat().st_size
     if size_bytes == 0:
         return AudioValidationResult(
@@ -87,7 +92,7 @@ def validate_audio_file(
         )
 
     actual_sha = _compute_sha256(audio_path)
-    sha_match = (actual_sha == expected_sha256) if expected_sha256 else None
+    sha_match = (actual_sha.lower() == expected_sha256) if expected_sha256 else None
 
     sf_ok = False
     native_sr: int | None = None
