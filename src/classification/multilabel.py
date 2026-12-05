@@ -45,7 +45,12 @@ def select_train_genre_vocabulary(
     counts: Counter[str] = Counter()
     for tags in train_genres:
         counts.update(set(tags))
-    selected = [tag for tag, cnt in counts.most_common(top_k) if cnt >= min_support]
+    n_rows = len(train_genres)
+    # A one-vs-rest classifier needs both positive and negative examples.
+    selected = [
+        tag for tag, cnt in counts.most_common()
+        if cnt >= min_support and (n_rows - cnt) >= 2
+    ][:top_k]
     return sorted(selected)
 
 
@@ -149,18 +154,30 @@ def tune_thresholds_on_validation(
     threshold_grid: list[float] | None = None,
 ) -> np.ndarray:
     """Tune per-label binary decision thresholds strictly on validation probabilities."""
-    grid = threshold_grid or [0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70]
+    y_val_true = np.asarray(y_val_true)
+    y_val_prob = np.asarray(y_val_prob, dtype=float)
+    if y_val_true.ndim != 2 or y_val_prob.shape != y_val_true.shape:
+        raise ValueError("Validation targets and scores must be 2D arrays with identical shapes.")
+    if y_val_true.shape[0] == 0 or y_val_true.shape[1] == 0:
+        raise ValueError("Validation data must contain at least one row and one label.")
+    if not np.isfinite(y_val_prob).all() or ((y_val_prob < 0) | (y_val_prob > 1)).any():
+        raise ValueError("Validation scores must be finite probabilities in [0, 1].")
+    grid = sorted(set(threshold_grid or [0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70]))
+    if not grid or any(not np.isfinite(t) or t < 0 or t > 1 for t in grid):
+        raise ValueError("Threshold grid must contain finite values in [0, 1].")
     n_labels = y_val_true.shape[1]
     best_thresholds = np.full(n_labels, 0.5, dtype=float)
     for j in range(n_labels):
-        if y_val_true[:, j].sum() == 0:
+        # A validation column with only one class cannot identify a useful threshold.
+        if np.unique(y_val_true[:, j]).size < 2:
             continue
         best_f1 = -1.0
         best_t = 0.5
         for t in grid:
             preds = (y_val_prob[:, j] >= t).astype(int)
             score = f1_score(y_val_true[:, j], preds, zero_division=0)
-            if score > best_f1:
+            # On ties, prefer the threshold closest to 0.5 to reduce unstable extremes.
+            if score > best_f1 or (np.isclose(score, best_f1) and abs(t - 0.5) < abs(best_t - 0.5)):
                 best_f1 = score
                 best_t = float(t)
         best_thresholds[j] = best_t
@@ -197,6 +214,14 @@ def train_and_evaluate_multilabel_suite(
     elif not allow_synthetic:
         raise RuntimeError("Pass allow_synthetic=True explicitly when running synthetic verification fixtures.")
 
+    required_cols = {"split", "track_id", "artist_id", "genre_tags", *feature_cols}
+    missing_cols = sorted(required_cols.difference(df.columns))
+    if missing_cols:
+        raise ValueError(f"Dataset is missing required columns: {missing_cols}")
+    if not feature_cols or len(feature_cols) != len(set(feature_cols)):
+        raise ValueError("feature_cols must be non-empty and contain no duplicates.")
+    if not all(pd.api.types.is_numeric_dtype(df[col]) for col in feature_cols):
+        raise TypeError("All model feature columns must be numeric.")
     assert_artist_and_track_disjoint(df)
     assert_no_leakage_columns(df[feature_cols])
 
@@ -218,6 +243,13 @@ def train_and_evaluate_multilabel_suite(
     X_tr, Y_tr = train_df.loc[mask_tr, feature_cols], Y_tr_all[mask_tr]
     X_va, Y_va = val_df.loc[mask_va, feature_cols], Y_va_all[mask_va]
     X_te, Y_te = test_df.loc[mask_te, feature_cols], Y_te_all[mask_te]
+    if len(X_tr) < 2 or len(X_va) == 0 or len(X_te) == 0:
+        raise ValueError(
+            "After closed-set label filtering, train needs at least 2 rows and "
+            "validation/test must each contain at least 1 row."
+        )
+    if any(np.unique(Y_tr[:, j]).size < 2 for j in range(Y_tr.shape[1])):
+        raise ValueError("Every selected training label must contain positive and negative examples.")
 
     pipelines = build_candidate_pipelines(random_state=random_state, pca_components=pca_components)
     results: dict[str, Any] = {}
@@ -244,6 +276,12 @@ def train_and_evaluate_multilabel_suite(
             "thresholds": thresholds.tolist(),
             "validation_eval": val_eval,
             "test_eval": test_eval,
+            "validation_threshold_diagnostics": {
+                "labels_without_both_classes": [
+                    vocab[j] for j in range(len(vocab)) if np.unique(Y_va[:, j]).size < 2
+                ],
+                "threshold_source": "validation_only",
+            },
         }
         summary_row = {"model": name, **test_eval["aggregate"]}
         comparison_rows.append(summary_row)
