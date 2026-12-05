@@ -14,6 +14,7 @@ from dashboard.components.status import render_synthetic_warning_banner
 from src.classification.multilabel import train_and_evaluate_multilabel_suite
 from src.config import inspect_platform_status
 from src.evaluation.metrics import compute_threshold_sensitivity
+from src.evaluation.experiment_tracking import build_experiment_record
 from src.feature_extraction.extractor import FEATURE_NAMES
 from src.i18n.vi import METRIC_LABELS, PAGE_TEXT, STATUS_TEXT, rename_columns_for_display
 from src.services.analytics_service import export_table_with_provenance, get_feature_dataset_for_page
@@ -71,6 +72,36 @@ else:
 
     res = suite["models"][selected_model][eval_split]
     agg = res["aggregate"]
+
+    # Keep preview metrics useful for engineering while preventing synthetic or
+    # unverified runs from being presented as production evaluation evidence.
+    experiment_metrics = {
+        key: agg[key]
+        for key in (
+            "micro_precision", "micro_recall", "micro_f1",
+            "macro_precision", "macro_recall", "macro_f1",
+            "weighted_f1", "hamming_loss", "subset_accuracy",
+        )
+        if key in agg
+    }
+    experiment_record = build_experiment_record(
+        model_name=selected_model,
+        metrics=experiment_metrics,
+        split_name="test" if eval_split == "test_eval" else "validation",
+        is_synthetic=is_synth_run,
+        audio_verified=status.audio_status == "VERIFIED",
+        dataset_fingerprint=None,
+        model_artifact_verified=False,
+    )
+    with st.expander("Nguồn gốc & điều kiện hợp lệ của kết quả đánh giá", expanded=False):
+        if experiment_record["production_evaluation_eligible"]:
+            st.success("Kết quả đủ điều kiện đánh giá production.")
+        else:
+            st.warning(
+                "Kết quả hiện chỉ phục vụ thử nghiệm/kỹ thuật; chưa đủ bằng chứng "
+                "để công nhận là đánh giá mô hình production."
+            )
+        st.json(experiment_record)
 
     k_cols = st.columns(5)
     render_kpi_card(k_cols[0], "Điểm F1 Micro", f"{agg['micro_f1']:.3f}", f"Độ chính xác Micro: {agg['micro_precision']:.3f}")
