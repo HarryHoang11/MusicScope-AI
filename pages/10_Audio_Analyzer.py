@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import numpy as np
 import pandas as pd
 import soundfile as sf
@@ -12,7 +13,7 @@ from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
 from src.i18n.vi import PAGE_TEXT, format_feature_catalog_vi
-from src.services.analytics_service import analyze_uploaded_audio_bytes, export_table_with_provenance
+from src.services.analytics_service import analyze_uploaded_audio_bytes, build_ephemeral_audio_export
 from src.visualization.plotly_charts import audio_signal_plots
 
 txt = PAGE_TEXT["10"]
@@ -97,10 +98,8 @@ else:
         st.dataframe(format_feature_catalog_vi(feat_raw), use_container_width=True, hide_index=True)
 
         origin_lbl = "TÍN HIỆU KIỂM THỬ TỔNG HỢP (SYNTHETIC)" if is_demo_tone else "ÂM THANH NGƯỜI DÙNG TẢI LÊN TỨC THỜI"
-        csv_bytes, _, _, _ = export_table_with_provenance(
-            pd.DataFrame([{"filename": file_name, **feats}]),
-            "ephemeral_audio_features",
-            data_status=origin_lbl,
-            source_dataset=file_name,
-        )
+        export_source = "SYNTHETIC_TEST_SIGNAL" if is_demo_tone else "USER_UPLOAD"
+        export_df = pd.DataFrame([{"source": export_source, **feats}])
+        csv_bytes, provenance = build_ephemeral_audio_export(export_df, data_status=origin_lbl)
         st.download_button("Tải xuống Vectơ Đặc trưng Trích xuất CSV", data=csv_bytes, file_name="ephemeral_audio_features.csv", mime="text/csv")
+        st.download_button("Tải xuống Hồ sơ Nguồn gốc JSON", data=json.dumps(provenance, ensure_ascii=False, indent=2).encode("utf-8"), file_name="ephemeral_audio_features_provenance.json", mime="application/json")
