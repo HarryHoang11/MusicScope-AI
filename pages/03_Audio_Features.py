@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from dashboard.components.backup_datasets import render_backup_feature_cache_section
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.page_helpers import init_page, require_feature_dataset_or_preview
 from src.feature_extraction.extractor import FEATURE_NAMES, get_feature_catalog_df
@@ -46,3 +47,5 @@ if df_feat is not None:
         st.success(COMMON["export_success"], icon="✅")
         st.download_button("Tải xuống Bảng Đặc trưng CSV", data=csv_bytes, file_name="audio_features.csv", mime="text/csv")
         st.json(prov)
+
+render_backup_feature_cache_section()

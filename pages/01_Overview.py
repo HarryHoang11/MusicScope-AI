@@ -5,6 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from dashboard.components.backup_datasets import render_backup_datasets_overview
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
@@ -106,3 +107,5 @@ pipeline_df = pd.DataFrame(
     ]
 )
 st.dataframe(pipeline_df, use_container_width=True, hide_index=True)
+
+render_backup_datasets_overview()

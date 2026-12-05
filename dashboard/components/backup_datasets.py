@@ -1,0 +1,385 @@
+"""Các thành phần giao diện Streamlit tiếng Việt cho tập dữ liệu dự phòng đã kiểm toán."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+
+from dashboard.components.metrics import render_kpi_card
+from src.feature_extraction.extractor import FEATURE_NAMES
+from src.services.backup_dataset_service import (
+    get_backup_benchmark_report,
+    get_backup_feature_status_map,
+    get_dataset_status_bundle,
+    get_ml_backend_availability,
+    load_failed_tracks_log,
+    load_real_cached_features,
+)
+from src.visualization.plotly_charts import apply_scientific_theme, bar_distribution
+
+_STATUS_VI_MAP = {
+    "VERIFIED_AUDIO_AND_METADATA": "ĐÃ XÁC MINH AUDIO & SIÊU DỮ LIỆU",
+    "METADATA_VERIFIED_AUDIO_BLOCKED": "SIÊU DỮ LIỆU XÁC MINH · AUDIO BỊ CHẶN",
+    "METADATA_VERIFIED_AUDIO_MISSING": "SIÊU DỮ LIỆU XÁC MINH · CHƯA TẢI AUDIO",
+    "ARCHIVE_CORRUPT": "LỖI TỆP NÉN / AUDIO HỎNG",
+    "NOT_DOWNLOADED": "CHƯA TẢI XUỐNG",
+}
+
+_LICENSE_VI_MAP = {
+    "TRACK_LEVEL_CC": "Creative Commons theo từng bản nhạc",
+    "RESEARCH_ONLY_ATTRIBUTION": "Nghiên cứu học thuật (ghi nguồn ISMIR)",
+    "RESEARCH_ONLY_UNCLEAR_COPYRIGHT": "Chỉ benchmark học thuật (không có giấy phép mở chính thức)",
+}
+
+
+@st.cache_data(ttl=15)
+def _cached_dataset_overview_payload() -> dict[str, Any]:
+    bundle = get_dataset_status_bundle()
+    return {
+        "dataset_ids": bundle["dataset_ids"],
+        "summary_records": bundle["summary_df"].to_dict(orient="records"),
+        "descriptors": {
+            k: {
+                "display_name": v.display_name,
+                "role": v.role,
+                "task_type": v.task_type,
+                "taxonomy_name": v.taxonomy_name,
+                "license_name": v.license_name,
+                "license_status": v.license_status,
+                "license_notes": v.license_notes,
+                "known_caveats": list(v.known_caveats),
+            }
+            for k, v in bundle["descriptors"].items()
+        },
+        "manifests": {k: m.to_dict() for k, m in bundle["manifests"].items()},
+    }
+
+
+def _render_plotly(fig: Any, key: str, alt: str) -> None:
+    st.plotly_chart(fig, width="stretch", key=key, alt=alt)
+
+
+def render_backup_datasets_overview() -> None:
+    """Hiển thị Trạng thái Tập dữ liệu Chính & Dự phòng và So sánh Hệ phân loại Độc lập."""
+    payload = _cached_dataset_overview_payload()
+    st.divider()
+    st.subheader("Trạng thái Tập dữ liệu Nghiên cứu Chính & Dự phòng (Dataset Status & Comparison)")
+    st.caption(
+        "Mỗi tập dữ liệu dự phòng được tích hợp qua adapter độc lập nhằm duy trì tính toàn vẹn bản quyền, "
+        "tách biệt rõ ràng giữa trạng thái chỉ có siêu dữ liệu và trạng thái đã xác minh audio thật trên đĩa."
+    )
+
+    cols = st.columns(len(payload["dataset_ids"]))
+    for col, ds_id in zip(cols, payload["dataset_ids"]):
+        desc = payload["descriptors"][ds_id]
+        man = payload["manifests"][ds_id]
+        status_label = _STATUS_VI_MAP.get(man["overall_status"], man["overall_status"])
+        audio_info = (
+            f"{man['audio_files_valid']:,}/{man['audio_files_total']:,} tệp hợp lệ"
+            if man["audio_available"]
+            else "0 tệp audio cục bộ"
+        )
+        render_kpi_card(
+            col,
+            desc["display_name"],
+            f"{man['track_count_usable']:,} bản nhạc",
+            f"{status_label} · {audio_info}",
+        )
+
+    st.warning(
+        "Không thể so sánh trực tiếp điểm Accuracy hoặc F1 giữa các tập dữ liệu có hệ phân loại nhãn khác nhau "
+        "(MTG-Jamendo đa nhãn ~87–95 thể loại, MagnaTagATune đa nhãn 188 thẻ, GTZAN đơn nhãn 10 thể loại, "
+        "FMA Small đơn nhãn 8 thể loại).",
+        title="Lưu ý khoa học về khác biệt hệ phân loại (Cross-Taxonomy Caveat)",
+    )
+
+    comp_rows = []
+    for rec in payload["summary_records"]:
+        ds_id = rec["dataset_id"]
+        desc = payload["descriptors"][ds_id]
+        man = payload["manifests"][ds_id]
+        comp_rows.append(
+            {
+                "Tập dữ liệu": rec["display_name"],
+                "Ưu tiên": rec["priority"],
+                "Bài toán": "Đa nhãn (Multi-label)" if rec["task_type"] == "multi_label" else "Đơn nhãn (Single-label)",
+                "Hệ phân loại gốc": rec["taxonomy_name"],
+                "Số nhãn": rec["tag_count"],
+                "Bản nhạc khả dụng": rec["track_count_usable"],
+                "Audio xác minh": f"{man['audio_files_valid']:,}",
+                "Audio lỗi": man["audio_files_corrupted"],
+                "Trạng thái hiện tại": _STATUS_VI_MAP.get(rec["overall_status"], rec["overall_status"]),
+                "Giấy phép": _LICENSE_VI_MAP.get(desc["license_status"], desc["license_status"]),
+            }
+        )
+    st.dataframe(
+        pd.DataFrame(comp_rows),
+        width="stretch",
+        hide_index=True,
+        alt="Bảng so sánh trạng thái và hệ phân loại giữa MTG-Jamendo và các tập dữ liệu dự phòng",
+    )
+
+    selected_audit = st.segmented_control(
+        "Chọn tập dữ liệu để xem nhật ký kiểm toán bản quyền, tệp lỗi và rò rỉ dữ liệu",
+        options=payload["dataset_ids"],
+        default="gtzan",
+        format_func=lambda k: payload["descriptors"][k]["display_name"],
+        key="ov_backup_audit_sel",
+    )
+    if selected_audit:
+        man = payload["manifests"][selected_audit]
+        desc = payload["descriptors"][selected_audit]
+        with st.container(border=True):
+            st.markdown(f"**Chi tiết Kiểm toán: {desc['display_name']}** (`{selected_audit}`)")
+            st.markdown(f"- **Giấy phép:** {desc['license_name']} — {desc['license_notes']}")
+            st.markdown(f"- **Số nghệ sĩ / nhóm định danh:** `{man['artist_count'] if man['artist_count'] is not None else 'Không có trong metadata'}`")
+            st.markdown(f"- **Số tệp trùng lặp SHA-256 phát hiện:** `{man['duplicate_files_count']}`")
+            if man["leakage_warnings"]:
+                for warn in man["leakage_warnings"]:
+                    st.warning(warn, title="Cảnh báo Rò rỉ & Bản quyền")
+            if man["corrupted_files"]:
+                st.error(
+                    f"Phát hiện {len(man['corrupted_files'])} tệp audio lỗi khi decode SoundFile/Librosa và đã loại khỏi tập huấn luyện sạch:",
+                    title="Nhật ký Tệp Audio Lỗi",
+                )
+                st.dataframe(
+                    pd.DataFrame(man["corrupted_files"]),
+                    width="stretch",
+                    hide_index=True,
+                    alt="Danh sách tệp audio lỗi bị loại trừ",
+                )
+            for note in man["notes"]:
+                st.caption(f"• {note}")
+
+
+def render_backup_feature_cache_section() -> None:
+    """Hiển thị trạng thái trích xuất đặc trưng và phân tích âm thanh thật trên tập dữ liệu dự phòng."""
+    st.divider()
+    st.subheader("Trạng thái Trích xuất Đặc trưng Audio Thực tế (Tập Dự phòng)")
+    st.caption(
+        "Hiển thị kết quả trích xuất 65 đặc trưng Librosa + bộ nhớ đệm Log-Mel Spectrogram trực tiếp từ "
+        "tệp audio đã xác minh trên đĩa (tách biệt hoàn toàn với MTG-Jamendo đang bị chặn và dữ liệu tổng hợp)."
+    )
+
+    status_map = get_backup_feature_status_map()
+    backup_ids = [k for k in status_map if k != "mtg_jamendo"]
+    default_ds = next((k for k in backup_ids if status_map[k].get("cache_available")), "gtzan")
+
+    sel_ds = st.segmented_control(
+        "Chọn tập dữ liệu dự phòng cần kiểm tra bộ nhớ đệm đặc trưng",
+        options=backup_ids,
+        default=default_ds,
+        format_func=lambda k: k.upper(),
+        key="af_backup_cache_sel",
+    )
+    if not sel_ds:
+        return
+
+    st_cache = status_map[sel_ds]
+    if not st_cache.get("cache_available"):
+        st.info(
+            f"Tập dữ liệu `{sel_ds}` hiện chưa có bộ nhớ đệm đặc trưng audio thật tại địa phương (`{st_cache.get('status')}`). "
+            "Hệ thống không sinh dữ liệu giả thay thế.",
+            title="Chưa có Bộ nhớ đệm Đặc trưng Thực tế",
+        )
+        return
+
+    df_real = load_real_cached_features(sel_ds)
+    if df_real is None or df_real.empty:
+        st.warning("Tệp Parquet bộ nhớ đệm đặc trưng rỗng hoặc không đọc được.")
+        return
+
+    st.success(
+        f"DỮ LIỆU THẬT ĐÃ XÁC MINH TỪ TẬP DỰ PHÒNG `{sel_ds.upper()}` — "
+        "Toàn bộ vector đặc trưng và Mel-Spectrogram dưới đây được trích xuất từ sóng âm thật trên đĩa.",
+        title="Nguồn gốc Đặc trưng Audio Thật",
+    )
+
+    c1, c2, c3, c4 = st.columns(4)
+    render_kpi_card(c1, "Bản nhạc Trích xuất Thành công", f"{st_cache['extracted_count']:,}", f"Từ {st_cache['input_candidates']:,} ứng viên")
+    render_kpi_card(c2, "Tệp Audio Lỗi Bị Loại", f"{st_cache['failed_count']:,}", "Đã ghi nhận trong failed_tracks.csv")
+    render_kpi_card(c3, "Tần số Lấy mẫu Chuẩn hóa", f"{st_cache['target_sample_rate_hz']:,} Hz", f"{st_cache['feature_count']} đặc trưng Librosa")
+    mel_txt = f"Có ({st_cache['mel_shape'][0]}×{st_cache['mel_shape'][1]})" if st_cache.get("mel_cached") else "Chưa bật"
+    render_kpi_card(c4, "Bộ nhớ đệm Mel-Spectrogram", mel_txt, f"Tempo ổn định: {st_cache.get('tempo_reliable_count', 0):,} bài")
+
+    df_failed = load_failed_tracks_log(sel_ds)
+    if not df_failed.empty:
+        with st.container(border=True):
+            st.markdown(f"**Nhật ký Lỗi Trích xuất (`failed_tracks.csv` — {len(df_failed)} bản nhạc)**")
+            st.dataframe(df_failed, width="stretch", hide_index=True, alt="Nhật ký tệp audio lỗi khi trích xuất đặc trưng")
+
+    avail_feats = [f for f in FEATURE_NAMES if f in df_real.columns]
+    if avail_feats and "primary_label" in df_real.columns:
+        feat_choice = st.selectbox("Chọn Đặc trưng Âm thanh Thật để Khảo sát theo Nhãn gốc", avail_feats, index=0, key="af_backup_feat_pick")
+        fig = px.box(
+            df_real,
+            x="primary_label",
+            y=feat_choice,
+            color="primary_label",
+            labels={"primary_label": f"Nhãn gốc ({sel_ds.upper()})", feat_choice: feat_choice},
+        )
+        fig.update_layout(showlegend=False)
+        _render_plotly(
+            apply_scientific_theme(
+                fig,
+                f"Phân bố Thực tế của `{feat_choice}` trên Tập Dự phòng {sel_ds.upper()}",
+                f"Nguồn: {len(df_real):,} bản nhạc audio thật (KHÔNG PHẢI MTG-Jamendo)",
+            ),
+            key="af_backup_box",
+            alt=f"Biểu đồ hộp phân bố đặc trưng {feat_choice} trên dữ liệu audio thật {sel_ds}",
+        )
+
+
+def render_backup_ml_section(mode: str = "classification") -> None:
+    """Hiển thị bảng xếp hạng mô hình, đánh giá nghiên cứu và ma trận nhầm lẫn cho tập dữ liệu dự phòng."""
+    st.divider()
+    header = (
+        "Thực nghiệm Phân loại Âm nhạc Thật trên Tập Dự phòng (Backup Dataset Benchmarks)"
+        if mode == "classification"
+        else "Báo cáo Đánh giá Nghiên cứu & Ma trận Nhầm lẫn trên Dữ liệu Audio Thật"
+    )
+    st.subheader(header)
+
+    bundle = _cached_dataset_overview_payload()
+    backup_ids = [k for k in bundle["dataset_ids"] if k != "mtg_jamendo"]
+    default_ds = next((k for k in backup_ids if get_backup_benchmark_report(k) is not None), "gtzan")
+
+    sel_ds = st.segmented_control(
+        "Chọn tập dữ liệu dự phòng để xem kết quả huấn luyện & đánh giá độc lập",
+        options=backup_ids,
+        default=default_ds,
+        format_func=lambda k: bundle["descriptors"][k]["display_name"],
+        key=f"ml_backup_ds_{mode}",
+    )
+    if not sel_ds:
+        return
+
+    report = get_backup_benchmark_report(sel_ds)
+    backends = get_ml_backend_availability()
+
+    with st.container(border=True):
+        st.markdown("**Trạng thái Backend Thuật toán trong Môi trường Thực thi**")
+        b_rows = [
+            {
+                "Thư viện / Backend": name,
+                "Khả dụng": "Có" if info["available"] else "Không khả dụng (DEPENDENCY_UNAVAILABLE)",
+                "Phiên bản": info["version"] or "Chưa cài đặt",
+                "Ghi chú": info.get("reason") or "Đang hoạt động",
+            }
+            for name, info in backends.items()
+        ]
+        st.dataframe(pd.DataFrame(b_rows), width="stretch", hide_index=True, alt="Trạng thái cài đặt các thư viện học máy")
+
+    if report is None or not report.get("verified_real_data"):
+        st.warning(
+            f"CHƯA CÓ MÔ HÌNH ĐƯỢC HUẤN LUYỆN CHO `{sel_ds.upper()}` — "
+            "Hệ thống chỉ hiển thị mô hình khi tồn tại tệp evaluation_report.json và artifact huấn luyện từ audio thật.",
+            title="Mô hình Chưa Sẵn sàng (Không giả lập kết quả)",
+        )
+        return
+
+    st.success(
+        f"KẾT QUẢ HUẤN LUYỆN TRÊN AUDIO THẬT — TẬP `{sel_ds.upper()}` (`{report['taxonomy_name']}`) · "
+        f"Random Seed `{report['random_seed']}` · Mô hình tốt nhất (chọn qua Validation): `{report['best_model']}`",
+        title="Xác minh Thực nghiệm Học máy Độc lập",
+    )
+    st.info(report["cross_taxonomy_caveat"], title="Phạm vi Hợp lệ Khoa học")
+
+    for warn in report.get("leakage_warnings", []):
+        st.warning(warn, title="Kiểm toán Tách dữ liệu & Trùng lặp")
+
+    leader_df = pd.DataFrame(report["leaderboard"])
+    if mode == "classification":
+        splits = report["split_sizes"]
+        dedup = report.get("deduplication_audit", {})
+        c1, c2, c3, c4 = st.columns(4)
+        render_kpi_card(c1, "Mô hình Tốt nhất", report["best_model"], f"Chọn trên Validation ({splits['validation']:,} bài)")
+        render_kpi_card(c2, "Kích thước Train / Test", f"{splits['train']:,} / {splits['test']:,}", f"Tổng sạch sau lọc trùng: {dedup.get('unique_tracks_evaluated', sum(splits.values())):,}")
+        render_kpi_card(c3, "Số lớp Nhãn Độc lập", f"{report['num_classes']}", report["task_type"])
+        render_kpi_card(c4, "Mel-Spectrogram 64-band", "Đã kích hoạt" if report.get("mel_spectrogram_used") else "Không dùng", f"65 đặc trưng Librosa · Seed {report['random_seed']}")
+
+        st.markdown("#### Bảng Xếp hạng Mô hình trên Tập Kiểm thử Độc lập (Test)")
+        st.dataframe(leader_df, width="stretch", hide_index=True, alt="Bảng xếp hạng các mô hình học máy trên tập kiểm thử")
+
+        metric_cols = [c for c in ("test_macro_f1", "test_micro_f1", "test_map", "test_accuracy") if c in leader_df.columns]
+        melted = leader_df.melt(id_vars=["model"], value_vars=metric_cols, var_name="chỉ số", value_name="giá trị")
+        fig = px.bar(
+            melted,
+            x="model",
+            y="giá trị",
+            color="chỉ số",
+            barmode="group",
+            text_auto=".3f",
+            labels={"model": "Mô hình", "giá trị": "Điểm số Test", "chỉ số": "Chỉ số"},
+        )
+        fig.update_yaxes(range=[0, 1.05])
+        _render_plotly(
+            apply_scientific_theme(fig, f"So sánh Hiệu năng Học máy — {sel_ds.upper()} (Dữ liệu Thật)", f"Hệ phân loại: {report['taxonomy_name']}"),
+            key=f"ml_leader_{sel_ds}",
+            alt=f"Biểu đồ cột so sánh chỉ số các mô hình trên tập kiểm thử {sel_ds}",
+        )
+    else:
+        model_names = list(report["models"].keys())
+        default_idx = model_names.index(report["best_model"]) if report["best_model"] in model_names else 0
+        sel_model = st.selectbox("Chọn Mô hình để Phân tích Lỗi Chi tiết", model_names, index=default_idx, key=f"eval_model_pick_{sel_ds}")
+        m_res = report["models"][sel_model]
+        agg = m_res["test_aggregate"]
+
+        k1, k2, k3, k4, k5 = st.columns(5)
+        render_kpi_card(k1, "Macro-F1 (Test)", f"{agg['macro_f1']:.3f}", f"Val: {m_res['validation_aggregate']['macro_f1']:.3f}")
+        render_kpi_card(k2, "Micro-F1 (Test)", f"{agg['micro_f1']:.3f}", f"Precision Macro: {agg['macro_precision']:.3f}")
+        render_kpi_card(k3, "Recall Macro (Test)", f"{agg['macro_recall']:.3f}", f"Weighted F1: {agg['weighted_f1']:.3f}")
+        ap_txt = f"{agg['map']:.3f}" if agg.get("map") is not None else "N/A"
+        render_kpi_card(k4, "mAP (Mean Avg Prec)", ap_txt, f"Input: {m_res['feature_input']}")
+        acc_val = agg.get("accuracy")
+        render_kpi_card(k5, "Accuracy (Đơn nhãn)" if acc_val is not None else "Hamming Loss", f"{acc_val:.3f}" if acc_val is not None else f"{agg.get('hamming_loss', 0.0):.3f}", "Tập Test độc lập")
+
+        per_cls_df = pd.DataFrame(m_res["test_per_class"])
+        c1, c2 = st.columns(2)
+        with c1:
+            st.markdown("#### Hiệu năng Từng Thể loại (Per-Class F1 / Precision / Recall)")
+            st.dataframe(per_cls_df, width="stretch", hide_index=True, alt="Bảng chỉ số đánh giá cho từng thể loại nhạc")
+            fig_f1 = bar_distribution(
+                per_cls_df.sort_values("f1", ascending=True),
+                x_col="label",
+                y_col="f1",
+                title=f"Điểm F1 theo Từng Lớp — {sel_model}",
+                x_label="Nhãn / Thể loại",
+                y_label="F1 Score (Test)",
+                horizontal=True,
+            )
+            _render_plotly(fig_f1, key=f"eval_per_f1_{sel_ds}_{sel_model}", alt="Biểu đồ F1 cho từng thể loại nhạc")
+        with c2:
+            if "confusion_matrix" in m_res:
+                st.markdown("#### Ma trận Nhầm lẫn trên Tập Test (Confusion Matrix)")
+                cm = m_res["confusion_matrix"]
+                classes = m_res["class_names"]
+                cm_fig = px.imshow(
+                    cm,
+                    x=classes,
+                    y=classes,
+                    text_auto=True,
+                    color_continuous_scale="Teal",
+                    labels=dict(x="Nhãn Dự đoán", y="Nhãn Thực tế", color="Số bản nhạc"),
+                )
+                cm_fig.update_layout(height=500)
+                _render_plotly(
+                    apply_scientific_theme(cm_fig, f"Ma trận Nhầm lẫn — {sel_model} ({sel_ds.upper()})"),
+                    key=f"eval_cm_{sel_ds}_{sel_model}",
+                    alt=f"Ma trận nhầm lẫn cho mô hình {sel_model} trên tập kiểm thử {sel_ds}",
+                )
+            else:
+                st.info("Ma trận nhầm lẫn dạng C×C chỉ áp dụng cho bài toán đơn nhãn; với đa nhãn xem Precision/Recall từng nhãn bên trái.")
+
+        report_json_bytes = json.dumps(report, indent=2, ensure_ascii=False).encode("utf-8")
+        st.download_button(
+            "Tải xuống Báo cáo Đánh giá JSON Đầy đủ",
+            data=report_json_bytes,
+            file_name=f"{sel_ds}_evaluation_report.json",
+            mime="application/json",
+            width="content",
+        )

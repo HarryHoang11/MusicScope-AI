@@ -1,0 +1,40 @@
+{
+  "dataset_id": "mtg_jamendo",
+  "verified_at_utc": "2026-12-05T09:01:01.870640+00:00",
+  "overall_status": "METADATA_VERIFIED_AUDIO_BLOCKED",
+  "metadata_available": true,
+  "metadata_files": [
+    {
+      "path": "D:\\CSA\\MusicScope AI\\data\\raw\\metadata\\data\\raw_30s_cleantags_50artists.tsv",
+      "size_bytes": 7807534,
+      "sha256": "a30655f45f4a7b4f9dba2d6b51d78733be33687eae3e8b9795e2234d54ef4e56"
+    },
+    {
+      "path": "D:\\CSA\\MusicScope AI\\data\\manifests\\audio_licenses.csv",
+      "size_bytes": 16231481,
+      "sha256": "72b1780332f6e8f88f3a372837ed7177f79e4a1ef7025a254eb67cb84d27422d"
+    },
+    {
+      "path": "D:\\CSA\\MusicScope AI\\data\\metadata\\metadata_catalog.parquet",
+      "size_bytes": 2860556,
+      "sha256": "20ddef1affe91bbf5b2e90f6f6bdce151dc7446c1a12e558a51c2435f55838de"
+    }
+  ],
+  "audio_available": false,
+  "audio_files_total": 0,
+  "audio_files_valid": 0,
+  "audio_files_corrupted": 0,
+  "duplicate_files_count": 0,
+  "track_count_metadata": 55609,
+  "track_count_usable": 36367,
+  "artist_count": 3565,
+  "tag_count": 95,
+  "sample_rate_distribution": {},
+  "corrupted_files": [],
+  "duplicate_groups": [],
+  "leakage_warnings": [],
+  "notes": [
+    "MTG audio_status=BLOCKED; phase_2_1_gate=BLOCKED; phase_2_2_decision=PARTIALLY_RESOLVED",
+    "Eligible license records=36,728; pilot candidates=349"
+  ]
+}

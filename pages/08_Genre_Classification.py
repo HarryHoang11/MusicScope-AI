@@ -6,6 +6,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from dashboard.components.backup_datasets import render_backup_ml_section
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page, require_feature_dataset_or_preview
@@ -119,3 +120,5 @@ if df_feat is not None:
             source_dataset=origin,
         )
         st.download_button("Tải xuống Bảng So sánh Mô hình CSV", data=csv_bytes, file_name="classification_comparison.csv", mime="text/csv")
+
+render_backup_ml_section(mode="classification")

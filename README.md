@@ -120,3 +120,13 @@ MusicScope AI đã sẵn sàng cấu hình phát hành công khai lên **Streaml
 - **Từ điển Dữ liệu & Đặc trưng:** [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md)
 - **Hồ sơ Quản trị Mô hình (Model Card):** [docs/MODEL_CARD.md](docs/MODEL_CARD.md)
 - **Báo cáo Kiểm toán Gốc & Triển khai:** [PROJECT_SPEC.md](PROJECT_SPEC.md), [DATASET_CARD.md](DATASET_CARD.md), [ML_DESIGN.md](ML_DESIGN.md), [reports/PHASE2_1_FINAL_REPORT.md](reports/PHASE2_1_FINAL_REPORT.md), [reports/VIETNAMIZATION_AUDIT.md](reports/VIETNAMIZATION_AUDIT.md)
+
+---
+
+## 7. Tích hợp Tập dữ liệu Dự phòng Độc lập (Backup Dataset Integration)
+
+Khi kênh audio của **MTG-Jamendo** đang ở trạng thái `BLOCKED`, nền tảng bổ sung lớp adapter độc lập tại `src/data/adapters/` và pipeline caching `src/feature_extraction/pipeline.py` (không trộn hệ nhãn, không giả lập audio, không dùng Spotify):
+
+1. **MagnaTagATune (Ưu tiên 1 — Đa nhãn 188 thẻ):** Đã xác minh siêu dữ liệu chính thức (`25.863` clip / `21.642` clip có nhãn, `270` nghệ sĩ) từ `mirg.city.ac.uk`; áp dụng tách tập `artist-disjoint` (`GroupShuffleSplit`) do phát hiện `45` nghệ sĩ bị rò rỉ nếu dùng tách thư mục `0-b / c / d-f` mặc định. Audio archive (`~2,77 GiB` across `mp3.zip.001..003`) chưa trích xuất cục bộ do giới hạn băng thông tải tuần tự từ máy chủ gốc.
+2. **GTZAN Genre Collection (Ưu tiên 2 — Đơn nhãn 10 thể loại):** Đã tải và xác minh SHA-256 từ nguồn mirror Hugging Face `marsyas/gtzan` (`1.000` tệp `.wav` sau khi lọc `1.000` tệp sidecar macOS `._*`), phát hiện `1` tệp lỗi `jazz/jazz.00054.wav` và `14` tệp trùng lặp SHA-256 (bao gồm cặp khác nhãn `metal.00058.wav == rock.00016.wav`) được lọc triệt để trước khi huấn luyện benchmark. Chỉ sử dụng cho benchmark học thuật phi thương mại do không có giấy phép nguồn mở chính thức.
+3. **FMA Small (Ưu tiên 3 — Đơn nhãn 8 thể loại, Creative Commons):** Đã xác minh siêu dữ liệu chính thức (`fma_metadata.zip`, SHA-1 khớp `f0df49ffe5f2a6008d7dc83c6915b31835dfe733`, `8.000` bản nhạc `fma_small` từ `2.309` nghệ sĩ) và loại bỏ hoàn toàn các tệp `echonest` liên quan Spotify; gói audio `fma_small.zip` (`~7,15 GiB`) chưa tải cục bộ.

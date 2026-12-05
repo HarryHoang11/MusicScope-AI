@@ -1,0 +1,2 @@
+track_id,dataset_id,audio_path,status,error
+jazz.00054,gtzan,D:\CSA\MusicScope AI\data\backup\gtzan\genres\jazz\jazz.00054.wav,FAIL_SOUNDFILE_DECODE,"SoundFile failed: LibsndfileError(149, ""Error opening 'D:\\\\CSA\\\\MusicScope AI\\\\data\\\\backup\\\\gtzan\\\\genres\\\\jazz\\\\jazz.00054.wav': "")"

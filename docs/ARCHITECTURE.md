@@ -77,3 +77,9 @@ MusicScope AI/
 3. **Xử lý Audio & Xây dựng Nhánh A (`src/audio` -> `src/features`)**: giải mã các track đạt chuẩn từ Nhánh B, trích xuất 61 đặc trưng số bằng Librosa và liên kết 1-1 qua `track_id`.
 4. **Phân tích & Mô hình hóa (`src/eda`, `src/clustering`, `src/dimensionality`, `src/modeling`, `src/evaluation`)**: loại bỏ toàn bộ cột định danh/nhãn/provenance qua tường lửa leakage trước khi đưa `X_features` vào K-Means, PCA và Multi-label Classification.
 5. **Trình diễn (`src/visualization` -> `app/`)**: đọc các kết quả đã kiểm chứng hoặc chạy inference trên file người dùng tải lên qua cùng pipeline trích xuất đặc trưng.
+
+## 4. Kiến trúc Mở rộng cho Tập Dữ liệu Dự phòng (`src/data/adapters/` & Feature Cache)
+
+1. **`src/data/adapters/` (`base_adapter.py`, `mtg_adapter.py`, `magnatagatune_adapter.py`, `gtzan_adapter.py`, `fma_adapter.py`, `dataset_registry.py`)**: Cung cấp hợp đồng thống nhất (`DatasetDescriptor`, `DatasetVerificationManifest`, `load_metadata`, `inspect_status`) trong khi giữ nguyên tuyệt đối hệ phân loại nhãn gốc và tách tập không rò rỉ của từng bộ dữ liệu.
+2. **`src/feature_extraction/pipeline.py`**: Thực hiện giải mã audio một lượt kèm kiểm tra SoundFile/Librosa, tính `65` đặc trưng bảng (`librosa_v1_65f`), đánh giá `tempo_reliable`, tùy chọn lưu nén `mel_spectrograms.npz` (`64×128 float16`), ghi nhật ký lỗi không bỏ sót `failed_tracks.csv` và tái sử dụng cache theo `audio_sha256` + kích thước tệp tại `data/processed/cache/<dataset_id>/`.
+3. **`src/classification/benchmark.py` & `src/services/backup_dataset_service.py`**: Điều phối đánh giá đơn nhãn / đa nhãn cô lập theo từng `dataset_id`, xuất artifact chuẩn RFC-JSON vào `models/experiments/<dataset_id>/` và cấp dữ liệu đã xác minh cho `dashboard/components/backup_datasets.py`.

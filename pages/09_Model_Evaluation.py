@@ -7,6 +7,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+from dashboard.components.backup_datasets import render_backup_ml_section
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
@@ -162,3 +163,5 @@ else:
         source_dataset=origin_label,
     )
     st.download_button("Tải xuống Báo cáo Từng Thể loại CSV", data=csv_bytes, file_name="per_label_evaluation.csv", mime="text/csv")
+
+render_backup_ml_section(mode="evaluation")

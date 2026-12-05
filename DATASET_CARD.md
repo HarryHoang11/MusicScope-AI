@@ -135,3 +135,17 @@ Lưu đầy đủ 8 nhóm thông tin bắt buộc theo quy định dự án:
 | Tải metadata `.tsv` & `audio_licenses.txt` về máy | `NOT VERIFIED` (Chưa thực hiện) | Theo quy định Phase 1, sẽ thực hiện ở Bước 2.2 của Phase 2 |
 | Kiểm tra artist-disjoint split bằng code trên dữ liệu tải về | `NOT VERIFIED` (Chưa thực hiện) | Sẽ thực hiện ở Bước 2.5 của Phase 2 |
 | Tải Pilot audio (300–500 tracks) & trích xuất đặc trưng | `NOT VERIFIED` (Chưa thực hiện) | Sẽ thực hiện ở Phase 2–3 |
+
+---
+
+## 7. Hồ sơ Tập dữ liệu Dự phòng Độc lập (Backup Datasets)
+
+Nhằm duy trì năng lực nghiên cứu và kiểm chứng pipeline học máy âm thanh khi kênh audio MTG-Jamendo vẫn bị chặn (`BLOCKED`), hệ thống định danh các tập dữ liệu dự phòng tại `configs/datasets/datasets_registry.yaml` qua adapter độc lập (`src/data/adapters/`):
+
+| Tập dữ liệu | Vai trò | Bài toán & Hệ nhãn gốc | Trạng thái Giấy phép | Kiểm soát Tính toàn vẹn & Rò rỉ |
+|---|---|---|---|---|
+| **MagnaTagATune** | Dự phòng Ưu tiên 1 | Đa nhãn `188` thẻ (`25.863` clip; `21.642` có nhãn) | Nghiên cứu học thuật (Magnatune / Law et al., ISMIR 2009) | Xác minh `annotations_final.csv` & `clip_info_final.csv`; phát hiện `45` nghệ sĩ giao nhau trên folder split mặc định -> bắt buộc chia theo nhóm nghệ sĩ (`0` trùng nghệ sĩ). |
+| **GTZAN** | Dự phòng Ưu tiên 2 | Đơn nhãn `10` thể loại (`1.000` tệp `.wav`, `22.050 Hz`) | Benchmark học thuật (không có giấy phép nguồn mở chính thức) | Mirror HF `marsyas/gtzan` khớp SHA-256 `b28cc067...`; lọc bỏ `1.000` AppleDouble `._*`, phát hiện `1` tệp lỗi `jazz.00054.wav` và `14` tệp trùng byte SHA-256; không có `artist_id` trong metadata gốc. |
+| **FMA Small** | Dự phòng Ưu tiên 3 | Đơn nhãn `8` thể loại (`8.000` track trong `tracks.csv`) | Metadata `CC BY 4.0`; Audio `Creative Commons` theo track | Xác minh SHA-1 `fma_metadata.zip` (`f0df49ff...`); loại bỏ hoàn toàn tệp `echonest.csv`/`raw_echonest.csv` do nguồn gốc Spotify; giữ nguyên `train`/`validation`/`test` không trùng nghệ sĩ. |
+
+> **Quy tắc bắt buộc:** Tuyệt đối **không hợp nhất** hay **so sánh trực tiếp** các chỉ số Accuracy/F1 thô giữa các hệ phân loại có bản chất và số lớp khác nhau (`MTG-Jamendo`, `MagnaTagATune`, `GTZAN`, `FMA Small`).
