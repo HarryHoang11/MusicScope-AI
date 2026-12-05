@@ -36,7 +36,7 @@ def audit_training_readiness(
 
     Expected split rows expose track_id, artist_id, and split (train/validation/test).
     License rows expose track_id, license_category, license_status, and
-    eligibility_decision. Audio rows expose track_id, sha256, and verified=True.
+    eligibility_decision. Audio rows expose track_id, sha256, and verified=True from an upstream trusted audio validator.
     """
     for name, flag in (("data_use_approved", data_use_approved), ("is_synthetic", is_synthetic)):
         if not isinstance(flag, bool):
@@ -80,6 +80,7 @@ def audit_training_readiness(
     duplicate_split_rows = 0
     invalid_split_rows = 0
     unknown_split_tracks = 0
+    artist_identity_mismatches = 0
     for row in splits:
         track_id = str(_field(row, "track_id", "")).strip()
         artist_id = str(_field(row, "artist_id", "")).strip()
@@ -90,16 +91,24 @@ def audit_training_readiness(
         if track_id in split_by_track:
             duplicate_split_rows += 1
         split_by_track[track_id] = split
-        artist_splits[artist_id].add(split)
         if track_id not in metadata_set:
             unknown_split_tracks += 1
+            canonical_artist_id = artist_id
+        else:
+            canonical_artist_id = metadata_artists.get(track_id, "")
+            if artist_id != canonical_artist_id:
+                artist_identity_mismatches += 1
+        if canonical_artist_id:
+            artist_splits[canonical_artist_id].add(split)
 
     artist_leakage = sum(1 for values in artist_splits.values() if len(values) > 1)
     split_counts = {name: sum(1 for value in split_by_track.values() if value == name) for name in _SPLITS}
     missing_split_tracks = len(metadata_set - set(split_by_track))
     add("official_split_complete", bool(splits) and not invalid_split_rows and not duplicate_split_rows
-        and not unknown_split_tracks and not missing_split_tracks and all(split_counts.values()),
-        missing_split_tracks + unknown_split_tracks + duplicate_split_rows + invalid_split_rows,
+        and not unknown_split_tracks and not missing_split_tracks and not artist_identity_mismatches
+        and all(split_counts.values()),
+        missing_split_tracks + unknown_split_tracks + duplicate_split_rows + invalid_split_rows
+        + artist_identity_mismatches,
         "Mỗi track thuộc đúng một split train/validation/test và không thiếu bản ghi.")
     add("artist_disjoint_split", artist_leakage == 0, artist_leakage,
         "Không có artist xuất hiện ở nhiều split." if not artist_leakage
@@ -172,5 +181,6 @@ def audit_training_readiness(
         },
         "checks": checks,
         "blocking_check_count": len(failed),
+        "artist_identity_mismatches": artist_identity_mismatches,
         "note": "Preflight only: no audio decoding, feature extraction, or model training was performed.",
     }
