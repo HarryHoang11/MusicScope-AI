@@ -30,7 +30,7 @@
     "synthetic_preview_is_production_evidence": false
   },
   "validation": {
-    "tests_added": 9,
+    "tests_added": 12,
     "cross_platform_ci": "PENDING"
   }
 }
