@@ -163,7 +163,7 @@ def download_official_metadata(
         "file_count": len(records),
         "files": records,
     }
-    manifest_path = target_dir / "download_manifest.json"
+    manifest_path = _resolve_metadata_destination(target_root, "download_manifest.json")
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest
 
