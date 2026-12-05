@@ -1,0 +1,21 @@
+{
+  "phase": "8.20",
+  "title": "Reproducible ML Experiments",
+  "status": "IMPLEMENTED_PENDING_CI",
+  "manifest_fields": [
+    "dataset_sha256",
+    "config_sha256",
+    "split_id",
+    "random_seed",
+    "library_versions",
+    "source_revision"
+  ],
+  "comparison": "reports differences in reproducibility conditions",
+  "model_training_performed": false,
+  "real_audio_verified": false,
+  "trained_model_verified": false,
+  "validation": {
+    "test_cases": 10,
+    "ci": "PENDING"
+  }
+}
