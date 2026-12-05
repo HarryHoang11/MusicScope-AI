@@ -103,7 +103,8 @@ def filter_metadata_catalog(
     elif license_filter != "ALL":
         out = out[out["license_category"] == license_filter]
     if genre != "ALL":
-        out = out[out["genre_tags"].str.contains(rf"(?:^|\|){genre}(?:\||$)", regex=True, na=False)]
+        # Treat catalog tags as literal tokens, never as user-controlled regular expressions.
+        out = out[out["genre_tags"].fillna("").map(lambda value: genre in value.split("|"))]
     if tag_category == "genre":
         out = out[out["n_genre_tags"] > 0]
     elif tag_category == "instrument":
@@ -111,11 +112,13 @@ def filter_metadata_catalog(
     elif tag_category == "mood/theme":
         out = out[out["n_mood_theme_tags"] > 0]
     if artist_query.strip():
-        q = artist_query.strip().lower()
+        q = artist_query.strip()
+        if len(q) > 128:
+            raise ValueError("Search query must not exceed 128 characters.")
         mask = (
-            out["artist_id"].str.lower().str.contains(q, na=False)
-            | out["artist_name"].str.lower().str.contains(q, na=False)
-            | out["track_title"].str.lower().str.contains(q, na=False)
+            out["artist_id"].str.contains(q, case=False, regex=False, na=False)
+            | out["artist_name"].str.contains(q, case=False, regex=False, na=False)
+            | out["track_title"].str.contains(q, case=False, regex=False, na=False)
         )
         out = out[mask]
     return out
