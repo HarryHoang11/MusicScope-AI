@@ -55,7 +55,7 @@ jobs:
         continue-on-error: false
         shell: bash
         run: |
-          bandit -r src dashboard pages scripts -ll -ii -f json -o bandit-report.json
+          bandit -r src dashboard pages scripts -l -i -f json -o bandit-report.json
 
       - name: Record scan exit status
         if: always()
