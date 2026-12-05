@@ -1,0 +1,30 @@
+{
+  "phase": "8.18",
+  "title": "Automated Data Quality Monitoring",
+  "status": "IMPLEMENTED_PENDING_CI",
+  "checks": [
+    "metadata_rows",
+    "malformed_metadata_rows",
+    "duplicate_metadata_track_ids",
+    "positive_finite_duration",
+    "nonempty_tags",
+    "unique_tags_per_track",
+    "metadata_license_coverage",
+    "license_decision_consistency"
+  ],
+  "severity": {
+    "PASS": "no detected issue",
+    "WARN": "incomplete evidence or non-critical issue",
+    "FAIL": "integrity or policy inconsistency"
+  },
+  "privacy": [
+    "aggregate_counts_only",
+    "no_track_ids",
+    "no_attribution_text",
+    "no_local_paths"
+  ],
+  "validation": {
+    "tests_added": 6,
+    "cross_platform_ci": "PENDING"
+  }
+}
