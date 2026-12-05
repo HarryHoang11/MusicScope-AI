@@ -49,7 +49,7 @@ def select_train_genre_vocabulary(
     # A one-vs-rest classifier needs both positive and negative examples.
     selected = [
         tag for tag, cnt in counts.most_common()
-        if cnt >= min_support and (n_rows - cnt) >= 2
+        if cnt >= min_support and (n_rows - cnt) >= 3
     ][:top_k]
     return sorted(selected)
 
