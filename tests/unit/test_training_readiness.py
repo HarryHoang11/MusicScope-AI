@@ -129,3 +129,11 @@ def test_report_contains_aggregate_counts_without_track_identifiers():
     serialized = str(result)
     assert "track_1" not in serialized
     assert result["counts"]["metadata_tracks"] == 3
+
+
+def test_split_artist_id_must_match_canonical_metadata():
+    data = valid_inputs()
+    data[1][0] = row("track_1", "artist_forged", "train")
+    result = audit(data)
+    assert result["training_allowed"] is False
+    assert result["artist_identity_mismatches"] == 1
