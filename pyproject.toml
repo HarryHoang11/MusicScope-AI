@@ -7,7 +7,7 @@ name = "musicscope-ai"
 version = "1.0.0"
 description = "MusicScope AI — Independent Music Audio Data Science & Multi-label Machine Learning Research Platform"
 readme = "README.md"
-requires-python = ">=3.11,<3.15"
+requires-python = ">=3.12,<3.15"
 dependencies = [
     "librosa>=1.0.0,<2.0.0",
     "soundfile>=0.13.0,<1.0.0",
