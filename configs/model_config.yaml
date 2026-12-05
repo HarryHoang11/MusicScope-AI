@@ -2,6 +2,20 @@
 
 reproducibility:
   random_state: 42
+  seed_policy:
+    python_random: 42
+    numpy: 42
+    estimator_random_state: 42
+  manifest:
+    schema_version: 1
+    require_dataset_sha256: true
+    require_official_split_id: true
+    capture_library_versions:
+      - "python"
+      - "numpy"
+      - "pandas"
+      - "scikit-learn"
+      - "librosa"
 
 clustering:
   scaler: "StandardScaler"
