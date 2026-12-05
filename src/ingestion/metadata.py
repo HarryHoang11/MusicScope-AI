@@ -144,7 +144,6 @@ def download_official_metadata(
         dest.parent.mkdir(parents=True, exist_ok=True)
         resp = requests.get(url, headers={"User-Agent": "MusicScopeAI-Phase2/1.0"}, timeout=timeout)
         resp.raise_for_status()
-        resp.content  # Response body is intentionally read only after status validation.
         dest.write_bytes(resp.content)
         records.append(
             {
