@@ -80,7 +80,7 @@ def test_extract_pilot_feature_table_blocks_when_pilot_actual_empty(tmp_path: Pa
     # Exercise the zero-verified-track safety gate without requiring ignored local manifests.
     empty_manifest = tmp_path / "pilot_actual.csv"
     empty_manifest.write_text(
-        "track_id,artist_id,local_audio_path,expected_sha256\\n", encoding="utf-8"
+        "track_id,artist_id,local_audio_path,expected_sha256\n", encoding="utf-8"
     )
     with pytest.raises(RuntimeError, match="REAL AUDIO PILOT BLOCKED"):
         extract_pilot_feature_table(
