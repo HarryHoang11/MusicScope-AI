@@ -47,7 +47,7 @@ def evaluate_multilabel_predictions(
         yp = y_pred[:, idx]
         tn, fp, fn, tp = (int(v) for v in cm_all[idx].ravel())
         ap = float("nan")
-        if y_scores is not None and yt.sum() > 0:
+        if y_scores is not None and yt.sum() > 0 and yt.sum() < len(yt):
             ap = float(average_precision_score(yt, y_scores[:, idx]))
             prec_c, rec_c, _ = precision_recall_curve(yt, y_scores[:, idx])
             pr_curves[label] = {
@@ -107,3 +107,50 @@ def compute_threshold_sensitivity(
             }
         )
     return pd.DataFrame(rows)
+
+
+
+def bootstrap_metric_intervals(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    n_bootstrap: int = 1000,
+    confidence_level: float = 0.95,
+    random_state: int = 42,
+) -> dict[str, dict[str, float]]:
+    """Estimate row-bootstrap confidence intervals for held-out multilabel metrics.
+
+    Resampling is performed only on already-held-out predictions; this function
+    does not tune models or thresholds and must not be used to select a model.
+    """
+    y_true = np.asarray(y_true)
+    y_pred = np.asarray(y_pred)
+    if y_true.ndim != 2 or y_pred.shape != y_true.shape:
+        raise ValueError("y_true and y_pred must be 2D arrays with identical shapes.")
+    if y_true.shape[0] < 2:
+        raise ValueError("At least two held-out rows are required for bootstrap intervals.")
+    if n_bootstrap < 100:
+        raise ValueError("n_bootstrap must be at least 100 for a useful interval estimate.")
+    if not 0 < confidence_level < 1:
+        raise ValueError("confidence_level must be strictly between 0 and 1.")
+    rng = np.random.default_rng(random_state)
+    n_rows = y_true.shape[0]
+    micro_f1: list[float] = []
+    macro_f1: list[float] = []
+    hamming: list[float] = []
+    for _ in range(n_bootstrap):
+        indices = rng.integers(0, n_rows, size=n_rows)
+        yt, yp = y_true[indices], y_pred[indices]
+        micro_f1.append(float(f1_score(yt, yp, average="micro", zero_division=0)))
+        macro_f1.append(float(f1_score(yt, yp, average="macro", zero_division=0)))
+        hamming.append(float(hamming_loss(yt, yp)))
+    alpha = (1.0 - confidence_level) / 2.0
+    intervals: dict[str, dict[str, float]] = {}
+    for name, values in (("micro_f1", micro_f1), ("macro_f1", macro_f1), ("hamming_loss", hamming)):
+        intervals[name] = {
+            "lower": float(np.quantile(values, alpha)),
+            "median": float(np.quantile(values, 0.5)),
+            "upper": float(np.quantile(values, 1.0 - alpha)),
+            "confidence_level": float(confidence_level),
+            "n_bootstrap": int(n_bootstrap),
+        }
+    return intervals
