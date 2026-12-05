@@ -50,7 +50,7 @@ jobs:
       - name: Install pinned lock generator
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "pip-tools==7.4.1"
+          python -m pip install "pip-tools==7.7.0"
 
       - name: Generate target-platform lock with hashes
         run: python scripts/generate_dependency_locks.py --output ${{ matrix.lock_file }}
