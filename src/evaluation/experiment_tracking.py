@@ -81,7 +81,7 @@ def build_experiment_record(
         "provenance": {
             "is_synthetic": is_synthetic,
             "audio_verified": audio_verified,
-            "dataset_fingerprint_present": bool(dataset_fingerprint),
+            "dataset_fingerprint_sha256": dataset_fingerprint.lower() if dataset_fingerprint else None,
             "model_artifact_verified": model_artifact_verified,
         },
         "metrics": normalized_metrics,
