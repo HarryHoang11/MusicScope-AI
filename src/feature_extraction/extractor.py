@@ -174,7 +174,10 @@ def extract_pilot_feature_table(
 ) -> pd.DataFrame:
     """Extract Branch A feature table ONLY from verified locally available audio files."""
     if not pilot_actual_csv.is_file():
-        raise FileNotFoundError(f"Verified pilot manifest not found: {pilot_actual_csv}")
+        raise RuntimeError(
+            "REAL AUDIO PILOT BLOCKED: verified pilot manifest is missing. "
+            f"Expected manifest: {pilot_actual_csv}. Refusing to run dataset feature extraction."
+        )
 
     pilot_df = pd.read_csv(pilot_actual_csv)
     if pilot_df.empty:
