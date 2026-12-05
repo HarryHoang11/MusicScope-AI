@@ -24,6 +24,7 @@ from src.feature_extraction.extractor import extract_features_from_file, get_fea
 from src.ingestion.licenses import parse_audio_licenses
 from src.preprocessing.dataset_builder import load_metadata_catalog, load_or_create_synthetic_demo
 from src.reporting.generator import build_provenance_record
+from src.observability.safe_logging import log_safe_exception
 
 ALLOWED_UPLOAD_EXTENSIONS = {".wav", ".mp3", ".flac", ".ogg"}
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50 MB
@@ -168,8 +169,12 @@ def analyze_uploaded_audio_bytes(file_bytes: bytes, filename: str) -> dict[str, 
             tmp_path = Path(tmp.name)
         extracted = extract_features_from_file(tmp_path)
     finally:
-        if tmp_path is not None and tmp_path.exists():
-            tmp_path.unlink(missing_ok=True)
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError as cleanup_error:
+                # A cleanup failure must never hide the original extraction error.
+                log_safe_exception("audio_temp_cleanup_failed", cleanup_error)
 
     return {
         "filename": normalized_name,
