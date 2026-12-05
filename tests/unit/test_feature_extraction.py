@@ -119,3 +119,38 @@ def test_ephemeral_audio_export_is_in_memory_and_omits_original_filename(tmp_pat
     assert "filename" not in csv_bytes.decode("utf-8").splitlines()[0]
     assert not (tmp_path / "exports").exists()
     assert provenance["spotify_data_used"] is False
+
+
+def test_temp_cleanup_failure_does_not_mask_audio_decode_error(tmp_path: Path, monkeypatch, caplog) -> None:
+    import logging
+    import src.services.analytics_service as service
+
+    class FakeTempFile:
+        name = str(tmp_path / "private-upload.wav")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def write(self, _data: bytes) -> int:
+            return len(_data)
+
+    def fail_decode(_path: Path):
+        raise ValueError("private decoder detail and path: C:/private/upload.wav")
+
+    def fail_cleanup(_path: Path, *, missing_ok: bool = False) -> None:
+        raise OSError("private cleanup path detail")
+
+    monkeypatch.setattr(service.tempfile, "NamedTemporaryFile", lambda **_kwargs: FakeTempFile())
+    monkeypatch.setattr(service, "extract_features_from_file", fail_decode)
+    monkeypatch.setattr(Path, "unlink", fail_cleanup)
+
+    with caplog.at_level(logging.ERROR, logger="musicscope.safe"):
+        with pytest.raises(ValueError, match="private decoder detail"):
+            service.analyze_uploaded_audio_bytes(b"audio-bytes", "upload.wav")
+
+    assert "event=audio_temp_cleanup_failed" in caplog.text
+    assert "private cleanup path detail" not in caplog.text
+    assert "C:/private/upload.wav" not in caplog.text
