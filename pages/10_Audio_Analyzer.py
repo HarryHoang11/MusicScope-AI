@@ -13,6 +13,7 @@ from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
 from src.i18n.vi import PAGE_TEXT, format_feature_catalog_vi
+from src.observability.safe_logging import log_safe_exception
 from src.services.analytics_service import (
     analyze_uploaded_audio_bytes,
     build_ephemeral_audio_export,
@@ -63,8 +64,13 @@ else:
         with st.spinner("Đang giải mã và trích xuất 65 đặc trưng âm thanh bằng Librosa..."):
             analysis = analyze_uploaded_audio_bytes(file_bytes, file_name)
     except Exception as exc:
-        # Keep temporary paths and decoder internals out of the public UI.
-        st.error("Không thể phân tích tệp này. Hãy kiểm tra định dạng, dung lượng (≤ 50 MB), thời lượng (≤ 10 phút) và tính toàn vẹn của âm thanh.", icon="❌")
+        # Keep temporary paths and decoder internals out of logs and the public UI.
+        incident_id = log_safe_exception("audio_analysis_failed", exc)
+        st.error(
+            "Không thể phân tích tệp này. Hãy kiểm tra định dạng, dung lượng (≤ 50 MB), thời lượng (≤ 10 phút) và tính toàn vẹn của âm thanh. "
+            f"Mã sự cố: `{incident_id}`.",
+            icon="❌",
+        )
     else:
         val = analysis["validation"]
         y_sig = analysis["waveform"]
