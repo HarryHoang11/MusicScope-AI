@@ -103,7 +103,7 @@ def analyze_posthoc_genre_composition(
     df = pd.DataFrame({"cluster": cluster_labels, "genre_tags": genre_tags_series.fillna("")})
     exploded = (
         df.assign(genre=df["genre_tags"].str.split(r"[|;]"))
-        .explode("genre")
+        .explode("genre", ignore_index=True)
     )
     exploded["genre"] = exploded["genre"].astype(str).str.strip()
     exploded = exploded[exploded["genre"] != ""]
