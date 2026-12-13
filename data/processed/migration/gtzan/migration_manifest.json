@@ -1,0 +1,90 @@
+{
+  "dataset_id": "gtzan",
+  "policy_disposition": "INTERNAL_POC_ONLY",
+  "license_status": "RESEARCH_ONLY_UNCLEAR_COPYRIGHT",
+  "dataset_version": "b28cc067ff6199bd826f5d1a6931458586d64acae7f44b2e882b7a97af057531",
+  "dataset_version_provenance": "verified_local_tar_gz",
+  "metadata_sha256": "4e49bf65b66263fc798e3d0114e9cb4933a8eed3edf26cf42ed3b65ffcb04d21",
+  "migrated_at_utc": "2026-12-13T05:47:20.058712+00:00",
+  "source_root": "D:\\CSA\\MusicScope AI\\data\\backup\\gtzan",
+  "output_dir": "D:\\CSA\\MusicScope AI\\data\\processed\\migration\\gtzan",
+  "sidecars_ignored_before_enumeration": 1012,
+  "reconciliation": {
+    "discovered": 1000,
+    "parsed": 1000,
+    "decoded_pass": 999,
+    "corrupt_failed": 1,
+    "eligible": 984,
+    "rejected": 13,
+    "quarantined": 3,
+    "reconciles_exact": true
+  },
+  "exclusion_counts_by_reason": {
+    "EXACT_SHA_DUPLICATE": 13,
+    "CONFLICTING_LABEL_SHA": 2,
+    "CORRUPT_AUDIO": 1
+  },
+  "eligible_class_distribution": {
+    "blues": 100,
+    "classical": 100,
+    "country": 100,
+    "disco": 99,
+    "hiphop": 98,
+    "jazz": 99,
+    "metal": 92,
+    "pop": 98,
+    "reggae": 99,
+    "rock": 99
+  },
+  "caveats": [
+    "GTZAN lacks upstream artist identifiers (artist_id=None, provenance_status=PARTIAL_MISSING_ARTIST_ID).",
+    "Formal redistribution license does not exist; restricted strictly to non-commercial internal POC experiments.",
+    "Conflicting-label byte-identical pair (metal.00058 & rock.00016) quarantined rather than adjudicated arbitrarily."
+  ],
+  "artifacts": {
+    "canonical_tracks.parquet": {
+      "bytes": 109259,
+      "sha256": "ab96144e2f8f1564dfd8e35f1a94c525769319256c553d143997758c5d4a3f9b"
+    },
+    "canonical_tracks.csv": {
+      "bytes": 579665,
+      "sha256": "55b53ed1764d8c92173a11014967157a37a8d9bf6c14aab8fd57ca3e5e2993b5"
+    },
+    "eligible_tracks.parquet": {
+      "bytes": 108348,
+      "sha256": "2039b0d566a8ec3d82f82f63c28a156d823ff6d86881ded45bf32acd9548c754"
+    },
+    "eligible_tracks.csv": {
+      "bytes": 570154,
+      "sha256": "886741e88e4925039857389d16ef5116c9ef6ac2ad3f25e2c9568605634d13fd"
+    },
+    "rejected_records.parquet": {
+      "bytes": 21275,
+      "sha256": "b1038a28c1236c453f126bb455bd9fa663eab63e6591032451629973a8f39bba"
+    },
+    "rejected_records.csv": {
+      "bytes": 8198,
+      "sha256": "63ec4fed424a41237aa908247b9e7e5ff561d2712d2f57ebe92bd9dece60c1ac"
+    },
+    "quarantined_records.parquet": {
+      "bytes": 20147,
+      "sha256": "7e7792c01407da7b4c488f8915142e1f20fc0def4f7f20a8d7aba24c7f7df81d"
+    },
+    "quarantined_records.csv": {
+      "bytes": 2241,
+      "sha256": "9e888d73128856fe761709e37fd6bc8dc8eeabdfc0d39d1cbdf9bd7224dc149e"
+    },
+    "source_to_canonical_mapping.csv": {
+      "bytes": 175179,
+      "sha256": "59d0993202083c9d97d25b18439b6927de104211ec8fc4dc88d9cef72f6a55e4"
+    },
+    "excluded_sidecars_log.json": {
+      "bytes": 39128,
+      "sha256": "8a6408a3fbe530e7b71fc57696b0b9becf02141fd5bde9d100250e251b8a1a30"
+    },
+    "validation_summary.json": {
+      "bytes": 811,
+      "sha256": "618dd7e84aaf868f3f61e6e94c493ba65d24db0c3761b2d777ba8606c66e8217"
+    }
+  }
+}

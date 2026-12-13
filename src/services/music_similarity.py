@@ -11,6 +11,12 @@ from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import MinMaxScaler, RobustScaler, StandardScaler
 
 from src.feature_extraction.extractor import FEATURE_NAMES
+from src.preprocessing.dataset_builder import (
+    FORBIDDEN_MODEL_COLUMNS,
+    _select_validated_numeric_columns,
+    normalize_column_name,
+    select_model_features,
+)
 
 METADATA_NUMERIC_SIMILARITY_FEATURES: tuple[str, ...] = (
     "duration_seconds",
@@ -19,6 +25,7 @@ METADATA_NUMERIC_SIMILARITY_FEATURES: tuple[str, ...] = (
     "n_mood_theme_tags",
     "n_total_tags",
 )
+_METADATA_SIMILARITY_FORBIDDEN = FORBIDDEN_MODEL_COLUMNS - frozenset(METADATA_NUMERIC_SIMILARITY_FEATURES)
 
 SIMILARITY_SCALER_DOCS: dict[str, dict[str, str]] = {
     "standard": {
@@ -64,16 +71,39 @@ SIMILARITY_METRIC_DOCS: dict[str, dict[str, str]] = {
 }
 
 
-def get_available_similarity_features(df: pd.DataFrame, is_metadata_only: bool = False) -> list[str]:
-    """Chỉ trả về các trường số hợp lệ thực sự tồn tại trong DataFrame (không bịa đặc trưng, không Spotify)."""
-    # Không quét regex SĐT trên tên album/bài hát sáng tạo MTG-Jamendo, nhưng luôn chặn mọi cột nguồn Spotify
+def _enforce_no_spotify_columns(df: pd.DataFrame) -> None:
     spotify_cols = [str(c) for c in df.columns if "spotify" in str(c).lower()]
     if spotify_cols:
         raise ValueError(f"Vi phạm quy tắc cấm dữ liệu Spotify: {spotify_cols}")
 
+
+def _validate_similarity_features(
+    df: pd.DataFrame,
+    feature_cols: list[str] | None,
+    *,
+    is_metadata_only: bool = False,
+) -> pd.DataFrame:
+    """Apply fail-closed canonical leakage firewall before similarity selection or scaling."""
+    _enforce_no_spotify_columns(df)
+    if is_metadata_only:
+        return _select_validated_numeric_columns(
+            df,
+            feature_cols,
+            allowed_features=METADATA_NUMERIC_SIMILARITY_FEATURES,
+            forbidden_columns=_METADATA_SIMILARITY_FORBIDDEN,
+        )
+    return select_model_features(df, feature_cols, allowed_features=FEATURE_NAMES)
+
+
+def get_available_similarity_features(df: pd.DataFrame, is_metadata_only: bool = False) -> list[str]:
+    """Chỉ trả về các trường số hợp lệ thực sự tồn tại trong DataFrame (không bịa đặc trưng, không Spotify)."""
+    _enforce_no_spotify_columns(df)
     candidates = METADATA_NUMERIC_SIMILARITY_FEATURES if is_metadata_only else FEATURE_NAMES
-    available = [c for c in candidates if c in df.columns]
-    return available
+    candidate_norms = {normalize_column_name(c) for c in candidates}
+    if not any(normalize_column_name(col) in candidate_norms for col in df.columns):
+        return []
+    validated_df = _validate_similarity_features(df, None, is_metadata_only=is_metadata_only)
+    return list(validated_df.columns)
 
 
 def _build_scaler(scaler_name: str) -> Any:
@@ -88,28 +118,35 @@ def _build_scaler(scaler_name: str) -> Any:
 
 def prepare_scaled_similarity_pool(
     df: pd.DataFrame,
-    feature_cols: list[str],
+    feature_cols: list[str] | None = None,
     scaler_name: str = "standard",
     reference_split: str | None = "train",
+    *,
+    is_metadata_only: bool = False,
 ) -> dict[str, Any]:
     """Làm sạch, loại track trùng, loại đặc trưng hằng số và khớp scaler chỉ trên tập tham chiếu."""
+    _enforce_no_spotify_columns(df)
     if df.empty:
         return {"valid": False, "reason": "Tập dữ liệu đầu vào rỗng."}
     if "track_id" not in df.columns:
         return {"valid": False, "reason": "Thiếu cột định danh track_id."}
-    if not feature_cols:
+    if feature_cols is not None and not feature_cols:
         return {"valid": False, "reason": "Chưa chọn đặc trưng số hợp lệ nào."}
 
-    work = df.copy()
-    raw_len = len(work)
-    work = work.drop_duplicates(subset=["track_id"], keep="first").reset_index(drop=True)
+    validated_df = _validate_similarity_features(df, feature_cols, is_metadata_only=is_metadata_only)
+    resolved_cols = list(validated_df.columns)
+
+    raw_len = len(df)
+    dedup_df = df.drop_duplicates(subset=["track_id"], keep="first")
+    validated_work = validated_df.loc[dedup_df.index].reset_index(drop=True)
+    work = dedup_df.reset_index(drop=True)
     dup_removed = raw_len - len(work)
 
     # Giữ lại các đặc trưng thực sự tồn tại và không hoàn toàn hằng số
-    numeric_df = work[feature_cols].apply(pd.to_numeric, errors="coerce").replace([np.inf, -np.inf], np.nan)
+    numeric_df = validated_work[resolved_cols].astype(np.float64).replace([np.inf, -np.inf], np.nan)
     kept_cols: list[str] = []
     dropped_const_cols: list[str] = []
-    for col in feature_cols:
+    for col in resolved_cols:
         col_vals = numeric_df[col].dropna()
         if col_vals.empty or float(col_vals.std(ddof=0)) <= 1e-12:
             dropped_const_cols.append(col)
@@ -150,6 +187,8 @@ def prepare_scaled_similarity_pool(
         "ref_mask": ref_mask,
         "scaler_name": scaler_name,
         "fit_scope_note": fit_scope_note,
+        "is_metadata_only": bool(is_metadata_only),
+        "leakage_guard_verified": True,
     }
 
 
@@ -162,10 +201,13 @@ def search_similar_tracks(
     """Tìm Top-K bản nhạc tương đồng trong O(N·d) không tạo ma trận N×N cho dataset lớn."""
     if not pool.get("valid", False):
         return {"valid": False, "reason": pool.get("reason", "Không gian đặc trưng không hợp lệ.")}
+    if pool.get("leakage_guard_verified") is not True:
+        raise ValueError("Leakage guard triggered: similarity pool must pass prepare_scaled_similarity_pool firewall.")
 
     df: pd.DataFrame = pool["df"]
     X: np.ndarray = pool["X_scaled"]
     feat_cols: list[str] = pool["feature_cols"]
+    _validate_similarity_features(df, list(feat_cols), is_metadata_only=bool(pool.get("is_metadata_only", False)))
 
     matches = df.index[df["track_id"].astype(str) == str(query_track_id)].tolist()
     if not matches:

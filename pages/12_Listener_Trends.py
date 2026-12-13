@@ -98,11 +98,11 @@ with st.expander("Kiến trúc 3 Nhóm Nguồn Dữ liệu Tách biệt (Metadat
     with c_sch1:
         st.markdown("**Lược đồ Khảo sát Tự nguyện (`Voluntary Listener Survey`)**")
         s_rows = [{"Trường": k, "Kiểu dữ liệu": v["type"], "Bắt buộc": "Có" if v["required"] else "Không (Tùy chọn)", "Mô tả": v["description"]} for k, v in VOLUNTARY_SURVEY_SCHEMA.items()]
-        st.dataframe(pd.DataFrame(s_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(s_rows), width="stretch", hide_index=True)
     with c_sch2:
         st.markdown("**Lược đồ Phiên Nghe (`Listening Session Records`)**")
         l_rows = [{"Trường": k, "Kiểu dữ liệu": v["type"], "Bắt buộc": "Có" if v["required"] else "Không (Tùy chọn)", "Mô tả": v["description"]} for k, v in LISTENING_SESSION_SCHEMA.items()]
-        st.dataframe(pd.DataFrame(l_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(l_rows), width="stretch", hide_index=True)
 
 with st.expander("Nhóm 1 (Dữ liệu Thật): Tham chiếu Phân bố Thể loại trên Kho MTG-Jamendo (KHÔNG phải sở thích người nghe)", expanded=False):
     base_meta_res = analyze_genre_preferences(pd.DataFrame(), metadata_df=df_meta)
@@ -333,7 +333,7 @@ else:
             key="lt_seg_pca",
         )
         st.markdown("#### Hồ sơ Hành vi Trung bình Theo Nhóm (Chỉ phục vụ kiểm thử UI)")
-        st.dataframe(res_d["profile_df"], use_container_width=True, hide_index=True)
+        st.dataframe(res_d["profile_df"], width="stretch", hide_index=True)
 
     with tab_e:
         res_e = analyze_music_trends(sessions_df, survey_df, min_periods_for_forecast=6)
@@ -380,15 +380,15 @@ else:
         e1, e2, e3 = st.columns(3)
         with e1:
             st.markdown("#### Biến động Thể loại (Nửa đầu vs Nửa sau)")
-            st.dataframe(res_e["trend_delta_df"], use_container_width=True, hide_index=True)
+            st.dataframe(res_e["trend_delta_df"], width="stretch", hide_index=True)
         with e2:
             st.markdown("#### Khung Giờ Nghe Nhạc Tự Báo cáo")
             if not res_e["seasonal_df"].empty:
-                st.dataframe(res_e["seasonal_df"], use_container_width=True, hide_index=True)
+                st.dataframe(res_e["seasonal_df"], width="stretch", hide_index=True)
         with e3:
             st.markdown("#### Change Point Detection (|Z| ≥ 1.8 — Heuristic)")
             if not res_e["change_points_df"].empty:
-                st.dataframe(res_e["change_points_df"], use_container_width=True, hide_index=True)
+                st.dataframe(res_e["change_points_df"], width="stretch", hide_index=True)
             else:
                 st.info("Không ghi nhận tuần biến động đột biến vượt ngưỡng heuristic |Z| ≥ 1.8.")
             st.caption("Ngưỡng |Z| ≥ 1.8 là quy tắc heuristic khám phá trên chuỗi tuần mô phỏng, không phải kiểm định ý nghĩa thống kê p < α.")

@@ -107,7 +107,13 @@ if not sel_feats:
     st.warning("Vui lòng chọn ít nhất 1 đặc trưng hợp lệ để tính độ tương đồng.")
 else:
     with st.spinner("Đang chuẩn hóa đặc trưng & tìm bản nhạc tương đồng..."):
-        pool = prepare_scaled_similarity_pool(df_src, sel_feats, scaler_name=scaler_choice, reference_split="train")
+        pool = prepare_scaled_similarity_pool(
+            df_src,
+            sel_feats,
+            scaler_name=scaler_choice,
+            reference_split="train",
+            is_metadata_only=is_metadata_only,
+        )
         res = search_similar_tracks(pool, query_id, metric=metric_choice, top_k=top_k)
 
     if not res.get("valid", False):
@@ -124,7 +130,7 @@ else:
 
         st.info(res["fit_scope_note"], icon="🛡️")
         st.markdown("## Bảng Xếp hạng Bản nhạc Tương đồng & Giải thích Đặc trưng")
-        st.dataframe(res["results_df"], use_container_width=True, hide_index=True)
+        st.dataframe(res["results_df"], width="stretch", hide_index=True)
 
         tab_bar, tab_hm, tab_pca, tab_rad = st.tabs(
             [

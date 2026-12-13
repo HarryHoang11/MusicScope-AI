@@ -46,14 +46,14 @@ if df_feat is not None:
                     f"- **{doc['label']}** (`{doc['metric']}`): {doc['definition']} "
                     f"*Ý nghĩa:* {doc['practical_meaning']} · *Cách đọc:* {doc['reading_guide']}"
                 )
-        st.dataframe(rename_columns_for_display(desc_df.round(4)), use_container_width=True, hide_index=True)
+        st.dataframe(rename_columns_for_display(desc_df.round(4)), width="stretch", hide_index=True)
 
         norm_df = run_normality_checks(df_feat, selected_cols)
         if not norm_df.empty:
             st.markdown("#### Kiểm định Phân bố Chuẩn (Suy diễn Thăm dò)")
             norm_view = norm_df.copy()
             norm_view["note"] = "Kiểm định suy diễn nhạy cảm với cỡ mẫu lớn; nên kết hợp quan sát biểu đồ phân bố."
-            st.dataframe(rename_columns_for_display(norm_view), use_container_width=True, hide_index=True)
+            st.dataframe(rename_columns_for_display(norm_view), width="stretch", hide_index=True)
 
         col1, col2 = st.columns(2)
         kind_labels = {"histogram": "Biểu đồ tần suất (Histogram)", "boxplot": "Biểu đồ hộp (Boxplot)", "violin": "Biểu đồ Violin"}
@@ -83,7 +83,7 @@ if df_feat is not None:
             m1.metric("Trung bình mẫu (Mean)", f"{ci_res['mean']:.4f}")
             m2.metric("Độ lệch chuẩn (SD)", f"{ci_res['std_dev']:.4f}", "Độ phân tán từng bản nhạc")
             m3.metric("Sai số chuẩn (SE = SD/√n)", f"{ci_res['std_error']:.4f}", f"n={ci_res['n']} | {ci_res['method_used'].split(' ')[0]}")
-            st.dataframe(pd.DataFrame(ci_res["intervals"]).round(4), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(ci_res["intervals"]).round(4), width="stretch", hide_index=True)
             st.caption(ci_res["distinction_note"])
         else:
             st.info(ci_res.get("reason", "Không đủ dữ liệu tính khoảng tin cậy."))

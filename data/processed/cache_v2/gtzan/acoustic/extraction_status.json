@@ -1,0 +1,43 @@
+{
+  "dataset_id": "gtzan",
+  "status": "VERIFIED",
+  "extracted_at_utc": "2026-12-13T05:56:30.931233+00:00",
+  "cache_schema_version": "musicscope_fe_v3_65f_mel64",
+  "extractor_fingerprint": "c126b71d2f02bfc1eee26e668b35f35de91c6308e1a16a218ed20ba0a9b0ca51",
+  "extractor_spec": {
+    "extractor_name": "musicscope_librosa_mel",
+    "extractor_version": "2.1.0",
+    "cache_schema_version": "musicscope_fe_v3_65f_mel64",
+    "target_sample_rate_hz": 22050,
+    "min_duration_s": 1.0,
+    "window_seconds": 30.0,
+    "extract_mel": true,
+    "n_mels": 64,
+    "target_mel_frames": 128,
+    "feature_names_sha256": "93745128a17116310ed5aa95d6cafb80965797b38dab3c6feef1f226f19ceaee",
+    "library_versions": {
+      "librosa": "1.0.1",
+      "numpy": "2.5.5",
+      "soundfile": "0.14.0"
+    }
+  },
+  "decoupled_acoustic_only": true,
+  "target_sample_rate_hz": 22050,
+  "input_candidates": 984,
+  "extracted_count": 984,
+  "failed_count": 0,
+  "cache_hits": 0,
+  "unique_sha256_count": 984,
+  "tempo_reliable_count": 984,
+  "mel_cached": true,
+  "mel_shape": [
+    64,
+    128
+  ],
+  "features_parquet": "D:\\CSA\\MusicScope AI\\data\\processed\\cache_v2\\gtzan\\acoustic\\features.parquet",
+  "failed_tracks_csv": "D:\\CSA\\MusicScope AI\\data\\processed\\cache_v2\\gtzan\\acoustic\\failed_tracks.csv",
+  "mel_npz": "D:\\CSA\\MusicScope AI\\data\\processed\\cache_v2\\gtzan\\acoustic\\mel_spectrograms.npz",
+  "feature_count": 65,
+  "features_sha256": "86cd67179bc38a1642167cf40f5e0e695bd9187af76a520e6f4cea3b79fb8080",
+  "mel_npz_sha256": "202fca5e99a136aa28d01b2bf20e7a4fdccc6dd2c3c353babe16ae5cffeb6442"
+}

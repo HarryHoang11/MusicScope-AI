@@ -137,7 +137,7 @@ with tabs[1]:
         }
     )
     st.caption(f"Đang hiển thị trang {int(page_num)} / {total_pages} ({len(filtered):,} bản nhạc khớp điều kiện).")
-    st.dataframe(display_df, use_container_width=True, hide_index=True)
+    st.dataframe(display_df, width="stretch", hide_index=True)
 
 with tabs[2]:
     licensed_only = filtered[filtered["eligibility_decision"] == "ELIGIBLE"].copy()

@@ -12,7 +12,7 @@ from sklearn.metrics import davies_bouldin_score, silhouette_samples, silhouette
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from src.preprocessing.dataset_builder import assert_no_leakage_columns
+from src.preprocessing.dataset_builder import select_model_features
 
 
 def run_kmeans_k_sweep(
@@ -22,10 +22,10 @@ def run_kmeans_k_sweep(
     n_init: int = 20,
 ) -> tuple[pd.DataFrame, np.ndarray]:
     """Scale numeric features (no labels) and evaluate K-Means across candidate K values."""
-    assert_no_leakage_columns(X_df)
+    X_clean = select_model_features(X_df, list(X_df.columns))
     k_grid = k_values or [2, 3, 4, 5, 6, 7, 8]
     prep = Pipeline([("imputer", SimpleImputer(strategy="median")), ("scaler", StandardScaler())])
-    X_scaled = prep.fit_transform(X_df)
+    X_scaled = prep.fit_transform(X_clean)
 
     rows: list[dict[str, Any]] = []
     n_samples = X_scaled.shape[0]
@@ -55,9 +55,9 @@ def fit_kmeans_clustering(
     n_init: int = 20,
 ) -> dict[str, Any]:
     """Fit K-Means on standardized numeric features without using any genre labels."""
-    assert_no_leakage_columns(X_df)
+    X_clean = select_model_features(X_df, list(X_df.columns))
     prep = Pipeline([("imputer", SimpleImputer(strategy="median")), ("scaler", StandardScaler())])
-    X_scaled = prep.fit_transform(X_df)
+    X_scaled = prep.fit_transform(X_clean)
 
     km = KMeans(n_clusters=n_clusters, n_init=n_init, random_state=random_state)
     labels = km.fit_predict(X_scaled)
@@ -65,7 +65,7 @@ def fit_kmeans_clustering(
     sil_mean = float(silhouette_score(X_scaled, labels)) if len(set(labels)) > 1 else float("nan")
     dbi = float(davies_bouldin_score(X_scaled, labels)) if len(set(labels)) > 1 else float("nan")
 
-    scaled_df = pd.DataFrame(X_scaled, columns=list(X_df.columns), index=X_df.index)
+    scaled_df = pd.DataFrame(X_scaled, columns=list(X_clean.columns), index=X_clean.index)
     scaled_df["cluster"] = labels
     centroids_df = scaled_df.groupby("cluster").mean()
 

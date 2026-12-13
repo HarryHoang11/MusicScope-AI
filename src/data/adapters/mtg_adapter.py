@@ -82,7 +82,10 @@ class MTGJamendoAdapter(BaseDatasetAdapter):
                 "artist_name": work.get("artist_name", work["artist_id"]).astype(str),
                 "title": work.get("track_title", "").astype(str),
                 "audio_path": pd.Series([None] * len(work), index=work.index, dtype="object"),
-                "duration_seconds": pd.to_numeric(work.get("duration", None), errors="coerce"),
+                "duration_seconds": pd.to_numeric(
+                    work["duration_seconds"] if "duration_seconds" in work.columns else work.get("duration", None),
+                    errors="coerce",
+                ),
                 "task_type": "multi_label",
                 "taxonomy_name": "mtg_jamendo_87_genres",
                 "target_labels": genres,

@@ -24,6 +24,9 @@ with c1:
         "Tải lên Tệp Âm thanh (.wav, .mp3, .flac, .ogg | Tối đa 50 MB)",
         type=["wav", "mp3", "flac", "ogg"],
     )
+    st.caption(
+        "Yêu cầu tệp hợp lệ ≥ 1.0 giây (khuyến nghị WAV 22.05 kHz). Khi tệp hợp lệ, hệ thống vừa xuất 65 đặc trưng DSP vừa chạy suy luận thử nghiệm GTZAN POC (`INTERNAL_POC_ONLY`); tệp lỗi hoặc thiếu model sẽ báo lỗi rõ ràng, không dùng dữ liệu tổng hợp thay thế."
+    )
 with c2:
     st.markdown("**Tín hiệu Kiểm thử Thuật toán DSP**")
     use_synth_tone = st.button("Tạo Tệp WAV Sóng hài Kiểm thử (4 giây)")
@@ -74,6 +77,49 @@ else:
         if not analysis["classification_available"]:
             st.warning(analysis["classification_notice"], icon="🚫")
 
+        poc_pred = analysis.get("experimental_poc_prediction") or {}
+        if poc_pred.get("available"):
+            with st.container(border=True):
+                st.markdown(
+                    "**Dự đoán Thử nghiệm 10 Thể loại GTZAN v2 (`[EXPERIMENTAL / INTERNAL POC ONLY — NOT FOR PRODUCTION]`)**"
+                )
+                if is_demo_tone:
+                    st.caption(
+                        "Lưu ý: Đang suy luận trên tín hiệu kiểm thử tổng hợp (440 Hz, ngoài phân phối nhạc thực tế) "
+                        "chỉ để kiểm chứng luồng inference của mô hình `HybridSoftVoting_257d`."
+                    )
+                else:
+                    st.caption(
+                        "Suy luận tức thời bằng mô hình GTZAN Schema v2 (`HybridSoftVoting_257d`, 984 bản thu sạch, "
+                        "`RESEARCH_ONLY_UNCLEAR_COPYRIGHT` / `INTERNAL_POC_ONLY`). Không thay thế mô hình đa nhãn MTG-Jamendo."
+                    )
+                p1, p2, p3 = st.columns(3)
+                render_kpi_card(
+                    p1,
+                    "Thể loại Dự đoán (POC)",
+                    str(poc_pred["predicted_genre"]).upper(),
+                    f"Độ tin cậy: {(poc_pred.get('confidence') or 0.0) * 100:.1f}%",
+                )
+                render_kpi_card(
+                    p2,
+                    "Kiến trúc & Đặc trưng",
+                    str(poc_pred.get("best_model", "HybridSoftVoting_257d")),
+                    f"Input: {poc_pred.get('feature_input', 'hybrid_257d')}",
+                )
+                sha_short = str(poc_pred.get("model_sha256") or "")[:16]
+                render_kpi_card(
+                    p3,
+                    "Phạm vi Pháp lý / SHA-256",
+                    str(poc_pred.get("policy_disposition", "INTERNAL_POC_ONLY")),
+                    f"SHA: {sha_short}..." if sha_short else "Model cục bộ",
+                )
+                top_df = pd.DataFrame(poc_pred.get("top_probabilities", [])[:5])
+                if not top_df.empty:
+                    top_df = top_df.rename(columns={"genre": "Thể loại (GTZAN 10)", "probability": "Xác suất Dự đoán"})
+                    st.dataframe(top_df, width="stretch", hide_index=True)
+        elif poc_pred.get("reason"):
+            st.info(str(poc_pred["reason"]), icon="ℹ️")
+
         k_cols = st.columns(5)
         render_kpi_card(
             k_cols[0],
@@ -97,7 +143,7 @@ else:
         feat_raw = analysis["feature_catalog"].copy()
         feat_raw["extracted_value"] = [round(float(feats[name]), 6) for name in feat_raw["name"]]
         st.markdown("#### Bảng 65 Đặc trưng Âm thanh Đã Trích xuất")
-        st.dataframe(format_feature_catalog_vi(feat_raw), use_container_width=True, hide_index=True)
+        st.dataframe(format_feature_catalog_vi(feat_raw), width="stretch", hide_index=True)
 
         origin_lbl = "TÍN HIỆU KIỂM THỬ TỔNG HỢP (SYNTHETIC)" if is_demo_tone else "ÂM THANH NGƯỜI DÙNG TẢI LÊN TỨC THỜI"
         csv_bytes, _, _, _ = export_table_with_provenance(

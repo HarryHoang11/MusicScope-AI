@@ -1,0 +1,13 @@
+track_a,track_b,label_a,label_b,split_a,split_b,same_label,cross_split,cosine_similarity,high_confidence_flag
+gtzan::pop.00015,gtzan::pop.00022,pop,pop,train,train,True,False,0.999943,True
+gtzan::pop.00047,gtzan::pop.00080,pop,pop,train,train,True,False,0.999907,True
+gtzan::reggae.00073,gtzan::reggae.00074,reggae,reggae,train,test,True,True,0.999786,True
+gtzan::pop.00045,gtzan::pop.00046,pop,pop,train,validation,True,True,0.998985,True
+gtzan::pop.00087,gtzan::pop.00090,pop,pop,test,test,True,False,0.998624,True
+gtzan::pop.00056,gtzan::pop.00059,pop,pop,train,train,True,False,0.997551,True
+gtzan::jazz.00039,gtzan::jazz.00065,jazz,jazz,validation,train,True,True,0.997223,True
+gtzan::jazz.00033,gtzan::jazz.00051,jazz,jazz,test,train,True,True,0.996452,True
+gtzan::pop.00052,gtzan::pop.00057,pop,pop,train,train,True,False,0.994195,False
+gtzan::jazz.00035,gtzan::jazz.00055,jazz,jazz,train,validation,True,True,0.993645,False
+gtzan::jazz.00046,gtzan::jazz.00072,jazz,jazz,train,train,True,False,0.993398,False
+gtzan::disco.00051,gtzan::disco.00070,disco,disco,validation,train,True,True,0.992498,False

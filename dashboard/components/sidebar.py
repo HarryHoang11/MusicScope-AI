@@ -22,7 +22,7 @@ def render_sidebar() -> None:
         # Khi chạy cô lập từng file pages/*.py trong AppTest, fallback sang danh sách điều hướng Markdown.
         try:
             for script_path, icon, label in NAV_PAGES:
-                st.page_link(script_path, label=label, icon=icon, use_container_width=True)
+                st.page_link(script_path, label=label, icon=icon, width="stretch")
         except StreamlitAPIException:
             for _, icon, label in NAV_PAGES:
                 st.markdown(f"- {icon} {label}")
@@ -33,7 +33,8 @@ def render_sidebar() -> None:
             f"- Tổng số bản nhạc siêu dữ liệu: `{st_info.metadata_tracks_count:,}`\n"
             f"- Giấy phép hợp lệ: `{st_info.license_eligible_count:,}`\n"
             f"- Ứng viên Pilot (bucket 10): `{st_info.pilot_candidates_count:,}`\n"
-            f"- Tệp audio cục bộ: `{st_info.local_audio_files_count}` (`{aud_vi}`)"
+            f"- Tệp audio MTG cục bộ: `{st_info.local_audio_files_count}` (`{aud_vi}`)\n"
+            f"- Tập dự phòng GTZAN POC: `984` WAV sạch (`INTERNAL_POC_ONLY`)"
         )
         st.divider()
         st.info(COMMON["sidebar_compliance"], icon="🛡️")

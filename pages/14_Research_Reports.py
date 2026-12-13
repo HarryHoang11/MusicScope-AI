@@ -29,7 +29,7 @@ with st.expander("Danh mục 7 Loại Báo cáo Nghiên cứu Hỗ trợ & Chu�
         {"Mã": k, "Tên báo cáo": v["label"], "Mục tiêu chính": v["objective"]}
         for k, v in REPORT_TYPES.items()
     ]
-    st.dataframe(pd.DataFrame(catalog_rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(catalog_rows), width="stretch", hide_index=True)
 
 cfg1, cfg2, cfg3 = st.columns([2, 1.3, 0.7])
 with cfg1:
@@ -58,7 +58,7 @@ if use_synth_preview:
 run_clicked = st.button(
     "Chạy Pipeline 10 Bước & Sinh Báo cáo Nghiên cứu",
     type="primary",
-    use_container_width=True,
+    width="stretch",
     key="rr_run_pipeline_btn",
 )
 
@@ -104,7 +104,7 @@ else:
             "error": "Lỗi (nếu có)",
         }
     )
-    st.dataframe(steps_df, use_container_width=True, hide_index=True)
+    st.dataframe(steps_df, width="stretch", hide_index=True)
 
     st.markdown("### 2. Xuất Báo cáo Đa Định dạng (Giữ Nguyên Trạng thái Dữ liệu & Tiếng Việt UTF-8)")
     slug = f"musicscope_{bundle['report_type']}"
@@ -115,7 +115,7 @@ else:
             data=bundle["markdown_bytes"],
             file_name=f"{slug}.md",
             mime="text/markdown",
-            use_container_width=True,
+            width="stretch",
         )
     with d2:
         st.download_button(
@@ -123,7 +123,7 @@ else:
             data=bundle["html_bytes"],
             file_name=f"{slug}.html",
             mime="text/html",
-            use_container_width=True,
+            width="stretch",
         )
     with d3:
         st.download_button(
@@ -131,7 +131,7 @@ else:
             data=bundle["pdf_bytes"],
             file_name=f"{slug}.pdf",
             mime="application/pdf",
-            use_container_width=True,
+            width="stretch",
         )
     with d4:
         st.download_button(
@@ -139,7 +139,7 @@ else:
             data=bundle["csv_bytes"] if bundle["csv_bytes"] else b"status\nNO_TABLE\n",
             file_name=f"{slug}_table.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
     with d5:
         st.download_button(
@@ -147,7 +147,7 @@ else:
             data=bundle["json_bytes"],
             file_name=f"{slug}_provenance.json",
             mime="application/json",
-            use_container_width=True,
+            width="stretch",
         )
 
     tab_sec, tab_tbl, tab_prov = st.tabs(
@@ -161,6 +161,6 @@ else:
         if bundle["table_df"].empty:
             st.info("Báo cáo này không có bảng phụ trợ.")
         else:
-            st.dataframe(bundle["table_df"], use_container_width=True, hide_index=True)
+            st.dataframe(bundle["table_df"], width="stretch", hide_index=True)
     with tab_prov:
         st.json(prov)

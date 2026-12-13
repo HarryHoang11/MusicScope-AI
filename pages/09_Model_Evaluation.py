@@ -83,7 +83,7 @@ else:
 
     per_df = res["per_label_df"]
     st.markdown("#### Báo cáo Đánh giá Từng Thể loại Nhạc")
-    st.dataframe(rename_columns_for_display(per_df), use_container_width=True, hide_index=True)
+    st.dataframe(rename_columns_for_display(per_df), width="stretch", hide_index=True)
 
     c1, c2 = st.columns(2)
     with c1:

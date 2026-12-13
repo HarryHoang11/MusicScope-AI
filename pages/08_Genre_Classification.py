@@ -81,7 +81,7 @@ if df_feat is not None:
 
         comp_df = suite["comparison_df"].copy()
         st.markdown("#### Bảng So sánh Hiệu năng Mô hình trên Tập Kiểm thử (Test)")
-        st.dataframe(rename_columns_for_display(comp_df), use_container_width=True, hide_index=True)
+        st.dataframe(rename_columns_for_display(comp_df), width="stretch", hide_index=True)
 
         melted = comp_df.melt(
             id_vars=["model"],
@@ -111,7 +111,7 @@ if df_feat is not None:
             {"Mô hình": name, **{lbl: round(float(t), 3) for lbl, t in zip(suite["vocabulary"], info["thresholds"])}}
             for name, info in suite["models"].items()
         ]
-        st.dataframe(pd.DataFrame(thresh_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(thresh_rows), width="stretch", hide_index=True)
 
         csv_bytes, _, _, _ = export_table_with_provenance(
             comp_df,

@@ -106,6 +106,6 @@ pipeline_df = pd.DataFrame(
         {"Giai đoạn": "Huấn luyện Mô hình Học máy Trên Dữ liệu Thật", "Trạng thái": translate_runtime_status(st_info.ml_experiments_status), "Chi tiết": "Bị chặn cho tới khi Audio Pilot vượt qua kiểm định"},
     ]
 )
-st.dataframe(pipeline_df, use_container_width=True, hide_index=True)
+st.dataframe(pipeline_df, width="stretch", hide_index=True)
 
 render_backup_datasets_overview()

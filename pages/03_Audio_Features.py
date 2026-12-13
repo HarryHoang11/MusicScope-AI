@@ -20,7 +20,7 @@ catalog_vi = format_feature_catalog_vi(catalog_df)
 group_options = ["Tất cả nhóm", *sorted(catalog_vi["Nhóm đặc trưng"].unique().tolist())]
 group_sel = st.selectbox("Lọc Danh mục Đặc trưng theo Nhóm", group_options)
 view_cat = catalog_vi if group_sel == "Tất cả nhóm" else catalog_vi[catalog_vi["Nhóm đặc trưng"] == group_sel]
-st.dataframe(view_cat, use_container_width=True, hide_index=True)
+st.dataframe(view_cat, width="stretch", hide_index=True)
 
 st.divider()
 df_feat, is_synth, origin = require_feature_dataset_or_preview(

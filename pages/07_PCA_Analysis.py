@@ -108,7 +108,7 @@ if df_feat is not None:
 
         st.markdown("#### So sánh Phân cụm K-Means Trước và Sau khi Giảm chiều PCA (Giữ 90% Phương sai)")
         bench = compare_kmeans_before_after_pca(train_df[selected_cols], n_clusters=4, pca_variance=0.90)
-        st.dataframe(rename_columns_for_display(pd.DataFrame([bench])), use_container_width=True, hide_index=True)
+        st.dataframe(rename_columns_for_display(pd.DataFrame([bench])), width="stretch", hide_index=True)
 
         csv_bytes, _, _, _ = export_table_with_provenance(
             var_df,

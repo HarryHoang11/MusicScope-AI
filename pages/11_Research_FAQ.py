@@ -88,9 +88,9 @@ render_kpi_card(
 )
 render_kpi_card(
     k4,
-    "Audio Giải mã & Mô hình Thật",
+    "Audio Giải mã & Mô hình MTG",
     f"{ov['successfully_decoded_audio']}",
-    f"Audio: {translate_runtime_status(st_info.audio_status)} · Huấn luyện thật: Chưa thực hiện",
+    f"MTG Audio: {translate_runtime_status(st_info.audio_status)} · Production models/trained/: Chưa thực hiện",
 )
 
 ctrl_l, ctrl_r = st.columns([3, 2])
@@ -275,7 +275,7 @@ with tab_lic:
         )
         render_plotly_chart(fig_lic, key="faq_license_chart")
 
-    st.dataframe(pd.DataFrame(LICENSE_POLICY_ROWS), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(LICENSE_POLICY_ROWS), width="stretch", hide_index=True)
     _render_citations(("cc_by_nc_sa", "mtg_repo"))
 
 with tab_audio:
@@ -287,8 +287,8 @@ with tab_audio:
     a1, a2, a3, a4 = st.columns(4)
     render_kpi_card(a1, "Ứng viên Pilot Đề xuất", "349", "Train 211 · Val 61 · Test 77")
     render_kpi_card(a2, "Audio Files Đã Giải nén", "0", "Archive .tar chưa có trên đĩa")
-    render_kpi_card(a3, "Track Audio Đã Xác minh", "0", "Real audio decoding: Chưa thực hiện")
-    render_kpi_card(a4, "Huấn luyện Trên Audio Thật", "Chưa thực hiện", "models/trained/ hoàn toàn trống")
+    render_kpi_card(a3, "Track Audio MTG Xác minh", "0", "MTG audio decoding: Chưa thực hiện")
+    render_kpi_card(a4, "Huấn luyện Production (MTG)", "Chưa thực hiện", "models/trained/ hoàn toàn trống")
 
     st.markdown(
         """
@@ -296,10 +296,10 @@ with tab_audio:
         1. **Các đường dẫn CDN chính thức** (`cdn.freesound.org` và chuyển hướng từ `essentia.upf.edu`) trả về **`HTTP 403`**.
         2. **Google Drive IDs trong tệp chính thức (`_gids.txt`)** trả về **`HTTP 404`**, và kho MTG đã tắt tùy chọn `--from gdrive`.
         3. **Zenodo record `10.5281/zenodo.3826813`** chỉ cung cấp `data.zip` (`34,9 MB` metadata archive), **không chứa archive âm thanh cần thiết**.
-        4. **Trạng thái thực thi hiện tại:** Số tệp audio đã giải nén = **`0`**, số track audio đã xác minh = **`0`**, giải mã audio thật (**chưa thực hiện**) và huấn luyện mô hình trên audio thật (**chưa thực hiện**). Dự án tuyệt đối không vượt rào hay tải audio từ nguồn mirror không xác minh bản quyền.
+        4. **Trạng thái thực thi hiện tại:** Kho **MTG-Jamendo**, **FMA Small** và **MagnaTagATune (`HOLD`)** đều có **`0`** tệp audio cục bộ và chưa huấn luyện mô hình production (`models/trained/` trống). Riêng **GTZAN** (`984` WAV thật sạch theo Schema v2) được dùng tách biệt làm **Internal POC (`INTERNAL_POC_ONLY`)** tại `models/experiments/gtzan_v2/` (Trang `01`, `03`, `08`, `09`, `10`). Dự án tuyệt đối không vượt rào hay tải audio từ nguồn mirror không xác minh bản quyền.
         """
     )
-    st.dataframe(pd.DataFrame(AUDIO_ACCESS_ROWS), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(AUDIO_ACCESS_ROWS), width="stretch", hide_index=True)
     _render_citations(("mtg_repo", "mtg_pages", "upf_mtg"))
 
 with tab_synth:
@@ -372,7 +372,7 @@ ref_rows = [
 ]
 st.dataframe(
     pd.DataFrame(ref_rows),
-    use_container_width=True,
+    width="stretch",
     hide_index=True,
     column_config={
         "Đường dẫn chính thức": st.column_config.LinkColumn("Đường dẫn chính thức", display_text="Mở tài liệu ↗"),

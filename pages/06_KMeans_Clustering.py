@@ -131,10 +131,10 @@ if df_feat is not None:
             posthoc = analyze_posthoc_genre_composition(fit_res["labels"], work_df["genre_tags"], top_n_genres=8)
             if not posthoc.empty:
                 posthoc.index = [f"Cụm {i}" for i in posthoc.index]
-                st.dataframe(posthoc, use_container_width=True)
+                st.dataframe(posthoc, width="stretch")
 
         st.markdown("#### Bảng Kích thước Chi tiết")
-        st.dataframe(rename_columns_for_display(fit_res["size_distribution"]), use_container_width=True, hide_index=True)
+        st.dataframe(rename_columns_for_display(fit_res["size_distribution"]), width="stretch", hide_index=True)
 
         clustered_export = work_df[[c for c in ["track_id", "artist_id", "split", "genre_tags"] if c in work_df.columns]].copy()
         clustered_export["cluster_id"] = fit_res["labels"]

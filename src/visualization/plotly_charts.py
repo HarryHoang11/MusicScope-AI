@@ -24,11 +24,11 @@ def apply_scientific_theme(fig: go.Figure, title: str, caption: str = "", height
         font=dict(family="Inter, Segoe UI, Arial, sans-serif", color=TEXT_COLOR, size=12),
         colorway=PALETTE,
         height=height,
-        margin=dict(l=48, r=24, t=72 if caption else 56, b=48),
+        margin=dict(l=52, r=24, t=78 if caption else 56, b=52),
         legend=dict(bgcolor="rgba(17,24,39,0.7)", bordercolor="rgba(148,163,184,0.2)", borderwidth=1),
     )
-    fig.update_xaxes(gridcolor=GRID_COLOR, zerolinecolor=GRID_COLOR)
-    fig.update_yaxes(gridcolor=GRID_COLOR, zerolinecolor=GRID_COLOR)
+    fig.update_xaxes(gridcolor=GRID_COLOR, zerolinecolor=GRID_COLOR, automargin=True)
+    fig.update_yaxes(gridcolor=GRID_COLOR, zerolinecolor=GRID_COLOR, automargin=True)
     return fig
 
 

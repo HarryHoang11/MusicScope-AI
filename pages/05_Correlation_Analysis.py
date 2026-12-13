@@ -67,7 +67,7 @@ if df_feat is not None:
         fdr_view = fdr_df.copy()
         if not fdr_view.empty:
             fdr_view["note"] = "Chỉ phản ánh mức liên kết; tương quan không suy ra nhân quả."
-        st.dataframe(rename_columns_for_display(fdr_view), use_container_width=True, hide_index=True)
+        st.dataframe(rename_columns_for_display(fdr_view), width="stretch", hide_index=True)
 
         if not fdr_df.empty:
             pair_options = [f"{r.feature_a} và {r.feature_b}" for r in fdr_df.head(25).itertuples()]

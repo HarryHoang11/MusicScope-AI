@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -15,45 +16,305 @@ from src.config import (
     RAW_METADATA_DIR,
     SYNTHETIC_DIR,
 )
+from src.data.canonical_schema_v2 import NEW_FORBIDDEN_MODEL_COLUMNS_V2
 from src.feature_extraction.extractor import FEATURE_NAMES
 from src.ingestion.metadata import parse_autotagging_tsv
 
-FORBIDDEN_MODEL_COLUMNS = frozenset(
+TARGET_LABEL_COLUMNS: frozenset[str] = frozenset(
     {
-        "track_id",
-        "artist_id",
-        "album_id",
-        "audio_relative_path",
-        "source_url",
-        "jamendo_track_url",
-        "audio_checksum_sha256",
-        "official_split_id",
-        "split_name",
-        "split",
-        "audio_license_id",
-        "license_category",
-        "license_status",
-        "eligibility_decision",
         "genre_tags",
         "instrument_tags",
         "mood_theme_tags",
         "tags",
-        "duration_seconds",
-        "track_title",
-        "artist_name",
-        "album_name",
-        "release_date",
-        "is_synthetic",
-        "data_origin",
+        "target_labels",
+        "primary_label",
+        "genre_top",
+        "genres",
+        "genres_all",
+        "label",
+        "labels",
+        "target",
+        "targets",
+        "y",
+        "class_id",
+        "class_name",
     }
 )
 
+DATASET_PROVENANCE_COLUMNS: frozenset[str] = frozenset(
+    {
+        "track_id",
+        "artist_id",
+        "album_id",
+        "dataset_id",
+        "clip_id",
+        "track_number",
+        "source_track_id",
+        "artist_uid",
+        "track_uid",
+        "cross_source_cluster_id",
+        "audio_relative_path",
+        "audio_path",
+        "mp3_path",
+        "filepath",
+        "file_path",
+        "source_url",
+        "jamendo_track_url",
+        "url",
+        "original_url",
+        "audio_checksum_sha256",
+        "audio_sha256",
+        "sha256",
+        "checksum",
+        "official_split_id",
+        "split_name",
+        "split",
+        "subset",
+        "task_type",
+        "taxonomy_name",
+        "track_title",
+        "title",
+        "artist_name",
+        "artist",
+        "album_name",
+        "album",
+        "release_date",
+        "n_genre_tags",
+        "n_instrument_tags",
+        "n_mood_theme_tags",
+        "n_total_tags",
+        "is_pilot_candidate",
+        "audio_available_locally",
+        "is_synthetic",
+        "data_origin",
+        "spotify_id",
+        "spotify_uri",
+        "echonest",
+    }
+)
 
-def assert_no_leakage_columns(feature_df: pd.DataFrame) -> None:
-    """Raise ValueError if any forbidden identifier, metadata, split, or target column is in X."""
-    leaked = sorted(col for col in feature_df.columns if col.lower() in FORBIDDEN_MODEL_COLUMNS)
-    if leaked:
-        raise ValueError(f"Leakage guard triggered: forbidden columns in X matrix: {leaked}")
+AUDIO_CACHE_METADATA_COLUMNS: frozenset[str] = frozenset(
+    {
+        "duration_seconds",
+        "duration",
+        "track_duration",
+        "audio_size_bytes",
+        "file_size",
+        "size_bytes",
+        "native_sample_rate_hz",
+        "target_sample_rate_hz",
+        "sample_rate_hz",
+        "is_corrupted",
+        "corruption_reason",
+        "cache_schema_version",
+        "feature_config_id",
+        "extractor_version",
+        "extraction_status",
+        "tempo_reliable",
+        "tempo_stability_score",
+        "segmentstart",
+        "segmentend",
+    }
+)
+
+LICENSE_RIGHTS_COLUMNS: frozenset[str] = frozenset(
+    {
+        "audio_license_id",
+        "license_category",
+        "license_status",
+        "eligibility_decision",
+        "license_url",
+        "license_info",
+        "license",
+        "commercial_allowed",
+        "rights_status",
+    }
+)
+
+ALLOWED_MODEL_FEATURE_COLUMNS: frozenset[str] = frozenset(name.lower() for name in FEATURE_NAMES)
+
+FORBIDDEN_MODEL_COLUMNS: frozenset[str] = (
+    TARGET_LABEL_COLUMNS
+    | DATASET_PROVENANCE_COLUMNS
+    | AUDIO_CACHE_METADATA_COLUMNS
+    | LICENSE_RIGHTS_COLUMNS
+    | NEW_FORBIDDEN_MODEL_COLUMNS_V2
+)
+
+assert ALLOWED_MODEL_FEATURE_COLUMNS.isdisjoint(FORBIDDEN_MODEL_COLUMNS)
+
+
+def normalize_column_name(col: object) -> str:
+    """Normalize feature or metadata column identifier for deterministic comparison."""
+    return str(col).strip().lower()
+
+
+def assert_numeric_non_boolean_features(feature_df: pd.DataFrame) -> None:
+    """Reject boolean, complex, object, and mixed non-numeric columns before model input."""
+    for idx in range(len(feature_df.columns)):
+        col = feature_df.columns[idx]
+        series = feature_df.iloc[:, idx]
+        dtype = series.dtype
+        if pd.api.types.is_bool_dtype(dtype) or pd.api.types.is_complex_dtype(dtype) or not pd.api.types.is_numeric_dtype(dtype):
+            raise TypeError(f"Model feature '{col}' must have numeric non-boolean dtype (got {dtype}).")
+
+
+def assert_no_leakage_columns(
+    feature_df: pd.DataFrame,
+    allowed_features: Iterable[str] = FEATURE_NAMES,
+    *,
+    strict_fail_closed: bool = True,
+) -> None:
+    """Raise ValueError if forbidden metadata/target, duplicate, or unapproved columns appear in X."""
+    allowed_norm = {normalize_column_name(col) for col in allowed_features}
+    seen_norm: dict[str, str] = {}
+    dup_pairs: list[str] = []
+    leaked: list[str] = []
+    unapproved: list[str] = []
+    for col in feature_df.columns:
+        col_str = str(col)
+        col_norm = normalize_column_name(col_str)
+        if col_norm in seen_norm:
+            dup_pairs.append(f"{seen_norm[col_norm]!r} / {col_str!r}")
+        else:
+            seen_norm[col_norm] = col_str
+        if col_norm in FORBIDDEN_MODEL_COLUMNS and col_norm not in allowed_norm:
+            leaked.append(col_str)
+        elif col_norm in FORBIDDEN_MODEL_COLUMNS:
+            leaked.append(col_str)
+        elif strict_fail_closed and col_norm not in allowed_norm:
+            unapproved.append(col_str)
+    if dup_pairs:
+        raise ValueError(f"Ambiguous duplicate column names after normalization: {dup_pairs}")
+    if leaked or unapproved:
+        parts: list[str] = []
+        if leaked:
+            parts.append(f"forbidden={sorted(leaked)}")
+        if unapproved:
+            parts.append(f"unapproved={sorted(unapproved)}")
+        raise ValueError(f"Leakage guard triggered: {', '.join(parts)} columns in X matrix")
+
+
+def _select_validated_numeric_columns(
+    df: pd.DataFrame,
+    feature_cols: Sequence[str] | None,
+    *,
+    allowed_features: Iterable[str],
+    forbidden_columns: frozenset[str],
+    require_all_allowed: bool = False,
+) -> pd.DataFrame:
+    """Shared fail-closed selector enforcing normalized uniqueness, leakage blocklist, allowlist, and non-bool numeric dtypes."""
+    allowed_order = tuple(str(c) for c in allowed_features)
+    allowed_by_norm: dict[str, str] = {}
+    for canon in allowed_order:
+        c_norm = normalize_column_name(canon)
+        if c_norm in allowed_by_norm:
+            raise ValueError(f"Duplicate canonical feature name in allowed_features: {canon!r}")
+        allowed_by_norm[c_norm] = canon
+
+    norm_to_df_indices: dict[str, list[int]] = {}
+    for idx, col in enumerate(df.columns):
+        norm_to_df_indices.setdefault(normalize_column_name(col), []).append(idx)
+
+    selected_pairs: list[tuple[int, str]] = []
+    if feature_cols is None:
+        ambiguous_df = [
+            f"{canon!r} -> {[str(df.columns[i]) for i in norm_to_df_indices[c_norm]]}"
+            for c_norm, canon in allowed_by_norm.items()
+            if len(norm_to_df_indices.get(c_norm, [])) > 1
+        ]
+        if ambiguous_df:
+            raise ValueError(f"Ambiguous duplicate DataFrame columns after normalization: {ambiguous_df}")
+
+        for c_norm, canon in allowed_by_norm.items():
+            if c_norm in norm_to_df_indices:
+                selected_pairs.append((norm_to_df_indices[c_norm][0], canon))
+
+        if not selected_pairs:
+            raise ValueError("No permitted model input features found in DataFrame.")
+        if require_all_allowed and len(selected_pairs) != len(allowed_order):
+            missing = [canon for c_norm, canon in allowed_by_norm.items() if c_norm not in norm_to_df_indices]
+            raise ValueError(f"Missing permitted model features: {missing}")
+    else:
+        raw_reqs = [str(c) for c in feature_cols]
+        if not raw_reqs:
+            raise ValueError("feature_cols must be non-empty.")
+
+        seen_req: dict[str, str] = {}
+        req_norms: list[tuple[str, str]] = []
+        for req in raw_reqs:
+            r_norm = normalize_column_name(req)
+            if r_norm in seen_req:
+                raise ValueError(
+                    f"Duplicate/ambiguous requested feature names after normalization: {seen_req[r_norm]!r} vs {req!r}"
+                )
+            seen_req[r_norm] = req
+            req_norms.append((req, r_norm))
+
+        leaked_req = sorted(req for req, r_norm in req_norms if r_norm in forbidden_columns)
+        unapproved_req = sorted(
+            req for req, r_norm in req_norms if r_norm not in forbidden_columns and r_norm not in allowed_by_norm
+        )
+        if leaked_req or unapproved_req:
+            parts: list[str] = []
+            if leaked_req:
+                parts.append(f"forbidden={leaked_req}")
+            if unapproved_req:
+                parts.append(f"unapproved={unapproved_req}")
+            raise ValueError(f"Leakage guard triggered: {', '.join(parts)} columns in X matrix")
+
+        missing_req: list[str] = []
+        ambiguous_req: list[str] = []
+        for req, r_norm in req_norms:
+            matches = norm_to_df_indices.get(r_norm, [])
+            if not matches:
+                missing_req.append(req)
+            elif len(matches) > 1:
+                ambiguous_req.append(f"{req!r} -> {[str(df.columns[i]) for i in matches]}")
+            else:
+                selected_pairs.append((matches[0], allowed_by_norm[r_norm]))
+
+        if ambiguous_req:
+            raise ValueError(f"Ambiguous duplicate DataFrame columns match requested features: {ambiguous_req}")
+        if missing_req:
+            raise ValueError(f"Missing requested model features: {sorted(missing_req)}")
+        if require_all_allowed:
+            selected_norms = {r_norm for _, r_norm in req_norms}
+            if selected_norms != set(allowed_by_norm):
+                missing_all = sorted(canon for c_norm, canon in allowed_by_norm.items() if c_norm not in selected_norms)
+                raise ValueError(f"Missing required model features: {missing_all}")
+
+    selected_df = df.iloc[:, [idx for idx, _ in selected_pairs]].copy()
+    selected_df.columns = [canon for _, canon in selected_pairs]
+    assert_numeric_non_boolean_features(selected_df)
+
+    for col in selected_df.columns:
+        if isinstance(selected_df[col].dtype, pd.api.extensions.ExtensionDtype):
+            selected_df[col] = pd.Series(
+                selected_df[col].to_numpy(dtype=np.float64, na_value=np.nan),
+                index=selected_df.index,
+                name=col,
+            )
+    return selected_df
+
+
+def select_model_features(
+    df: pd.DataFrame,
+    feature_cols: Sequence[str] | None = None,
+    *,
+    allowed_features: Iterable[str] = FEATURE_NAMES,
+    require_all_allowed: bool = False,
+) -> pd.DataFrame:
+    """Select explicitly permitted numeric non-boolean model features using a fail-closed policy."""
+    selected_df = _select_validated_numeric_columns(
+        df,
+        feature_cols,
+        allowed_features=allowed_features,
+        forbidden_columns=FORBIDDEN_MODEL_COLUMNS,
+        require_all_allowed=require_all_allowed,
+    )
+    assert_no_leakage_columns(selected_df, allowed_features=allowed_features, strict_fail_closed=True)
+    return selected_df
 
 
 def _load_raw_meta_lookup(raw_meta_tsv: Path) -> dict[str, dict[str, str]]:

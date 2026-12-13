@@ -349,7 +349,7 @@ def generate_research_report(
     elif report_type == "music_similarity":
         if use_synthetic_preview and not synth_df.empty:
             feats = get_available_similarity_features(synth_df, is_metadata_only=False)[:10]
-            pool = prepare_scaled_similarity_pool(synth_df, feats, scaler_name="standard", reference_split="train")
+            pool = prepare_scaled_similarity_pool(synth_df, feats, scaler_name="standard", reference_split="train", is_metadata_only=False)
             qid = str(synth_df["track_id"].iloc[0])
             sim_res = search_similar_tracks(pool, qid, metric="cosine", top_k=10)
             data_source_desc = "Dữ liệu mô phỏng 240 bản ghi (chỉ minh họa UI)"
@@ -357,7 +357,7 @@ def generate_research_report(
             sample_size = len(synth_df)
         else:
             feats = get_available_similarity_features(meta_df, is_metadata_only=True)
-            pool = prepare_scaled_similarity_pool(meta_df, feats, scaler_name="standard", reference_split="train")
+            pool = prepare_scaled_similarity_pool(meta_df, feats, scaler_name="standard", reference_split="train", is_metadata_only=True)
             qid = str(meta_df["track_id"].iloc[0])
             sim_res = search_similar_tracks(pool, qid, metric="cosine", top_k=10)
             data_status_str = "METADATA-BASED ANALYSIS — NOT REAL AUDIO ANALYSIS | REAL AUDIO FEATURES NOT AVAILABLE"
@@ -613,7 +613,7 @@ def run_reproducible_research_pipeline(
         "error": None,
     })
     # 5. Similarity Analysis
-    pool = prepare_scaled_similarity_pool(clean_meta, list(feats), scaler_name="standard", reference_split="train")
+    pool = prepare_scaled_similarity_pool(clean_meta, list(feats), scaler_name="standard", reference_split="train", is_metadata_only=True)
     sim = search_similar_tracks(pool, str(clean_meta["track_id"].iloc[0]), metric="cosine", top_k=5)
     steps.append({
         "step_no": 5,

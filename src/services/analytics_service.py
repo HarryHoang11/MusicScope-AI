@@ -161,6 +161,14 @@ def analyze_uploaded_audio_bytes(file_bytes: bytes, filename: str) -> dict[str, 
         if tmp_path is not None and tmp_path.exists():
             tmp_path.unlink(missing_ok=True)
 
+    from src.classification.gtzan_v2_trainer import predict_gtzan_v2_poc_from_waveform
+
+    poc_prediction = predict_gtzan_v2_poc_from_waveform(
+        extracted["waveform"],
+        int(extracted["sample_rate_hz"]),
+        extracted["features"],
+    )
+
     return {
         "filename": filename,
         "validation": extracted["validation"],
@@ -174,6 +182,7 @@ def analyze_uploaded_audio_bytes(file_bytes: bytes, filename: str) -> dict[str, 
             if not st.trained_model_available
             else "Đã có mô hình phân loại xác minh"
         ),
+        "experimental_poc_prediction": poc_prediction,
     }
 
 

@@ -24,7 +24,7 @@ from sklearn.svm import LinearSVC
 
 from src.config import inspect_platform_status
 from src.evaluation.metrics import evaluate_multilabel_predictions
-from src.preprocessing.dataset_builder import assert_no_leakage_columns
+from src.preprocessing.dataset_builder import select_model_features
 
 
 def parse_genre_lists(series: pd.Series) -> list[list[str]]:
@@ -214,20 +214,22 @@ def train_and_evaluate_multilabel_suite(
     elif not allow_synthetic:
         raise RuntimeError("Pass allow_synthetic=True explicitly when running synthetic verification fixtures.")
 
-    required_cols = {"split", "track_id", "artist_id", "genre_tags", *feature_cols}
-    missing_cols = sorted(required_cols.difference(df.columns))
-    if missing_cols:
-        raise ValueError(f"Dataset is missing required columns: {missing_cols}")
-    if not feature_cols or len(feature_cols) != len(set(feature_cols)):
+    required_meta_cols = {"split", "track_id", "artist_id", "genre_tags"}
+    missing_meta = sorted(required_meta_cols.difference(df.columns))
+    if missing_meta:
+        raise ValueError(f"Dataset is missing required columns: {missing_meta}")
+    if not feature_cols:
         raise ValueError("feature_cols must be non-empty and contain no duplicates.")
-    if not all(pd.api.types.is_numeric_dtype(df[col]) for col in feature_cols):
-        raise TypeError("All model feature columns must be numeric.")
     assert_artist_and_track_disjoint(df)
-    assert_no_leakage_columns(df[feature_cols])
+    X_validated_all = select_model_features(df, list(feature_cols))
+    validated_cols = list(X_validated_all.columns)
 
-    train_df = df[df["split"] == "train"].copy()
-    val_df = df[df["split"] == "validation"].copy()
-    test_df = df[df["split"] == "test"].copy()
+    train_mask = df["split"] == "train"
+    val_mask = df["split"] == "validation"
+    test_mask = df["split"] == "test"
+    train_df = df[train_mask].copy()
+    val_df = df[val_mask].copy()
+    test_df = df[test_mask].copy()
     if train_df.empty or val_df.empty or test_df.empty:
         raise ValueError("Train, validation, and test partitions must all be non-empty.")
 
@@ -240,9 +242,9 @@ def train_and_evaluate_multilabel_suite(
     Y_va_all, _, mask_va = encode_multilabel_targets(parse_genre_lists(val_df["genre_tags"]), vocab)
     Y_te_all, _, mask_te = encode_multilabel_targets(parse_genre_lists(test_df["genre_tags"]), vocab)
 
-    X_tr, Y_tr = train_df.loc[mask_tr, feature_cols], Y_tr_all[mask_tr]
-    X_va, Y_va = val_df.loc[mask_va, feature_cols], Y_va_all[mask_va]
-    X_te, Y_te = test_df.loc[mask_te, feature_cols], Y_te_all[mask_te]
+    X_tr, Y_tr = X_validated_all.loc[train_df.index].loc[mask_tr], Y_tr_all[mask_tr]
+    X_va, Y_va = X_validated_all.loc[val_df.index].loc[mask_va], Y_va_all[mask_va]
+    X_te, Y_te = X_validated_all.loc[test_df.index].loc[mask_te], Y_te_all[mask_te]
     if len(X_tr) < 2 or len(X_va) == 0 or len(X_te) == 0:
         raise ValueError(
             "After closed-set label filtering, train needs at least 2 rows and "
@@ -292,7 +294,7 @@ def train_and_evaluate_multilabel_suite(
         "trained_at_utc": datetime.now(timezone.utc).isoformat(),
         "random_state": random_state,
         "vocabulary": vocab,
-        "feature_columns": list(feature_cols),
+        "feature_columns": validated_cols,
         "partition_counts": {"train": int(len(X_tr)), "validation": int(len(X_va)), "test": int(len(X_te))},
         "comparison_df": pd.DataFrame(comparison_rows),
         "models": results,

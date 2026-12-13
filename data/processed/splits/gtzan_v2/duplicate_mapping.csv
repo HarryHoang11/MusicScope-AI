@@ -1,0 +1,17 @@
+source_record_id,track_id,dataset_track_id,native_genre,audio_status,audio_sha256,disposition,canonical_track_id,is_eligible,exclusion_reason,validation_error
+genres/disco/disco.00099.wav,gtzan::disco.00099,disco.00099,disco,PASS,3496655d22b1ea1efd55457192b5a78547e71c868dc952dccef883191569804f,REJECTED_DUPLICATE,gtzan::disco.00098,False,EXACT_SHA_DUPLICATE,
+genres/hiphop/hiphop.00045.wav,gtzan::hiphop.00045,hiphop.00045,hiphop,PASS,f6e83c68d87414dd6bb5463cba622b005c6f0becadddeb61ac988d2ff2af0685,REJECTED_DUPLICATE,gtzan::hiphop.00039,False,EXACT_SHA_DUPLICATE,
+genres/hiphop/hiphop.00078.wav,gtzan::hiphop.00078,hiphop.00078,hiphop,PASS,44fd895ac99797974552a10640f9be9d11742f536ed87ef19d0329834a48d41a,REJECTED_DUPLICATE,gtzan::hiphop.00076,False,EXACT_SHA_DUPLICATE,
+genres/jazz/jazz.00054.wav,gtzan::jazz.00054,jazz.00054,jazz,FAIL_SOUNDFILE_DECODE,eb8be6097ee1f32965fb9545cb1621b4685e4b0d44c6584cf0ab97d244ad535f,QUARANTINED_CORRUPT,,False,CORRUPT_AUDIO,"SoundFile failed: LibsndfileError(149, ""Error opening 'D:\\\\CSA\\\\MusicScope AI\\\\data\\\\backup\\\\gtzan\\\\genres\\\\jazz\\\\jazz.00054.wav': "")"
+genres/metal/metal.00058.wav,gtzan::metal.00058,metal.00058,metal,PASS,56e2b93b263a1f29ced0090d615d40755e9dc19b8066234355cfbb4ffcc2f019,QUARANTINED_CONFLICTING_LABEL,,False,CONFLICTING_LABEL_SHA,
+genres/metal/metal.00061.wav,gtzan::metal.00061,metal.00061,metal,PASS,e73f27709990c875796c260f6900b3bfd60824f09d581638b3fad8a52dbacbbd,REJECTED_DUPLICATE,gtzan::metal.00040,False,EXACT_SHA_DUPLICATE,
+genres/metal/metal.00062.wav,gtzan::metal.00062,metal.00062,metal,PASS,d154129cb75855326d94b47cc1aae0e460187b452494aad895514d445f362a22,REJECTED_DUPLICATE,gtzan::metal.00041,False,EXACT_SHA_DUPLICATE,
+genres/metal/metal.00063.wav,gtzan::metal.00063,metal.00063,metal,PASS,903b6ec068ed2186a45fdb6b2fe2e54b48980a7b03487bf20cbaae39b34ecbf8,REJECTED_DUPLICATE,gtzan::metal.00042,False,EXACT_SHA_DUPLICATE,
+genres/metal/metal.00064.wav,gtzan::metal.00064,metal.00064,metal,PASS,b208f62da73a46e53b196e4997303269d6a93769b84bc5d1752627d0991b08f2,REJECTED_DUPLICATE,gtzan::metal.00043,False,EXACT_SHA_DUPLICATE,
+genres/metal/metal.00065.wav,gtzan::metal.00065,metal.00065,metal,PASS,d7a7a94ac76dd141c4a99aef660336f48a6e504562a8972116cd0518eb87ee44,REJECTED_DUPLICATE,gtzan::metal.00044,False,EXACT_SHA_DUPLICATE,
+genres/metal/metal.00066.wav,gtzan::metal.00066,metal.00066,metal,PASS,4de67c0fd52ad616a56a790916ab2a895893cde730d916b935b4b07e1fcae2a0,REJECTED_DUPLICATE,gtzan::metal.00045,False,EXACT_SHA_DUPLICATE,
+genres/metal/metal.00094.wav,gtzan::metal.00094,metal.00094,metal,PASS,d15db60c6d1f784d0fa837d150c9ea536115ae03983d820d3c97a8d9e7f8ed3f,REJECTED_DUPLICATE,gtzan::metal.00034,False,EXACT_SHA_DUPLICATE,
+genres/pop/pop.00060.wav,gtzan::pop.00060,pop.00060,pop,PASS,b1ce65d61443db6d5a7821490332b1f71c6597fbdd37e87ee2acdbcd882d8aa0,REJECTED_DUPLICATE,gtzan::pop.00054,False,EXACT_SHA_DUPLICATE,
+genres/pop/pop.00071.wav,gtzan::pop.00071,pop.00071,pop,PASS,2301f6e86dfd5bb4d58cf5bd6bacdf1a1c6e3aa727dfd366afd85c7d63aad8bf,REJECTED_DUPLICATE,gtzan::pop.00067,False,EXACT_SHA_DUPLICATE,
+genres/reggae/reggae.00082.wav,gtzan::reggae.00082,reggae.00082,reggae,PASS,f5bbaba83167c97f12dd477fadf436f1e32b4279efad43cf4771770a46f4857b,REJECTED_DUPLICATE,gtzan::reggae.00081,False,EXACT_SHA_DUPLICATE,
+genres/rock/rock.00016.wav,gtzan::rock.00016,rock.00016,rock,PASS,56e2b93b263a1f29ced0090d615d40755e9dc19b8066234355cfbb4ffcc2f019,QUARANTINED_CONFLICTING_LABEL,,False,CONFLICTING_LABEL_SHA,

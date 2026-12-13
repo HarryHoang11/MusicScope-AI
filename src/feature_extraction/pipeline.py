@@ -6,6 +6,8 @@ from concurrent.futures import ProcessPoolExecutor
 import hashlib
 import json
 import logging
+import os
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -17,6 +19,14 @@ import soundfile as sf
 
 from src.audio.validator import _compute_sha256
 from src.config import PROJECT_ROOT
+from src.data.atomic_io import (
+    atomic_write_csv,
+    atomic_write_npz,
+    atomic_write_parquet,
+    atomic_write_text,
+    sha256_file,
+)
+from src.data.canonical_schema_v2 import assert_no_synthetic_records
 from src.feature_extraction.extractor import (
     FEATURE_NAMES,
     extract_features_from_waveform,
@@ -25,7 +35,40 @@ from src.feature_extraction.extractor import (
 
 logger = logging.getLogger(__name__)
 
-CACHE_SCHEMA_VERSION = "musicscope_fe_v2_65f_mel64"
+CACHE_SCHEMA_VERSION = "musicscope_fe_v3_65f_mel64"
+EXTRACTOR_NAME = "musicscope_librosa_mel"
+EXTRACTOR_CODE_VERSION = "2.1.0"
+
+
+def compute_extractor_fingerprint(
+    *,
+    target_sr: int = 22050,
+    min_duration_s: float = 1.0,
+    window_seconds: float = 30.0,
+    extract_mel: bool = True,
+    n_mels: int = 64,
+    target_mel_frames: int = 128,
+) -> tuple[str, dict[str, Any]]:
+    """Compute deterministic SHA-256 fingerprint over all extractor settings and library versions."""
+    spec = {
+        "extractor_name": EXTRACTOR_NAME,
+        "extractor_version": EXTRACTOR_CODE_VERSION,
+        "cache_schema_version": CACHE_SCHEMA_VERSION,
+        "target_sample_rate_hz": int(target_sr),
+        "min_duration_s": float(min_duration_s),
+        "window_seconds": float(window_seconds),
+        "extract_mel": bool(extract_mel),
+        "n_mels": int(n_mels) if extract_mel else 0,
+        "target_mel_frames": int(target_mel_frames) if extract_mel else 0,
+        "feature_names_sha256": hashlib.sha256("|".join(FEATURE_NAMES).encode("utf-8")).hexdigest(),
+        "library_versions": {
+            "librosa": librosa.__version__,
+            "numpy": np.__version__,
+            "soundfile": sf.__version__,
+        },
+    }
+    digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode("utf-8")).hexdigest()
+    return digest, spec
 
 
 def compute_tempo_reliability(
@@ -210,6 +253,9 @@ def _extract_single_track_payload(
             if extract_mel
             else None
         )
+        if mel_tensor is not None:
+            if mel_tensor.shape != (n_mels, target_mel_frames) or not bool(np.all(np.isfinite(mel_tensor))):
+                raise ValueError(f"Invalid Mel spectrogram tensor shape/finiteness: {mel_tensor.shape}")
     except Exception as exc:
         return (
             False,
@@ -263,14 +309,27 @@ def extract_and_cache_dataset_features(
     max_tracks: int | None = None,
     force_recompute: bool = False,
     n_workers: int = 1,
+    acoustic_only: bool = False,
+    source_root: Path | None = None,
+    cache_subdir: str | None = None,
 ) -> dict[str, Any]:
-    """Extract 65 Librosa features + optional log-Mel spectrograms with caching & strict error logging."""
-    cache_dir = get_dataset_cache_dir(dataset_id, cache_root=cache_root)
+    """Extract 65 Librosa features + optional log-Mel spectrograms with cryptographic (audio_sha256, extractor_fingerprint) caching & atomic writes."""
+    assert_no_synthetic_records(catalog_df, dataset_id=dataset_id, context="extract_and_cache_dataset_features")
+    cache_dir = get_dataset_cache_dir(cache_subdir if cache_subdir else dataset_id, cache_root=cache_root)
     cache_dir.mkdir(parents=True, exist_ok=True)
     features_parquet = cache_dir / "features.parquet"
     failed_csv = cache_dir / "failed_tracks.csv"
     mel_npz = cache_dir / "mel_spectrograms.npz"
     status_json = cache_dir / "extraction_status.json"
+
+    extractor_fingerprint, fingerprint_spec = compute_extractor_fingerprint(
+        target_sr=target_sr,
+        min_duration_s=min_duration_s,
+        window_seconds=window_seconds,
+        extract_mel=extract_mel,
+        n_mels=n_mels,
+        target_mel_frames=target_mel_frames,
+    )
 
     work = catalog_df.copy()
     if "audio_path" not in work.columns:
@@ -279,19 +338,27 @@ def extract_and_cache_dataset_features(
     if max_tracks is not None:
         work = work.head(max_tracks).copy()
 
-    existing_by_tid: dict[str, dict[str, Any]] = {}
-    existing_mel: dict[str, np.ndarray] = {}
+    # Load existing cache entries ONLY if both (audio_sha256, extractor_fingerprint) match
+    existing_by_key: dict[tuple[str, str], dict[str, Any]] = {}
+    existing_mel_by_tid: dict[str, np.ndarray] = {}
     if not force_recompute and features_parquet.is_file():
         try:
             prev_df = pd.read_parquet(features_parquet)
-            if "track_id" in prev_df.columns and "cache_schema_version" in prev_df.columns:
-                valid_prev = prev_df[prev_df["cache_schema_version"] == CACHE_SCHEMA_VERSION]
+            req_cache_cols = {"audio_sha256", "extractor_fingerprint", "cache_schema_version", "track_id", *FEATURE_NAMES}
+            if req_cache_cols.issubset(prev_df.columns):
+                valid_prev = prev_df[
+                    (prev_df["cache_schema_version"] == CACHE_SCHEMA_VERSION)
+                    & (prev_df["extractor_fingerprint"] == extractor_fingerprint)
+                ]
                 for rec in valid_prev.to_dict(orient="records"):
-                    existing_by_tid[str(rec["track_id"])] = rec
+                    key = (str(rec["audio_sha256"]), str(rec["extractor_fingerprint"]))
+                    existing_by_key[key] = rec
             if extract_mel and mel_npz.is_file():
                 with np.load(mel_npz) as npz:
                     for k in npz.files:
-                        existing_mel[str(k)] = npz[k]
+                        arr = npz[k]
+                        if arr.shape == (n_mels, target_mel_frames) and bool(np.all(np.isfinite(arr))):
+                            existing_mel_by_tid[str(k)] = arr
         except Exception as exc:
             logger.warning("Ignoring stale/unreadable feature cache for %s: %r", dataset_id, exc)
 
@@ -303,35 +370,63 @@ def extract_and_cache_dataset_features(
 
     for rec in work.to_dict(orient="records"):
         tid = str(rec["track_id"])
-        audio_path = Path(str(rec["audio_path"]))
+        raw_p = Path(str(rec["audio_path"]))
+        resolved_p = raw_p if raw_p.is_absolute() or source_root is None else (Path(source_root) / raw_p)
+        rec_exec = dict(rec)
+        rec_exec["audio_path"] = str(resolved_p)
 
-        cached_rec = existing_by_tid.get(tid)
-        if (
-            cached_rec is not None
-            and audio_path.is_file()
-            and int(cached_rec.get("audio_size_bytes", -1)) == audio_path.stat().st_size
-            and (not extract_mel or tid in existing_mel)
-        ):
-            rows.append(cached_rec)
-            if extract_mel and tid in existing_mel:
-                mel_tensors[tid] = existing_mel[tid]
+        actual_sha: str | None = None
+        if resolved_p.is_file() and existing_by_key:
+            actual_sha = _compute_sha256(resolved_p)
+            # Also verify upstream declared SHA if supplied on Schema v2 input
+            decl_sha = rec.get("audio_sha256")
+            if isinstance(decl_sha, str) and decl_sha.strip() and decl_sha.strip().lower() != actual_sha:
+                failed_rows.append(
+                    {
+                        "track_id": tid,
+                        "dataset_id": dataset_id,
+                        "audio_path": str(resolved_p),
+                        "status": "FAIL_CHECKSUM",
+                        "error": f"Audio SHA-256 mismatch against declared canonical hash ({actual_sha} != {decl_sha})",
+                    }
+                )
+                continue
+
+        cached_rec = existing_by_key.get((actual_sha or "", extractor_fingerprint)) if actual_sha else None
+        mel_ok = (not extract_mel) or (
+            cached_rec is not None and str(cached_rec.get("track_id", "")) in existing_mel_by_tid
+        )
+        if cached_rec is not None and mel_ok:
+            hit_row = dict(cached_rec)
+            hit_row["track_id"] = tid
+            hit_row["audio_path"] = str(raw_p if acoustic_only else resolved_p)
+            rows.append(hit_row)
+            if extract_mel:
+                prev_tid = str(cached_rec["track_id"])
+                mel_tensors[tid] = existing_mel_by_tid[prev_tid]
             cache_hits += 1
             continue
 
         pending_tasks.append(
-            (rec, dataset_id, target_sr, min_duration_s, window_seconds, extract_mel, n_mels, target_mel_frames)
+            (rec_exec, dataset_id, target_sr, min_duration_s, window_seconds, extract_mel, n_mels, target_mel_frames)
         )
 
     if pending_tasks:
-        if n_workers > 1 and len(pending_tasks) >= 4:
+        main_mod = sys.modules.get("__main__")
+        main_file = str(getattr(main_mod, "__file__", "") or "")
+        can_spawn = bool(main_file and main_file not in {"<stdin>", "<string>"} and Path(main_file).is_file())
+        if n_workers > 1 and len(pending_tasks) >= 4 and can_spawn:
             with ProcessPoolExecutor(max_workers=n_workers) as pool:
                 results_iter = pool.map(_extract_single_track_payload, pending_tasks, chunksize=8)
                 results = list(results_iter)
         else:
+            if n_workers > 1 and not can_spawn:
+                logger.info("ProcessPoolExecutor skipped on non-file Windows __main__ (%r); running deterministically in-process.", main_file)
             results = [_extract_single_track_payload(t) for t in pending_tasks]
 
         for ok_item, payload, mel_arr in results:
             if ok_item:
+                payload["extractor_fingerprint"] = extractor_fingerprint
                 rows.append(payload)
                 if extract_mel and mel_arr is not None:
                     mel_tensors[str(payload["track_id"])] = mel_arr
@@ -339,31 +434,61 @@ def extract_and_cache_dataset_features(
                 failed_rows.append(payload)
 
     df_features = pd.DataFrame(rows)
+    if not df_features.empty and acoustic_only:
+        acoustic_cols = [
+            "track_id",
+            "dataset_id",
+            "audio_path",
+            "audio_sha256",
+            "audio_size_bytes",
+            "native_sample_rate_hz",
+            "target_sample_rate_hz",
+            "duration_seconds",
+            "tempo_reliable",
+            "tempo_stability_score",
+            "cache_schema_version",
+            "extractor_fingerprint",
+            *FEATURE_NAMES,
+        ]
+        df_features = df_features[acoustic_cols].copy()
+
+    # Numerical finiteness & alignment guard BEFORE any atomic write
+    if not df_features.empty:
+        feat_vals = df_features[list(FEATURE_NAMES)].to_numpy(dtype=np.float64)
+        if not bool(np.all(np.isfinite(feat_vals))):
+            raise ValueError("Extracted acoustic feature table contains non-finite values.")
+        if extract_mel and set(df_features["track_id"].astype(str)) != set(mel_tensors.keys()):
+            raise AssertionError("Mel spectrogram keys do not align 1-to-1 with extracted tabular rows.")
+
     df_failed = pd.DataFrame(
         failed_rows,
         columns=["track_id", "dataset_id", "audio_path", "status", "error"],
     )
 
     if not df_features.empty:
-        df_features.to_parquet(features_parquet, index=False)
+        atomic_write_parquet(df_features, features_parquet)
     elif features_parquet.is_file() and force_recompute:
         features_parquet.unlink()
 
-    df_failed.to_csv(failed_csv, index=False)
+    atomic_write_csv(df_failed, failed_csv)
 
     if extract_mel and mel_tensors:
-        np.savez_compressed(mel_npz, **mel_tensors)
+        atomic_write_npz(mel_tensors, mel_npz)
 
     status_payload = {
         "dataset_id": dataset_id,
         "status": "VERIFIED" if len(df_features) > 0 else ("FAILED_ALL" if len(df_failed) > 0 else "NO_AUDIO_INPUT"),
         "extracted_at_utc": datetime.now(timezone.utc).isoformat(),
         "cache_schema_version": CACHE_SCHEMA_VERSION,
+        "extractor_fingerprint": extractor_fingerprint,
+        "extractor_spec": fingerprint_spec,
+        "decoupled_acoustic_only": bool(acoustic_only),
         "target_sample_rate_hz": int(target_sr),
         "input_candidates": int(len(work)),
         "extracted_count": int(len(df_features)),
         "failed_count": int(len(df_failed)),
         "cache_hits": int(cache_hits),
+        "unique_sha256_count": int(df_features["audio_sha256"].nunique()) if not df_features.empty else 0,
         "tempo_reliable_count": int(df_features["tempo_reliable"].sum()) if not df_features.empty else 0,
         "mel_cached": bool(extract_mel and len(mel_tensors) > 0),
         "mel_shape": [int(n_mels), int(target_mel_frames)] if extract_mel and mel_tensors else None,
@@ -371,7 +496,66 @@ def extract_and_cache_dataset_features(
         "failed_tracks_csv": str(failed_csv),
         "mel_npz": str(mel_npz) if (extract_mel and mel_npz.is_file()) else None,
         "feature_count": len(FEATURE_NAMES),
-        "features_sha256": hashlib.sha256(features_parquet.read_bytes()).hexdigest() if features_parquet.is_file() else None,
+        "features_sha256": sha256_file(features_parquet) if features_parquet.is_file() else None,
+        "mel_npz_sha256": sha256_file(mel_npz) if (extract_mel and mel_npz.is_file()) else None,
     }
-    status_json.write_text(json.dumps(status_payload, indent=2), encoding="utf-8")
+    atomic_write_text(status_json, json.dumps(status_payload, indent=2))
     return status_payload
+
+
+def extract_v2_acoustic_cache(
+    dataset_id: str = "gtzan",
+    *,
+    eligible_parquet: Path | None = None,
+    source_root: Path | None = None,
+    cache_root: Path | None = None,
+    force_recompute: bool = False,
+    n_workers: int = 4,
+) -> dict[str, Any]:
+    """Build decoupled v2 acoustic cache keyed by (audio_sha256, extractor_fingerprint) from verified Schema v2 eligible rows."""
+    mig_pq = Path(eligible_parquet) if eligible_parquet is not None else (
+        PROJECT_ROOT / "data" / "processed" / "migration" / dataset_id / "eligible_tracks.parquet"
+    )
+    src_dir = Path(source_root) if source_root is not None else (PROJECT_ROOT / "data" / "backup" / dataset_id)
+    v2_root = Path(cache_root) if cache_root is not None else (PROJECT_ROOT / "data" / "processed" / "cache_v2")
+
+    df_elig = pd.read_parquet(mig_pq)
+    assert_no_synthetic_records(df_elig, dataset_id=dataset_id, context="extract_v2_acoustic_cache")
+    if not bool(df_elig["is_eligible"].all()):
+        raise AssertionError("Refusing to populate acoustic feature cache from ineligible canonical rows.")
+
+    # Verify every track's raw audio bytes match canonical migration SHA-256 BEFORE extracting features
+    for row in df_elig[["track_id", "audio_path", "audio_sha256"]].itertuples(index=False):
+        ap = src_dir / str(row.audio_path)
+        if not ap.is_file() or _compute_sha256(ap) != str(row.audio_sha256):
+            raise AssertionError(f"Audio byte integrity failure before cache generation on {row.track_id}")
+
+    status = extract_and_cache_dataset_features(
+        dataset_id=dataset_id,
+        catalog_df=df_elig,
+        cache_root=v2_root,
+        target_sr=22050,
+        min_duration_s=1.0,
+        window_seconds=30.0,
+        extract_mel=True,
+        n_mels=64,
+        target_mel_frames=128,
+        force_recompute=force_recompute,
+        n_workers=n_workers,
+        acoustic_only=True,
+        source_root=src_dir,
+        cache_subdir=f"{dataset_id}/acoustic",
+    )
+    return status
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Extract decoupled v2 acoustic feature cache.")
+    parser.add_argument("--dataset", default="gtzan")
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--force", action="store_true")
+    args = parser.parse_args()
+    res = extract_v2_acoustic_cache(dataset_id=args.dataset, n_workers=args.workers, force_recompute=args.force)
+    print(json.dumps(res, indent=2))

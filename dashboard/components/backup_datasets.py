@@ -16,6 +16,7 @@ from src.services.backup_dataset_service import (
     get_backup_feature_status_map,
     get_dataset_status_bundle,
     get_ml_backend_availability,
+    get_v2_pipeline_governance_summary,
     load_failed_tracks_log,
     load_real_cached_features,
 )
@@ -154,6 +155,18 @@ def render_backup_datasets_overview() -> None:
                 )
             for note in man["notes"]:
                 st.caption(f"• {note}")
+            gov_ov = get_v2_pipeline_governance_summary(selected_audit)
+            mig_ov = gov_ov.get("migration_manifest") or {}
+            spl_ov = gov_ov.get("split_manifest") or {}
+            if mig_ov.get("reconciliation"):
+                rec_ov = mig_ov["reconciliation"]
+                spl_sz = spl_ov.get("split_sizes", {})
+                st.caption(
+                    f"• **Đối soát Schema v2 (sau lọc trùng SHA-256):** `{rec_ov.get('discovered', 0):,}` WAV → "
+                    f"`{rec_ov.get('eligible', 0):,}` bản ghi sạch duy nhất / `{rec_ov.get('rejected', 0)}` bản trùng lặp / "
+                    f"`{rec_ov.get('quarantined', 0)}` cách ly (`{mig_ov.get('policy_disposition', 'INTERNAL_POC_ONLY')}`). "
+                    f"Phân chia: Train `{spl_sz.get('train', 0)}` / Val `{spl_sz.get('validation', 0)}` / Test `{spl_sz.get('test', 0)}`."
+                )
 
 
 def render_backup_feature_cache_section() -> None:
@@ -194,7 +207,7 @@ def render_backup_feature_cache_section() -> None:
         return
 
     st.success(
-        f"DỮ LIỆU THẬT ĐÃ XÁC MINH TỪ TẬP DỰ PHÒNG `{sel_ds.upper()}` — "
+        f"REAL DATA — {sel_ds.upper()} — INTERNAL POC ONLY · DỮ LIỆU THẬT ĐÃ XÁC MINH — "
         "Toàn bộ vector đặc trưng và Mel-Spectrogram dưới đây được trích xuất từ sóng âm thật trên đĩa.",
         title="Nguồn gốc Đặc trưng Audio Thật",
     )
@@ -205,6 +218,18 @@ def render_backup_feature_cache_section() -> None:
     render_kpi_card(c3, "Tần số Lấy mẫu Chuẩn hóa", f"{st_cache['target_sample_rate_hz']:,} Hz", f"{st_cache['feature_count']} đặc trưng Librosa")
     mel_txt = f"Có ({st_cache['mel_shape'][0]}×{st_cache['mel_shape'][1]})" if st_cache.get("mel_cached") else "Chưa bật"
     render_kpi_card(c4, "Bộ nhớ đệm Mel-Spectrogram", mel_txt, f"Tempo ổn định: {st_cache.get('tempo_reliable_count', 0):,} bài")
+
+    if st_cache.get("schema_v2_acoustic_cache"):
+        gov = get_v2_pipeline_governance_summary(sel_ds)
+        mig_man = gov.get("migration_manifest") or {}
+        mig_counts = mig_man.get("reconciliation", {})
+        st.caption(
+            f"**Schema v2 Acoustic Cache (`decoupled_acoustic_only=True`)** · "
+            f"`extractor_fingerprint`: `{str(st_cache.get('extractor_fingerprint', ''))[:16]}...` · "
+            f"Đối soát Migration: `{mig_counts.get('discovered', 0):,}` WAV → "
+            f"`{mig_counts.get('eligible', st_cache['extracted_count']):,}` hợp lệ sạch / "
+            f"`{mig_counts.get('rejected', 0)}` trùng lặp / `{mig_counts.get('quarantined', 0)}` cách ly."
+        )
 
     df_failed = load_failed_tracks_log(sel_ds)
     if not df_failed.empty:
@@ -226,11 +251,74 @@ def render_backup_feature_cache_section() -> None:
         _render_plotly(
             apply_scientific_theme(
                 fig,
-                f"Phân bố Thực tế của `{feat_choice}` trên Tập Dự phòng {sel_ds.upper()}",
+                f"Phân bố Thực tế của {feat_choice} trên Tập Dự phòng {sel_ds.upper()}",
                 f"Nguồn: {len(df_real):,} bản nhạc audio thật (KHÔNG PHẢI MTG-Jamendo)",
             ),
             key="af_backup_box",
             alt=f"Biểu đồ hộp phân bố đặc trưng {feat_choice} trên dữ liệu audio thật {sel_ds}",
+        )
+
+
+def _render_schema_v2_reproducibility_panel(sel_ds: str, report: dict[str, Any]) -> None:
+    """Hiển thị kiểm chứng CV, 95% Bootstrap CI, số dự đoán đúng trên tập Test và provenance Schema v2."""
+    cv_tv = report.get("cv_train_val_only")
+    ci95 = report.get("test_bootstrap_95ci")
+    base_cmp = report.get("baseline_comparison")
+    prov_v2 = report.get("provenance_v2")
+    err_v2 = report.get("error_analysis_v2") or {}
+    splits = report.get("split_sizes") or {}
+    if not (cv_tv and ci95):
+        return
+
+    with st.container(border=True):
+        st.markdown(
+            f"**Kiểm chứng Tái lập Schema v2 · `REAL DATA — {sel_ds.upper()} — INTERNAL POC ONLY` · "
+            "Cross-Validation & Khoảng Tin cậy Bootstrap 95%**"
+        )
+        g1, g2, g3, g4 = st.columns(4)
+        render_kpi_card(
+            g1,
+            f"CV {cv_tv['n_splits']}-Fold (Train+Val)",
+            f"{cv_tv['cv_accuracy_mean']:.4f} ± {cv_tv['cv_accuracy_std']:.4f}",
+            f"Macro-F1: {cv_tv['cv_macro_f1_mean']:.4f} ± {cv_tv['cv_macro_f1_std']:.4f} (n={cv_tv['n_samples']}, zero test leak)",
+        )
+        acc_ci = ci95["accuracy"]
+        f1_ci = ci95["macro_f1"]
+        acc_val = base_cmp["best_test_accuracy"] if base_cmp else acc_ci["median"]
+        f1_val = base_cmp["best_test_macro_f1"] if base_cmp else f1_ci["median"]
+        test_tot = err_v2.get("test_total", splits.get("test", 0))
+        test_ok = err_v2.get("test_correct")
+        ok_txt = f" · {test_ok}/{test_tot} đúng" if test_ok is not None and test_tot else ""
+        render_kpi_card(
+            g2,
+            f"Accuracy Test (n={test_tot}) & 95% CI",
+            f"{acc_val:.4f}",
+            f"CI [{acc_ci['lower']:.4f}, {acc_ci['upper']:.4f}]{ok_txt}",
+        )
+        render_kpi_card(
+            g3,
+            "Macro-F1 Test & 95% CI",
+            f"{f1_val:.4f}",
+            f"CI [{f1_ci['lower']:.4f}, {f1_ci['upper']:.4f}] (1,000 resamples)",
+        )
+        if base_cmp:
+            d_log = base_cmp.get("delta_vs_logistic_65f", {})
+            render_kpi_card(
+                g4,
+                "Chênh lệch vs Baseline 65F",
+                f"+{d_log.get('accuracy', 0.0):.4f} Acc",
+                f"+{d_log.get('macro_f1', 0.0):.4f} F1 vs LogReg_65f",
+            )
+        gov = get_v2_pipeline_governance_summary(sel_ds)
+        spl_man = gov.get("split_manifest") or {}
+        l2 = spl_man.get("layer_2_near_duplicate_scan", {})
+        l3 = spl_man.get("layer_3_artist_grouping", {})
+        sha_short = str((prov_v2 or {}).get("model_sha256", ""))[:16]
+        st.caption(
+            f"Phân chia tách biệt: Train `{splits.get('train', 0)}` / Validation `{splits.get('validation', 0)}` / Test `{splits.get('test', 0)}` · "
+            f"Model SHA-256: `{sha_short}...` · Trạng thái tách tập: `{spl_man.get('split_status', 'N/A')}` "
+            f"(`artist_disjoint_verified={l3.get('artist_disjoint_verified', False)}`) · "
+            f"Cảnh báo cận trùng Layer-2 cắt chéo: `{l2.get('cross_split_candidate_pairs', 0)}` cặp (chỉ ghi nhận minh bạch, không xóa âm thầm)."
         )
 
 
@@ -283,11 +371,18 @@ def render_backup_ml_section(mode: str = "classification") -> None:
         return
 
     st.success(
-        f"KẾT QUẢ HUẤN LUYỆN TRÊN AUDIO THẬT — TẬP `{sel_ds.upper()}` (`{report['taxonomy_name']}`) · "
+        f"REAL DATA — {sel_ds.upper()} — {report.get('policy_disposition', 'INTERNAL_POC_ONLY')} · "
+        f"KẾT QUẢ HUẤN LUYỆN TRÊN AUDIO THẬT (`{report['taxonomy_name']}`) · "
         f"Random Seed `{report['random_seed']}` · Mô hình tốt nhất (chọn qua Validation): `{report['best_model']}`",
         title="Xác minh Thực nghiệm Học máy Độc lập",
     )
-    st.info(report["cross_taxonomy_caveat"], title="Phạm vi Hợp lệ Khoa học")
+    st.info(
+        report.get(
+            "cross_taxonomy_caveat",
+            "Phạm vi nhãn của tập dự phòng độc lập hoàn toàn với MTG-Jamendo.",
+        ),
+        title="Phạm vi Hợp lệ Khoa học",
+    )
 
     for warn in report.get("leakage_warnings", []):
         st.warning(warn, title="Kiểm toán Tách dữ liệu & Trùng lặp")
@@ -316,46 +411,65 @@ def render_backup_ml_section(mode: str = "classification") -> None:
             text_auto=".3f",
             labels={"model": "Mô hình", "giá trị": "Điểm số Test", "chỉ số": "Chỉ số"},
         )
-        fig.update_yaxes(range=[0, 1.05])
+        fig.update_yaxes(range=[0, 1.15])
         _render_plotly(
             apply_scientific_theme(fig, f"So sánh Hiệu năng Học máy — {sel_ds.upper()} (Dữ liệu Thật)", f"Hệ phân loại: {report['taxonomy_name']}"),
             key=f"ml_leader_{sel_ds}",
             alt=f"Biểu đồ cột so sánh chỉ số các mô hình trên tập kiểm thử {sel_ds}",
         )
+        _render_schema_v2_reproducibility_panel(sel_ds, report)
     else:
         model_names = list(report["models"].keys())
         default_idx = model_names.index(report["best_model"]) if report["best_model"] in model_names else 0
         sel_model = st.selectbox("Chọn Mô hình để Phân tích Lỗi Chi tiết", model_names, index=default_idx, key=f"eval_model_pick_{sel_ds}")
         m_res = report["models"][sel_model]
         agg = m_res["test_aggregate"]
+        splits = report.get("split_sizes") or {}
+        cm_raw = m_res.get("confusion_matrix")
+        test_total = int(sum(sum(r) for r in cm_raw)) if cm_raw else int(splits.get("test", 0))
+        correct_cnt = int(sum(cm_raw[i][i] for i in range(len(cm_raw)))) if cm_raw else None
 
         k1, k2, k3, k4, k5 = st.columns(5)
-        render_kpi_card(k1, "Macro-F1 (Test)", f"{agg['macro_f1']:.3f}", f"Val: {m_res['validation_aggregate']['macro_f1']:.3f}")
-        render_kpi_card(k2, "Micro-F1 (Test)", f"{agg['micro_f1']:.3f}", f"Precision Macro: {agg['macro_precision']:.3f}")
-        render_kpi_card(k3, "Recall Macro (Test)", f"{agg['macro_recall']:.3f}", f"Weighted F1: {agg['weighted_f1']:.3f}")
-        ap_txt = f"{agg['map']:.3f}" if agg.get("map") is not None else "N/A"
+        render_kpi_card(k1, "Macro-F1 (Test)", f"{agg['macro_f1']:.4f}", f"Val Macro-F1: {m_res['validation_aggregate']['macro_f1']:.4f}")
+        bal_acc = agg.get("balanced_accuracy")
+        bal_sub = f"Balanced Acc: {bal_acc:.4f}" if bal_acc is not None else f"Precision Macro: {agg['macro_precision']:.4f}"
+        render_kpi_card(k2, "Micro-F1 (Test)", f"{agg['micro_f1']:.4f}", bal_sub)
+        render_kpi_card(k3, "Weighted-F1 (Test)", f"{agg['weighted_f1']:.4f}", f"Recall Macro: {agg['macro_recall']:.4f}")
+        ap_txt = f"{agg['map']:.4f}" if agg.get("map") is not None else "N/A"
         render_kpi_card(k4, "mAP (Mean Avg Prec)", ap_txt, f"Input: {m_res['feature_input']}")
         acc_val = agg.get("accuracy")
-        render_kpi_card(k5, "Accuracy (Đơn nhãn)" if acc_val is not None else "Hamming Loss", f"{acc_val:.3f}" if acc_val is not None else f"{agg.get('hamming_loss', 0.0):.3f}", "Tập Test độc lập")
+        acc_sub = (
+            f"Test: {correct_cnt}/{test_total} đúng (Train {splits.get('train', 0)} / Val {splits.get('validation', 0)})"
+            if correct_cnt is not None and test_total
+            else f"Tập Test độc lập (n={test_total})"
+        )
+        render_kpi_card(k5, "Accuracy (Đơn nhãn)" if acc_val is not None else "Hamming Loss", f"{acc_val:.4f}" if acc_val is not None else f"{agg.get('hamming_loss', 0.0):.4f}", acc_sub)
+        _render_schema_v2_reproducibility_panel(sel_ds, report)
 
         per_cls_df = pd.DataFrame(m_res["test_per_class"])
-        c1, c2 = st.columns(2)
+        per_cls_view = per_cls_df.copy()
+        for num_col in ("precision", "recall", "f1", "average_precision"):
+            if num_col in per_cls_view.columns:
+                per_cls_view[num_col] = per_cls_view[num_col].astype(float).round(4)
+
+        st.markdown("#### Hiệu năng Từng Thể loại (Per-Class F1 / Precision / Recall)")
+        st.dataframe(per_cls_view, width="stretch", hide_index=True, alt="Bảng chỉ số đánh giá cho từng thể loại nhạc")
+
+        c1, c2 = st.columns([1, 1.15])
         with c1:
-            st.markdown("#### Hiệu năng Từng Thể loại (Per-Class F1 / Precision / Recall)")
-            st.dataframe(per_cls_df, width="stretch", hide_index=True, alt="Bảng chỉ số đánh giá cho từng thể loại nhạc")
             fig_f1 = bar_distribution(
-                per_cls_df.sort_values("f1", ascending=True),
+                per_cls_view.sort_values("f1", ascending=True),
                 x_col="label",
                 y_col="f1",
-                title=f"Điểm F1 theo Từng Lớp — {sel_model}",
+                title=f"Điểm F1 Theo Lớp — {sel_model}",
                 x_label="Nhãn / Thể loại",
                 y_label="F1 Score (Test)",
                 horizontal=True,
             )
+            fig_f1.update_xaxes(range=[0, 1.15])
             _render_plotly(fig_f1, key=f"eval_per_f1_{sel_ds}_{sel_model}", alt="Biểu đồ F1 cho từng thể loại nhạc")
         with c2:
             if "confusion_matrix" in m_res:
-                st.markdown("#### Ma trận Nhầm lẫn trên Tập Test (Confusion Matrix)")
                 cm = m_res["confusion_matrix"]
                 classes = m_res["class_names"]
                 cm_fig = px.imshow(
@@ -364,16 +478,16 @@ def render_backup_ml_section(mode: str = "classification") -> None:
                     y=classes,
                     text_auto=True,
                     color_continuous_scale="Teal",
-                    labels=dict(x="Nhãn Dự đoán", y="Nhãn Thực tế", color="Số bản nhạc"),
+                    labels=dict(x="Nhãn Dự đoán", y="Nhãn Thực tế", color="Số bài"),
                 )
-                cm_fig.update_layout(height=500)
+                cm_fig.update_layout(height=480)
                 _render_plotly(
-                    apply_scientific_theme(cm_fig, f"Ma trận Nhầm lẫn — {sel_model} ({sel_ds.upper()})"),
+                    apply_scientific_theme(cm_fig, f"Ma trận Nhầm lẫn — {sel_model}", f"Tập kiểm thử {sel_ds.upper()} (n={test_total})"),
                     key=f"eval_cm_{sel_ds}_{sel_model}",
                     alt=f"Ma trận nhầm lẫn cho mô hình {sel_model} trên tập kiểm thử {sel_ds}",
                 )
             else:
-                st.info("Ma trận nhầm lẫn dạng C×C chỉ áp dụng cho bài toán đơn nhãn; với đa nhãn xem Precision/Recall từng nhãn bên trái.")
+                st.info("Ma trận nhầm lẫn dạng C×C chỉ áp dụng cho bài toán đơn nhãn; với đa nhãn xem Precision/Recall từng nhãn ở bảng trên.")
 
         report_json_bytes = json.dumps(report, indent=2, ensure_ascii=False).encode("utf-8")
         st.download_button(

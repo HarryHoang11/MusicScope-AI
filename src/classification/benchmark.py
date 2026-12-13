@@ -38,6 +38,7 @@ from src.evaluation.metrics import (
     evaluate_single_label_predictions,
 )
 from src.feature_extraction.extractor import FEATURE_NAMES
+from src.preprocessing.dataset_builder import select_model_features
 
 
 def _sanitize_json(obj: Any) -> Any:
@@ -195,6 +196,8 @@ def run_dataset_benchmark(
 
     if task_type not in {"single_label", "multi_label"}:
         raise ValueError(f"Unsupported task_type {task_type!r}")
+    if top_k_tags < 1 or min_genre_support < 1:
+        raise ValueError("top_k_tags and min_genre_support must be positive integers (>= 1).")
 
     required_cols = {"track_id", "split", "target_labels", *FEATURE_NAMES}
     missing = sorted(required_cols - set(df_features.columns))
@@ -250,9 +253,10 @@ def run_dataset_benchmark(
             "Dataset lacks complete artist_id metadata; split verified track-disjoint and byte-hash disjoint only (same-artist overlap possible)."
         )
 
-    X_train = tr_df[list(FEATURE_NAMES)].to_numpy(dtype=np.float64)
-    X_val = va_df[list(FEATURE_NAMES)].to_numpy(dtype=np.float64)
-    X_test = te_df[list(FEATURE_NAMES)].to_numpy(dtype=np.float64)
+    feature_cols = list(FEATURE_NAMES)
+    X_train = select_model_features(tr_df, feature_cols, require_all_allowed=True).to_numpy(dtype=np.float64)
+    X_val = select_model_features(va_df, feature_cols, require_all_allowed=True).to_numpy(dtype=np.float64)
+    X_test = select_model_features(te_df, feature_cols, require_all_allowed=True).to_numpy(dtype=np.float64)
 
     mel_train = mel_val = mel_test = None
     mel_matrix, _ = _extract_mel_summary_matrix(work["track_id"].astype(str).tolist(), mel_npz_path)
@@ -268,6 +272,7 @@ def run_dataset_benchmark(
     model_results: dict[str, Any] = {}
     trained_pipelines: dict[str, Any] = {}
 
+    mask_audit: dict[str, int] | None = None
     if task_type == "single_label":
         le = LabelEncoder()
         y_train_str = tr_df["primary_label"].fillna("").astype(str).to_numpy()
@@ -336,21 +341,72 @@ def run_dataset_benchmark(
         if not best_name:
             best_name = max(model_results, key=lambda n: model_results[n]["validation_aggregate"]["macro_f1"])
 
+        eval_split_sizes = {"train": int(len(tr_df)), "validation": int(len(va_df)), "test": int(len(te_df))}
         target_encoder_payload: Any = {"type": "LabelEncoder", "classes": class_names}
     else:
-        tr_lists = parse_genre_lists(tr_df["target_labels"].tolist())
-        va_lists = parse_genre_lists(va_df["target_labels"].tolist())
-        te_lists = parse_genre_lists(te_df["target_labels"].tolist())
+        tr_lists = parse_genre_lists(tr_df["target_labels"])
+        va_lists = parse_genre_lists(va_df["target_labels"])
+        te_lists = parse_genre_lists(te_df["target_labels"])
 
-        vocab = select_train_genre_vocabulary(tr_lists, min_support=min_genre_support, max_genres=top_k_tags)
-        y_train, label_names = encode_multilabel_targets(tr_lists, vocab)
-        y_val, _ = encode_multilabel_targets(va_lists, vocab)
-        y_test, _ = encode_multilabel_targets(te_lists, vocab)
+        vocab = select_train_genre_vocabulary(tr_lists, top_k=top_k_tags, min_support=min_genre_support)
+        if not vocab:
+            raise ValueError(
+                f"Dataset '{dataset_id}' has no multi-label targets meeting support constraints "
+                f"(min_genre_support={min_genre_support}, top_k_tags={top_k_tags})."
+            )
 
-        min_pos = int(y_train.sum(axis=0).min())
-        cv_folds = max(2, min(3, min_pos))
+        y_train_all, mlb, mask_tr = encode_multilabel_targets(tr_lists, vocab)
+        y_val_all, _, mask_va = encode_multilabel_targets(va_lists, vocab)
+        y_test_all, _, mask_te = encode_multilabel_targets(te_lists, vocab)
+        label_names = [str(c) for c in mlb.classes_]
+
+        X_train_f, y_train = X_train[mask_tr], y_train_all[mask_tr]
+        X_val_f, y_val = X_val[mask_va], y_val_all[mask_va]
+        X_test_f, y_test = X_test[mask_te], y_test_all[mask_te]
+        mel_train_f = mel_train[mask_tr] if mel_train is not None else None
+        mel_val_f = mel_val[mask_va] if mel_val is not None else None
+        mel_test_f = mel_test[mask_te] if mel_test is not None else None
+
+        mask_audit = {
+            "train_input_rows": int(len(tr_df)),
+            "train_retained_rows": int(len(X_train_f)),
+            "train_excluded_empty_rows": int(len(tr_df) - len(X_train_f)),
+            "validation_input_rows": int(len(va_df)),
+            "validation_retained_rows": int(len(X_val_f)),
+            "validation_excluded_empty_rows": int(len(va_df) - len(X_val_f)),
+            "test_input_rows": int(len(te_df)),
+            "test_retained_rows": int(len(X_test_f)),
+            "test_excluded_empty_rows": int(len(te_df) - len(X_test_f)),
+        }
+        dropped_empty = (
+            mask_audit["train_excluded_empty_rows"]
+            + mask_audit["validation_excluded_empty_rows"]
+            + mask_audit["test_excluded_empty_rows"]
+        )
+        if dropped_empty > 0:
+            leakage_warnings.append(
+                f"Excluded {dropped_empty} empty/out-of-vocabulary target rows across splits via non_empty_mask alignment."
+            )
+
+        if len(X_train_f) < 2 or len(X_val_f) == 0 or len(X_test_f) == 0:
+            raise ValueError(
+                f"After closed-set multi-label mask filtering for '{dataset_id}', splits are insufficient "
+                f"(train={len(X_train_f)}, validation={len(X_val_f)}, test={len(X_test_f)})."
+            )
+
+        pos_counts = y_train.sum(axis=0)
+        neg_counts = len(y_train) - pos_counts
+        min_pos = int(pos_counts.min())
+        min_neg = int(neg_counts.min())
+        min_class_count = min(min_pos, min_neg)
+        if min_class_count < 2:
+            raise ValueError(
+                f"Every selected multi-label class in '{dataset_id}' requires at least 2 positive and 2 negative "
+                f"training samples after mask filtering (min_pos={min_pos}, min_neg={min_neg})."
+            )
+        cv_folds = max(2, min(3, min_class_count))
         candidates = _build_multilabel_candidates(seed=seed, cv_folds=cv_folds)
-        if mel_train is not None:
+        if mel_train_f is not None:
             candidates["MelSpectrogramMLP_OVR"] = Pipeline(
                 [
                     ("imputer", SimpleImputer(strategy="median")),
@@ -361,7 +417,7 @@ def run_dataset_benchmark(
                             MLPClassifier(
                                 hidden_layer_sizes=(128, 64),
                                 max_iter=250,
-                                early_stopping=len(tr_df) >= 50,
+                                early_stopping=len(X_train_f) >= 50 and min_class_count >= 10,
                                 random_state=seed,
                             )
                         ),
@@ -372,9 +428,9 @@ def run_dataset_benchmark(
         best_name = ""
         best_val_score = -1.0
         for name, pipe in candidates.items():
-            tr_in = mel_train if name == "MelSpectrogramMLP_OVR" else X_train
-            va_in = mel_val if (name == "MelSpectrogramMLP_OVR" and mel_val is not None) else X_val
-            te_in = mel_test if (name == "MelSpectrogramMLP_OVR" and mel_test is not None) else X_test
+            tr_in = mel_train_f if name == "MelSpectrogramMLP_OVR" else X_train_f
+            va_in = mel_val_f if (name == "MelSpectrogramMLP_OVR" and mel_val_f is not None) else X_val_f
+            te_in = mel_test_f if (name == "MelSpectrogramMLP_OVR" and mel_test_f is not None) else X_test_f
 
             pipe.fit(tr_in, y_train)
             val_scores = pipe.predict_proba(va_in)
@@ -403,6 +459,7 @@ def run_dataset_benchmark(
         if not best_name:
             best_name = max(model_results, key=lambda n: model_results[n]["validation_aggregate"]["macro_f1"])
 
+        eval_split_sizes = {"train": int(len(X_train_f)), "validation": int(len(X_val_f)), "test": int(len(X_test_f))}
         target_encoder_payload = {"type": "MultiLabelVocabulary", "classes": label_names}
 
     leaderboard_rows = []
@@ -437,7 +494,7 @@ def run_dataset_benchmark(
         "selection_split": "validation",
         "evaluation_split": "test",
         "best_model": best_name,
-        "split_sizes": {"train": int(len(tr_df)), "validation": int(len(va_df)), "test": int(len(te_df))},
+        "split_sizes": eval_split_sizes,
         "feature_count": len(FEATURE_NAMES),
         "mel_spectrogram_used": bool(mel_matrix is not None),
         "class_names": target_encoder_payload["classes"],
@@ -452,6 +509,8 @@ def run_dataset_benchmark(
         "leaderboard": leaderboard_rows,
         "models": model_results,
     }
+    if mask_audit is not None:
+        report["mask_filtering_audit"] = mask_audit
 
     config_snapshot = {
         "dataset_id": dataset_id,
