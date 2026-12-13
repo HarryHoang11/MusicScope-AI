@@ -17,7 +17,7 @@ from src.config import inspect_platform_status
 from src.evaluation.metrics import compute_threshold_sensitivity
 from src.feature_extraction.extractor import FEATURE_NAMES
 from src.i18n.vi import METRIC_LABELS, PAGE_TEXT, STATUS_TEXT, rename_columns_for_display
-from src.services.analytics_service import export_table_with_provenance, get_feature_dataset_for_page
+from src.services.analytics_service import build_csv_export_bytes, get_feature_dataset_for_page
 from src.visualization.plotly_charts import PALETTE, apply_scientific_theme
 
 txt = PAGE_TEXT["09"]
@@ -156,7 +156,7 @@ else:
                 key="eval_sens",
             )
 
-    csv_bytes, _, _, _ = export_table_with_provenance(
+    csv_bytes, _ = build_csv_export_bytes(
         per_df,
         "synthetic_per_label_evaluation" if is_synth_run else "per_label_evaluation",
         data_status=origin_label,

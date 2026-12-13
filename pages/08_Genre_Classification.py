@@ -13,7 +13,7 @@ from dashboard.components.page_helpers import init_page, require_feature_dataset
 from src.classification.multilabel import train_and_evaluate_multilabel_suite
 from src.feature_extraction.extractor import FEATURE_NAMES
 from src.i18n.vi import METRIC_LABELS, PAGE_TEXT, rename_columns_for_display
-from src.services.analytics_service import export_table_with_provenance
+from src.services.analytics_service import build_csv_export_bytes
 from src.visualization.plotly_charts import apply_scientific_theme
 
 txt = PAGE_TEXT["08"]
@@ -113,7 +113,7 @@ if df_feat is not None:
         ]
         st.dataframe(pd.DataFrame(thresh_rows), width="stretch", hide_index=True)
 
-        csv_bytes, _, _, _ = export_table_with_provenance(
+        csv_bytes, _ = build_csv_export_bytes(
             comp_df,
             "synthetic_classification_comparison" if is_synth else "classification_comparison",
             data_status=origin,

@@ -13,6 +13,7 @@ from dashboard.components.page_helpers import init_page
 from dashboard.components.status import render_synthetic_warning_banner
 from src.i18n.vi import PAGE_TEXT, translate_runtime_status
 from src.services.analytics_service import get_license_summary_dict, get_verified_overview_metrics
+from src.services.backup_dataset_service import get_canonical_poc_model_status
 from src.services.research_faq_content import (
     AUDIO_ACCESS_ROWS,
     DATA_SOURCE_FACTS,
@@ -290,13 +291,19 @@ with tab_audio:
     render_kpi_card(a3, "Track Audio MTG Xác minh", "0", "MTG audio decoding: Chưa thực hiện")
     render_kpi_card(a4, "Huấn luyện Production (MTG)", "Chưa thực hiện", "models/trained/ hoàn toàn trống")
 
+    poc_st = get_canonical_poc_model_status("gtzan")
+    poc_runtime_vi = (
+        "đang khả dụng cục bộ cho Trang `08`, `09`, `10`"
+        if poc_st["available"]
+        else "hiện **CHƯA KÈM TRONG BẢN TRIỂN KHAI NÀY** (bị loại khỏi Git công khai theo `RESEARCH_ONLY_UNCLEAR_COPYRIGHT`; hệ thống giữ nguyên trạng thái không khả dụng và không fallback về mô hình cũ)"
+    )
     st.markdown(
-        """
+        f"""
         Các rào cản truy cập thực tế đã được ghi nhận tại `reports/PHASE2_FINAL_REPORT.md`, `PHASE2_1_FINAL_REPORT.md` và `PHASE2_2_FINAL_REPORT.md`:
         1. **Các đường dẫn CDN chính thức** (`cdn.freesound.org` và chuyển hướng từ `essentia.upf.edu`) trả về **`HTTP 403`**.
         2. **Google Drive IDs trong tệp chính thức (`_gids.txt`)** trả về **`HTTP 404`**, và kho MTG đã tắt tùy chọn `--from gdrive`.
         3. **Zenodo record `10.5281/zenodo.3826813`** chỉ cung cấp `data.zip` (`34,9 MB` metadata archive), **không chứa archive âm thanh cần thiết**.
-        4. **Trạng thái thực thi hiện tại:** Kho **MTG-Jamendo**, **FMA Small** và **MagnaTagATune (`HOLD`)** đều có **`0`** tệp audio cục bộ và chưa huấn luyện mô hình production (`models/trained/` trống). Riêng **GTZAN** (`984` WAV thật sạch theo Schema v2) được dùng tách biệt làm **Internal POC (`INTERNAL_POC_ONLY`)** tại `models/experiments/gtzan_v2/` (Trang `01`, `03`, `08`, `09`, `10`). Dự án tuyệt đối không vượt rào hay tải audio từ nguồn mirror không xác minh bản quyền.
+        4. **Trạng thái thực thi hiện tại:** Kho **MTG-Jamendo**, **FMA Small** và **MagnaTagATune (`HOLD`)** đều có **`0`** tệp audio cục bộ và chưa huấn luyện mô hình production (`models/trained/` trống). Riêng **GTZAN** (`984` bản ghi sạch theo Schema v2) được dùng tách biệt làm **Internal POC (`INTERNAL_POC_ONLY`, định danh chuẩn `{poc_st['canonical_model_id']}`)** tại `models/experiments/gtzan_v2/` ({poc_runtime_vi}). Dự án tuyệt đối không vượt rào hay tải audio từ nguồn mirror không xác minh bản quyền.
         """
     )
     st.dataframe(pd.DataFrame(AUDIO_ACCESS_ROWS), width="stretch", hide_index=True)

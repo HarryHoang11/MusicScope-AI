@@ -88,3 +88,31 @@
 - **`ERR-018` (LOW):** `dashboard/theme.py`, `src/visualization/plotly_charts.py` — uniform KPI card geometry (`min-height: 112px` desktop / `auto` mobile, responsive `clamp()` font size) and `automargin=True` Plotly axis labels.
 - **`ERR-019` (LOW):** `dashboard/components/backup_datasets.py` line 283 — displayed full CV Macro-F1 `0.7745 ± 0.0445` (`mean ± std`) matching Phase 10C exact table.
 - **`ERR-020` (LOW):** Chromium Visual QA (`b71c5305`) surfaced 5 layout polish items (`50artist\ns.tsv`/`resample\ns)`, cramped 72px KPI strips at `768px`/`900px`, clipped `f1` table column on Page 09, tight bar ceiling `1.05` on Page 08, backticks on Page 03 title). Remediated cleanly in CSS, `app.py`, and `backup_datasets.py`.
+
+### Phase 12 Migration & Integration Defect (`ERR-021`)
+
+### `ERR-021` — Circular Import Between `src.preprocessing.dataset_builder` and `src.data.adapters.mtg_adapter`
+- **Error ID:** `ERR-021`
+- **Severity:** `HIGH`
+- **Affected Component:** [`src/data/__init__.py`](file:///D:/CSA/MusicScope%20AI/src/data/__init__.py), [`src/data/fma_migration.py`](file:///D:/CSA/MusicScope%20AI/src/data/fma_migration.py), [`src/data/unified_canonical.py`](file:///D:/CSA/MusicScope%20AI/src/data/unified_canonical.py)
+- **Reproduction Steps:** Run `pytest` collection starting with `tests/integration/test_backup_datasets_e2e.py` before `src.data.adapters` is imported.
+- **Expected Behavior:** Package imports resolve cleanly regardless of test collection order.
+- **Actual Behavior:** `ImportError: cannot import name 'load_metadata_catalog' from partially initialized module 'src.preprocessing.dataset_builder'` because `dataset_builder` imported `src.data.canonical_schema_v2` (triggering `src/data/__init__.py` -> `fma_migration` -> `adapters` -> `mtg_adapter` -> `dataset_builder`).
+- **Root Cause:** Eager adapter-dependent exports added at top level in `src/data/__init__.py` and top-level adapter imports inside migration modules.
+- **Fix:** Kept `src/data/__init__.py` restricted to leaf `canonical_schema_v2` exports and moved adapter imports lazily inside the migration functions of `fma_migration.py` and `unified_canonical.py`.
+- **Tests Performed:** Clean reverse-order test suite (`7/7` in `35.67s`) + full `pytest -ra` (**`258 passed, 2 warnings in 236.28s`**) + `compileall=0`.
+- **Final Status:** **`VERIFIED`**
+
+### Phase 13 Scientific Audit Finding (`ERR-022`)
+
+### `ERR-022` — Non-Exhaustive Cross-Source Overlap & Split/License Guard in `unified_canonical.py`
+- **Error ID:** `ERR-022`
+- **Severity:** `MEDIUM`
+- **Affected Component:** [`src/data/unified_canonical.py`](file:///d:/CSA/MusicScope%20AI/src/data/unified_canonical.py#L465-L497) (mitigated cleanly in [`src/validation/phase13_scientific_audit.py`](file:///d:/CSA/MusicScope%20AI/src/validation/phase13_scientific_audit.py) without mutating Phase 12 parquets)
+- **Reproduction Steps:** Run pairwise normalized `(artist_name, track_title)` overlap detection across all `89,472` non-GTZAN records vs `unified_canonical.py`'s `setdefault` FMA-only scan.
+- **Expected Behavior:** Detect all cross-source pairs across (`fma_small`, `magnatagatune`, `mtg_jamendo`), catch upstream split crossings, and propagate strictest license constraints across twins without claiming audio identity from metadata alone.
+- **Actual Behavior:** `title_index.setdefault(...)` dropped internal `fma_small` duplicates (missing `fma_small::088854 <-> mtg_jamendo::track_0078313`), and omitted `mtg_jamendo <-> magnatagatune` (`49` pairs across `9` keys), reporting `174` instead of `224` cross-source pairs; upstream splits also contained `100` crossings and `83` license conflicts.
+- **Root Cause:** Dictionary `setdefault` lookup indexed only the first matching row of `fma_small` and never queried `mtg_jamendo` against `magnatagatune`.
+- **Fix:** Preserved Phase 12 outputs bit-identical as required; implemented exhaustive pairwise scanner (`scan_all_pairwise_metadata_duplicates`), conservative `classify_duplicate_pair`, `strictest_license_status` propagation, and connected-component group splitter (`propose_multisource_group_splits`) inside [`src/validation/phase13_scientific_audit.py`](file:///d:/CSA/MusicScope%20AI/src/validation/phase13_scientific_audit.py).
+- **Tests Performed:** `pytest tests/unit/test_phase13_scientific_audit.py -ra` (`6/6` passed in `38.76s`) + full `pytest -ra` (`264 passed, 2 warnings in 199.75s`).
+- **Final Status:** **`VERIFIED`** *(Mitigated in Phase 13 validation layer; downstream audio acquisition merges will use `phase13_scientific_audit.py`)*

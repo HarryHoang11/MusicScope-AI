@@ -5,6 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from dashboard.components.backup_datasets import render_unified_canonical_panel
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
@@ -157,3 +158,6 @@ with tabs[2]:
         st.success(COMMON["export_success"], icon="✅")
         st.download_button("Tải xuống Tệp CSV", data=csv_bytes, file_name="musicscope_licensed_metadata.csv", mime="text/csv")
         st.json(prov)
+
+st.divider()
+render_unified_canonical_panel()

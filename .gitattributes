@@ -1,0 +1,3 @@
+# Preserve Unix LF line endings on Linux package manifests across Windows checkouts
+packages.txt text eol=lf
+*.sh text eol=lf

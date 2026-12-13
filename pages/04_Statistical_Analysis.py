@@ -16,7 +16,7 @@ from src.services.advanced_statistics import (
     compute_confidence_intervals,
     run_hypothesis_test,
 )
-from src.services.analytics_service import export_table_with_provenance
+from src.services.analytics_service import build_csv_export_bytes
 from src.statistical_analysis.stats import (
     compare_groups_nonparametric,
     run_normality_checks,
@@ -178,7 +178,7 @@ if df_feat is not None:
         except ValueError as err:
             st.warning(f"Không thể chạy kiểm định `{ht_choice}` trên tổ hợp dữ liệu hiện tại: {err}", icon="⚠️")
 
-        csv_bytes, _, _, _ = export_table_with_provenance(
+        csv_bytes, _ = build_csv_export_bytes(
             desc_df,
             "synthetic_descriptive_stats" if is_synth else "descriptive_stats",
             data_status=origin,

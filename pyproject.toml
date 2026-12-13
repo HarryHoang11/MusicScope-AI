@@ -15,11 +15,11 @@ dependencies = [
     "pandas>=2.2.0,<4.0.0",
     "scipy>=1.14.0,<2.0.0",
     "statsmodels>=0.14.0,<1.0.0",
-    "scikit-learn>=1.6.0,<2.0.0",
+    "scikit-learn>=1.9.1,<1.10.0",
     "plotly>=6.0.0,<8.0.0",
     "matplotlib>=3.9.0,<4.0.0",
     "seaborn>=0.13.0,<1.0.0",
-    "streamlit>=1.40.0,<2.0.0",
+    "streamlit>=1.67.0,<2.0.0",
     "pyarrow>=18.0.0",
     "PyYAML>=6.0.0",
     "joblib>=1.4.0",
@@ -41,3 +41,6 @@ include = ["src*", "dashboard*"]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 addopts = "-ra -q"
+markers = [
+    "research_local: tests requiring local research-only GTZAN WAV audio or gitignored gtzan_v2 artifacts",
+]

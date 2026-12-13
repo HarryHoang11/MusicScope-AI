@@ -13,7 +13,6 @@ from typing import Any
 import pandas as pd
 
 from src.config import PROJECT_ROOT
-from src.data.adapters.fma_adapter import EXPECTED_FMA_SHA1, FMAAdapter
 from src.data.atomic_io import (
     atomic_write_csv,
     atomic_write_parquet,
@@ -242,6 +241,8 @@ def migrate_fma_metadata_chunked_v2(
     sha256_by_file = {item["filename"]: item.get("sha256") for item in file_integrity if item.get("exists")}
     tracks_sha256 = sha256_by_file.get("tracks.csv") or sha256_file(tracks_csv)
     raw_tracks_sha256 = sha256_by_file.get("raw_tracks.csv") or sha256_file(raw_tracks_csv)
+
+    from src.data.adapters.fma_adapter import EXPECTED_FMA_SHA1, FMAAdapter
 
     adapter = FMAAdapter(root_dir=fma_root)
     descriptor = adapter.get_descriptor()

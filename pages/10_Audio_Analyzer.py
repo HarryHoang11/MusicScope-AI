@@ -12,7 +12,7 @@ from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
 from src.i18n.vi import PAGE_TEXT, format_feature_catalog_vi
-from src.services.analytics_service import analyze_uploaded_audio_bytes, export_table_with_provenance
+from src.services.analytics_service import analyze_uploaded_audio_bytes, build_csv_export_bytes
 from src.visualization.plotly_charts import audio_signal_plots
 
 txt = PAGE_TEXT["10"]
@@ -118,7 +118,11 @@ else:
                     top_df = top_df.rename(columns={"genre": "Thể loại (GTZAN 10)", "probability": "Xác suất Dự đoán"})
                     st.dataframe(top_df, width="stretch", hide_index=True)
         elif poc_pred.get("reason"):
-            st.info(str(poc_pred["reason"]), icon="ℹ️")
+            st.warning(
+                f"**Suy luận Thử nghiệm `{poc_pred.get('best_model', 'HybridSoftVoting_257d')}` (`{poc_pred.get('policy_disposition', 'INTERNAL_POC_ONLY')}`) Hiện Không khả dụng:** "
+                f"{poc_pred['reason']}",
+                icon="ℹ️",
+            )
 
         k_cols = st.columns(5)
         render_kpi_card(
@@ -146,7 +150,7 @@ else:
         st.dataframe(format_feature_catalog_vi(feat_raw), width="stretch", hide_index=True)
 
         origin_lbl = "TÍN HIỆU KIỂM THỬ TỔNG HỢP (SYNTHETIC)" if is_demo_tone else "ÂM THANH NGƯỜI DÙNG TẢI LÊN TỨC THỜI"
-        csv_bytes, _, _, _ = export_table_with_provenance(
+        csv_bytes, _ = build_csv_export_bytes(
             pd.DataFrame([{"filename": file_name, **feats}]),
             "ephemeral_audio_features",
             data_status=origin_lbl,

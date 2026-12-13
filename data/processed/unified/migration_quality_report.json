@@ -1,0 +1,200 @@
+{
+  "schema_version": "2.0.0",
+  "generated_at_utc": "2026-12-13T11:57:07.421105+00:00",
+  "total_records": 90472,
+  "schema_validation_valid": true,
+  "schema_error_count": 0,
+  "schema_warning_count": 4615,
+  "duplicate_track_ids": 0,
+  "eligible_audio_sha256_duplicates": 0,
+  "synthetic_records_present": 0,
+  "null_counts_by_column": {
+    "track_id": 0,
+    "dataset_id": 0,
+    "dataset_track_id": 0,
+    "artist_id": 26863,
+    "album_id": 26863,
+    "audio_path": 89472,
+    "audio_sha256": 89472,
+    "audio_size_bytes": 89472,
+    "duration_seconds": 1,
+    "sample_rate": 89473,
+    "channels": 89473,
+    "audio_status": 0,
+    "primary_label": 4615,
+    "labels": 0,
+    "label_source": 0,
+    "taxonomy_version": 0,
+    "label_mapping_version": 0,
+    "source_dataset": 0,
+    "dataset_version": 0,
+    "source_record_id": 0,
+    "metadata_sha256": 0,
+    "license_id": 0,
+    "license_status": 0,
+    "attribution_required": 0,
+    "commercial_use_allowed": 0,
+    "derivatives_allowed": 0,
+    "redistribution_allowed": 0,
+    "is_eligible": 0,
+    "exclusion_reason": 984,
+    "validation_status": 0,
+    "provenance_status": 0
+  },
+  "counts_by_dataset": {
+    "mtg_jamendo": 55609,
+    "magnatagatune": 25863,
+    "fma_small": 8000,
+    "gtzan": 1000
+  },
+  "counts_by_audio_status": {
+    "MISSING": 89472,
+    "PASS": 999,
+    "FAIL_SOUNDFILE_DECODE": 1
+  },
+  "counts_by_license_status": {
+    "ELIGIBLE_NC_SA": 27445,
+    "RIGHTS_CONFLICT_HOLD": 25863,
+    "EXCLUDED_ND": 21649,
+    "ELIGIBLE_PERMISSIVE": 14407,
+    "RESEARCH_ONLY_UNCLEAR_COPYRIGHT": 1000,
+    "EXCLUDED_UNKNOWN_OR_OTHER": 108
+  },
+  "counts_by_validation_status": {
+    "PENDING_AUDIO_CHECK": 84857,
+    "INVALID_LABELS": 4617,
+    "VALIDATED": 997,
+    "INVALID_AUDIO": 1
+  },
+  "split_assignment_counts": {
+    "unassigned_audio_missing": 89472,
+    "train": 688,
+    "test": 148,
+    "validation": 148,
+    "excluded_rejected": 13,
+    "excluded_quarantined": 3
+  },
+  "cross_source_artist_title_overlap_candidates": 174,
+  "cross_source_overlap_samples": [
+    {
+      "artist_norm": "brad sucks",
+      "title_norm": "never get out",
+      "source_a": "fma::012521",
+      "source_b": "magnatagatune::36480"
+    },
+    {
+      "artist_norm": "brad sucks",
+      "title_norm": "never get out",
+      "source_a": "fma::012521",
+      "source_b": "magnatagatune::36481"
+    },
+    {
+      "artist_norm": "brad sucks",
+      "title_norm": "never get out",
+      "source_a": "fma::012521",
+      "source_b": "magnatagatune::36483"
+    },
+    {
+      "artist_norm": "l'onomatopeur",
+      "title_norm": "pour petite tete",
+      "source_a": "fma::013571",
+      "source_b": "mtg_jamendo::track_0006699"
+    },
+    {
+      "artist_norm": "maniax memori",
+      "title_norm": "it's not jazzz",
+      "source_a": "fma::013562",
+      "source_b": "mtg_jamendo::track_0012822"
+    },
+    {
+      "artist_norm": "antony raijekov",
+      "title_norm": "deep blue (2005)",
+      "source_a": "fma::073769",
+      "source_b": "mtg_jamendo::track_0029862"
+    },
+    {
+      "artist_norm": "steep",
+      "title_norm": "let me go",
+      "source_a": "fma::013556",
+      "source_b": "mtg_jamendo::track_0043886"
+    },
+    {
+      "artist_norm": "josh woodward",
+      "title_norm": "i want to destroy something beautiful",
+      "source_a": "fma::023371",
+      "source_b": "mtg_jamendo::track_0078304"
+    },
+    {
+      "artist_norm": "josh woodward",
+      "title_norm": "stickybee",
+      "source_a": "fma::088846",
+      "source_b": "mtg_jamendo::track_0078305"
+    },
+    {
+      "artist_norm": "josh woodward",
+      "title_norm": "insomnia",
+      "source_a": "fma::088864",
+      "source_b": "mtg_jamendo::track_0078306"
+    },
+    {
+      "artist_norm": "josh woodward",
+      "title_norm": "gravity",
+      "source_a": "fma::088848",
+      "source_b": "mtg_jamendo::track_0078307"
+    },
+    {
+      "artist_norm": "josh woodward",
+      "title_norm": "the vagabond",
+      "source_a": "fma::088858",
+      "source_b": "mtg_jamendo::track_0078308"
+    },
+    {
+      "artist_norm": "josh woodward",
+      "title_norm": "but it did",
+      "source_a": "fma::088868",
+      "source_b": "mtg_jamendo::track_0078309"
+    },
+    {
+      "artist_norm": "josh woodward",
+      "title_norm": "the raven and the swan",
+      "source_a": "fma::088860",
+      "source_b": "mtg_jamendo::track_0078310"
+    },
+    {
+      "artist_norm": "josh woodward",
+      "title_norm": "cien volando",
+      "source_a": "fma::088861",
+      "source_b": "mtg_jamendo::track_0078311"
+    },
+    {
+      "artist_norm": "josh woodward",
+      "title_norm": "omaha",
+      "source_a": "fma::088867",
+      "source_b": "mtg_jamendo::track_0078312"
+    },
+    {
+      "artist_norm": "josh woodward",
+      "title_norm": "methylchloroisothiazolinone",
+      "source_a": "fma::013325",
+      "source_b": "mtg_jamendo::track_0078313"
+    },
+    {
+      "artist_norm": "josh woodward",
+      "title_norm": "gallows hill",
+      "source_a": "fma::088863",
+      "source_b": "mtg_jamendo::track_0078314"
+    },
+    {
+      "artist_norm": "josh woodward",
+      "title_norm": "nincompoop",
+      "source_a": "fma::088856",
+      "source_b": "mtg_jamendo::track_0078315"
+    },
+    {
+      "artist_norm": "the golden dawn",
+      "title_norm": "moonlight",
+      "source_a": "fma::118735",
+      "source_b": "mtg_jamendo::track_0130919"
+    }
+  ]
+}

@@ -21,7 +21,14 @@ from src.classification.gtzan_v2_trainer import predict_gtzan_v2_poc_from_wavefo
 from src.services.analytics_service import analyze_uploaded_audio_bytes
 from src.services.backup_dataset_service import get_backup_benchmark_report
 
+_HAS_GTZAN_V2_MODEL = (
+    PROJECT_ROOT / "models" / "experiments" / "gtzan_v2" / "model_bundle.joblib"
+).is_file() and (PROJECT_ROOT / "models" / "experiments" / "gtzan_v2" / "evaluation_report.json").is_file()
+_HAS_GTZAN_WAVS = (PROJECT_ROOT / "data" / "backup" / "gtzan" / "genres" / "blues" / "blues.00001.wav").is_file()
 
+
+@pytest.mark.research_local
+@pytest.mark.skipif(not _HAS_GTZAN_V2_MODEL, reason="Research-local GTZAN v2 bundle excluded in clean Cloud clone")
 def test_phase9_evaluation_dashboard_exact_metrics_and_confusion_matrix_match_canonical(tmp_path: Path):
     eval_path = PROJECT_ROOT / "models" / "experiments" / "gtzan_v2" / "evaluation_report.json"
     err_path = PROJECT_ROOT / "models" / "experiments" / "gtzan_v2" / "error_analysis.json"
@@ -70,15 +77,16 @@ def test_phase9_real_vs_synthetic_ui_separation_across_pages(tmp_path: Path, mon
     assert not at03.exception
     assert any("REAL DATA — GTZAN — INTERNAL POC ONLY" in s.value for s in at03.success)
 
-    at08 = AppTest.from_file(str(PROJECT_ROOT / "pages" / "08_Genre_Classification.py"), default_timeout=120)
-    at08.run()
-    assert not at08.exception
-    assert any("SYNTHETIC" not in s.value for s in at08.success)
-    # Toggling synthetic preview displays explicit SYNTHETIC warning banner
-    at08.toggle[0].set_value(True)
-    at08.run()
-    assert not at08.exception
-    assert any("SYNTHETIC" in w.value or "MÔ PHỎNG" in w.value for w in at08.warning)
+    if _HAS_GTZAN_V2_MODEL:
+        at08 = AppTest.from_file(str(PROJECT_ROOT / "pages" / "08_Genre_Classification.py"), default_timeout=120)
+        at08.run()
+        assert not at08.exception
+        assert any("SYNTHETIC" not in s.value for s in at08.success)
+        # Toggling synthetic preview displays explicit SYNTHETIC warning banner
+        at08.toggle[0].set_value(True)
+        at08.run()
+        assert not at08.exception
+        assert any("SYNTHETIC" in w.value or "MÔ PHỎNG" in w.value for w in at08.warning)
 
     at12 = AppTest.from_file(str(PROJECT_ROOT / "pages" / "12_Listener_Trends.py"), default_timeout=120)
     at12.run()
@@ -105,14 +113,15 @@ def test_phase9_real_vs_synthetic_ui_separation_across_pages(tmp_path: Path, mon
 
 
 def test_phase9_audio_analyzer_valid_and_failure_paths(tmp_path: Path, monkeypatch):
-    # 0. Valid real local GTZAN WAV input end-to-end flow
+    # 0. Valid real local GTZAN WAV input end-to-end flow (only when research-local WAV + v2 bundle exist)
     real_wav = PROJECT_ROOT / "data" / "backup" / "gtzan" / "genres" / "blues" / "blues.00001.wav"
-    assert real_wav.is_file()
-    real_out = analyze_uploaded_audio_bytes(real_wav.read_bytes(), real_wav.name)
-    assert real_out["classification_available"] is False
-    assert real_out["experimental_poc_prediction"]["available"] is True
-    assert real_out["experimental_poc_prediction"]["predicted_genre"] == "blues"
-    assert real_out["experimental_poc_prediction"]["policy_disposition"] == "INTERNAL_POC_ONLY"
+    if _HAS_GTZAN_WAVS and _HAS_GTZAN_V2_MODEL:
+        assert real_wav.is_file()
+        real_out = analyze_uploaded_audio_bytes(real_wav.read_bytes(), real_wav.name)
+        assert real_out["classification_available"] is False
+        assert real_out["experimental_poc_prediction"]["available"] is True
+        assert real_out["experimental_poc_prediction"]["predicted_genre"] == "blues"
+        assert real_out["experimental_poc_prediction"]["policy_disposition"] == "INTERNAL_POC_ONLY"
 
     # 1. Unsupported extension
     with pytest.raises(ValueError, match="Unsupported audio format"):

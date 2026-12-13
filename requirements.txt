@@ -1,11 +1,11 @@
 # MusicScope AI — Cross-platform Streamlit Community Cloud Runtime Dependencies
 # Exact local Windows Python 3.14 freeze is preserved in requirements-lock.txt.
-streamlit>=1.40.0,<2.0.0
+streamlit>=1.67.0,<2.0.0
 pandas>=2.2.0,<4.0.0
 numpy>=2.0.0,<3.0.0
 scipy>=1.14.0,<2.0.0
 statsmodels>=0.14.0,<1.0.0
-scikit-learn>=1.6.0,<2.0.0
+scikit-learn>=1.9.1,<1.10.0
 librosa>=1.0.0,<2.0.0
 soundfile>=0.13.0,<1.0.0
 plotly>=6.0.0,<8.0.0

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -140,3 +142,34 @@ def inspect_platform_status() -> PlatformStatus:
         ml_experiments_status=ml_status,
         spotify_allowed=False,
     )
+
+
+def get_optional_secret_status(secret_key: str) -> dict[str, Any]:
+    """Safely check optional environment/Streamlit secret availability without exposing values."""
+    env_val = os.environ.get(secret_key)
+    if isinstance(env_val, str) and env_val.strip():
+        return {"configured": True, "source": "environment"}
+
+    try:
+        import streamlit as st  # noqa: WPS433
+
+        if secret_key in st.secrets and str(st.secrets[secret_key]).strip():
+            return {"configured": True, "source": "streamlit_secrets"}
+    except Exception:
+        # Missing secrets.toml or non-Streamlit runtime returns unavailable cleanly.
+        pass
+
+    return {
+        "configured": False,
+        "source": "none",
+        "message": f"Tính năng tùy chọn sử dụng secret '{secret_key}' hiện không kích hoạt (ứng dụng lõi không yêu cầu API key).",
+    }
+
+
+def get_runtime_exports_dir(preferred_dir: Path | None = None) -> Path:
+    """Resolve a writable runtime export directory (never failing on read-only containers)."""
+    if preferred_dir is not None:
+        return Path(preferred_dir)
+    tmp_exports = Path(tempfile.gettempdir()) / "musicscope_exports"
+    tmp_exports.mkdir(parents=True, exist_ok=True)
+    return tmp_exports

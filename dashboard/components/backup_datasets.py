@@ -12,10 +12,13 @@ import streamlit as st
 from dashboard.components.metrics import render_kpi_card
 from src.feature_extraction.extractor import FEATURE_NAMES
 from src.services.backup_dataset_service import (
+    CANONICAL_GTZAN_POC_MODEL,
     get_backup_benchmark_report,
     get_backup_feature_status_map,
+    get_canonical_poc_model_status,
     get_dataset_status_bundle,
     get_ml_backend_availability,
+    get_unified_canonical_governance_summary,
     get_v2_pipeline_governance_summary,
     load_failed_tracks_log,
     load_real_cached_features,
@@ -57,6 +60,8 @@ def _cached_dataset_overview_payload() -> dict[str, Any]:
             for k, v in bundle["descriptors"].items()
         },
         "manifests": {k: m.to_dict() for k, m in bundle["manifests"].items()},
+        "capabilities": bundle.get("capabilities", {}),
+        "poc_model_status": bundle.get("poc_model_status", {}),
     }
 
 
@@ -75,15 +80,18 @@ def render_backup_datasets_overview() -> None:
     )
 
     cols = st.columns(len(payload["dataset_ids"]))
+    caps_map = payload.get("capabilities", {})
     for col, ds_id in zip(cols, payload["dataset_ids"]):
         desc = payload["descriptors"][ds_id]
         man = payload["manifests"][ds_id]
+        cap = caps_map.get(ds_id, {})
         status_label = _STATUS_VI_MAP.get(man["overall_status"], man["overall_status"])
-        audio_info = (
-            f"{man['audio_files_valid']:,}/{man['audio_files_total']:,} tệp hợp lệ"
-            if man["audio_available"]
-            else "0 tệp audio cục bộ"
-        )
+        if man["audio_available"]:
+            audio_info = f"{man['audio_files_valid']:,}/{man['audio_files_total']:,} tệp hợp lệ"
+        elif cap.get("features_available"):
+            audio_info = "0 WAV trên Cloud · Có cache 65F"
+        else:
+            audio_info = "0 tệp audio cục bộ"
         render_kpi_card(
             col,
             desc["display_name"],
@@ -103,6 +111,7 @@ def render_backup_datasets_overview() -> None:
         ds_id = rec["dataset_id"]
         desc = payload["descriptors"][ds_id]
         man = payload["manifests"][ds_id]
+        cap = caps_map.get(ds_id, {})
         comp_rows.append(
             {
                 "Tập dữ liệu": rec["display_name"],
@@ -111,7 +120,11 @@ def render_backup_datasets_overview() -> None:
                 "Hệ phân loại gốc": rec["taxonomy_name"],
                 "Số nhãn": rec["tag_count"],
                 "Bản nhạc khả dụng": rec["track_count_usable"],
+                "Siêu dữ liệu": "Có" if cap.get("metadata_available", man["metadata_available"]) else "Không",
                 "Audio xác minh": f"{man['audio_files_valid']:,}",
+                "Đặc trưng Cache": "Có (984)" if cap.get("features_available") else "Không",
+                "Mô hình POC": CANONICAL_GTZAN_POC_MODEL if cap.get("model_available") else "Không khả dụng",
+                "Dữ liệu tổng hợp": f"{cap.get('synthetic_records', 0)} (Tách biệt)",
                 "Audio lỗi": man["audio_files_corrupted"],
                 "Trạng thái hiện tại": _STATUS_VI_MAP.get(rec["overall_status"], rec["overall_status"]),
                 "Giấy phép": _LICENSE_VI_MAP.get(desc["license_status"], desc["license_status"]),
@@ -161,12 +174,73 @@ def render_backup_datasets_overview() -> None:
             if mig_ov.get("reconciliation"):
                 rec_ov = mig_ov["reconciliation"]
                 spl_sz = spl_ov.get("split_sizes", {})
-                st.caption(
-                    f"• **Đối soát Schema v2 (sau lọc trùng SHA-256):** `{rec_ov.get('discovered', 0):,}` WAV → "
-                    f"`{rec_ov.get('eligible', 0):,}` bản ghi sạch duy nhất / `{rec_ov.get('rejected', 0)}` bản trùng lặp / "
-                    f"`{rec_ov.get('quarantined', 0)}` cách ly (`{mig_ov.get('policy_disposition', 'INTERNAL_POC_ONLY')}`). "
-                    f"Phân chia: Train `{spl_sz.get('train', 0)}` / Val `{spl_sz.get('validation', 0)}` / Test `{spl_sz.get('test', 0)}`."
-                )
+                if selected_audit == "gtzan":
+                    st.caption(
+                        f"• **Đối soát Schema v2 (sau lọc trùng SHA-256):** `{rec_ov.get('discovered', 0):,}` WAV → "
+                        f"`{rec_ov.get('eligible', 0):,}` bản ghi sạch duy nhất / `{rec_ov.get('rejected', 0)}` bản trùng lặp / "
+                        f"`{rec_ov.get('quarantined', 0)}` cách ly (`{mig_ov.get('policy_disposition', 'INTERNAL_POC_ONLY')}`). "
+                        f"Phân chia: Train `{spl_sz.get('train', 0)}` / Val `{spl_sz.get('validation', 0)}` / Test `{spl_sz.get('test', 0)}`."
+                    )
+                else:
+                    st.caption(
+                        f"• **Đối soát Schema v2 Metadata-only:** `{rec_ov.get('discovered', 0):,}` bản ghi metadata → "
+                        f"audio cục bộ khả dụng: `{rec_ov.get('audio_available', 0):,}` / đủ điều kiện huấn luyện: `{rec_ov.get('eligible', 0):,}` "
+                        f"(`{mig_ov.get('policy_disposition', 'AUDIO_NOT_AVAILABLE')}`)."
+                    )
+    render_unified_canonical_panel()
+
+
+def render_unified_canonical_panel() -> None:
+    """Hiển thị tóm tắt hợp nhất Canonical Schema v2 đa nguồn (không gộp chéo audio giả hay dữ liệu tổng hợp)."""
+    uni = get_unified_canonical_governance_summary()
+    if not uni:
+        return
+    man = uni.get("dataset_manifest") or {}
+    qual = uni.get("quality_report") or {}
+    fma_full = (uni.get("fma_full_manifest") or {}).get("reconciliation") or {}
+
+    with st.expander("Đối soát Canonical Schema v2 Hợp nhất & Migration Đa nguồn (Phase 12)", expanded=False):
+        c1, c2, c3, c4 = st.columns(4)
+        render_kpi_card(
+            c1,
+            "Tổng Bản ghi Schema v2",
+            f"{man.get('total_canonical_records', 0):,}",
+            "4 nguồn thật (0 synthetic, 0 Spotify)",
+        )
+        render_kpi_card(
+            c2,
+            "Audio Đủ điều kiện (POC)",
+            f"{man.get('eligible_poc_audio_records', 0):,}",
+            "Chỉ GTZAN INTERNAL_POC_ONLY",
+        )
+        render_kpi_card(
+            c3,
+            "FMA Full Metadata (Chunked)",
+            f"{fma_full.get('tracks_csv_unique_ids', 0):,}",
+            f"0 MP3 cục bộ · Loại {fma_full.get('raw_only_excluded_count', 0):,} raw-only",
+        )
+        render_kpi_card(
+            c4,
+            "Cảnh báo Trùng chéo Nguồn",
+            f"{qual.get('cross_source_artist_title_overlap_candidates', 0):,}",
+            "Cặp ứng viên (artist, title) gắn cờ",
+        )
+
+        ds_counts = qual.get("counts_by_dataset") or {}
+        audio_counts = qual.get("counts_by_audio_status") or {}
+        lic_counts = qual.get("counts_by_license_status") or {}
+        rows = [
+            {"Tập nguồn": "MTG-Jamendo", "Số bản ghi Canonical": ds_counts.get("mtg_jamendo", 0), "Audio thật khả dụng": 0, "Trạng thái": "METADATA_VERIFIED_AUDIO_BLOCKED"},
+            {"Tập nguồn": "MagnaTagATune", "Số bản ghi Canonical": ds_counts.get("magnatagatune", 0), "Audio thật khả dụng": 0, "Trạng thái": "HOLD_PENDING_AUDIO_AND_RIGHTS_REVIEW"},
+            {"Tập nguồn": "FMA Small (8k Subset)", "Số bản ghi Canonical": ds_counts.get("fma_small", 0), "Audio thật khả dụng": 0, "Trạng thái": "METADATA_ONLY_AUDIO_NOT_AVAILABLE"},
+            {"Tập nguồn": "GTZAN (Clean POC)", "Số bản ghi Canonical": ds_counts.get("gtzan", 0), "Audio thật khả dụng": man.get("eligible_poc_audio_records", 0), "Trạng thái": "INTERNAL_POC_ONLY"},
+        ]
+        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True, alt="Bảng đối soát Canonical Schema v2 hợp nhất 4 nguồn")
+        st.caption(
+            f"Trạng thái audio toàn cục: `{audio_counts}` · Phân bố giấy phép Schema v2: `{lic_counts}` · "
+            f"`multi_dataset_training_ready={man.get('multi_dataset_training_ready', False)}` · "
+            f"`production_approved={man.get('production_approved', False)}`."
+        )
 
 
 def render_backup_feature_cache_section() -> None:
@@ -363,12 +437,25 @@ def render_backup_ml_section(mode: str = "classification") -> None:
         st.dataframe(pd.DataFrame(b_rows), width="stretch", hide_index=True, alt="Trạng thái cài đặt các thư viện học máy")
 
     if report is None or not report.get("verified_real_data"):
+        if sel_ds == "gtzan":
+            poc_st = get_canonical_poc_model_status("gtzan")
+            st.warning(
+                f"**MÔ HÌNH CHUẨN `{poc_st['canonical_model_id']}` (`{poc_st['policy_disposition']}`) HIỆN KHÔNG KHẢ DỤNG** — "
+                f"{poc_st['reason']} "
+                "Hệ thống tuyệt đối không giả lập kết quả và không fallback sang mô hình cũ.",
+                title="Mô hình GTZAN v2 Không khả dụng trên Môi trường Hiện tại",
+            )
+            return
         st.warning(
             f"CHƯA CÓ MÔ HÌNH ĐƯỢC HUẤN LUYỆN CHO `{sel_ds.upper()}` — "
             "Hệ thống chỉ hiển thị mô hình khi tồn tại tệp evaluation_report.json và artifact huấn luyện từ audio thật.",
             title="Mô hình Chưa Sẵn sàng (Không giả lập kết quả)",
         )
         return
+
+    poc_st = report.get("poc_model_status") or {}
+    if poc_st and not poc_st.get("sklearn_compatible", True):
+        st.warning(poc_st["reason"], title="Cảnh báo Tương thích Phiên bản scikit-learn")
 
     st.success(
         f"REAL DATA — {sel_ds.upper()} — {report.get('policy_disposition', 'INTERNAL_POC_ONLY')} · "

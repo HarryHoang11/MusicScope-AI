@@ -17,7 +17,7 @@ from src.clustering.kmeans_pipeline import (
 from src.dimensionality_reduction.pca_pipeline import fit_pca_analysis
 from src.feature_extraction.extractor import FEATURE_NAMES
 from src.i18n.vi import PAGE_TEXT, rename_columns_for_display
-from src.services.analytics_service import export_table_with_provenance
+from src.services.analytics_service import build_csv_export_bytes
 from src.visualization.plotly_charts import (
     apply_scientific_theme,
     bar_distribution,
@@ -139,7 +139,7 @@ if df_feat is not None:
         clustered_export = work_df[[c for c in ["track_id", "artist_id", "split", "genre_tags"] if c in work_df.columns]].copy()
         clustered_export["cluster_id"] = fit_res["labels"]
         clustered_export["silhouette_sample"] = fit_res["silhouette_samples"]
-        csv_bytes, _, _, _ = export_table_with_provenance(
+        csv_bytes, _ = build_csv_export_bytes(
             clustered_export,
             "synthetic_kmeans_assignments" if is_synth else "kmeans_assignments",
             data_status=origin,

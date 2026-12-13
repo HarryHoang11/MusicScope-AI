@@ -9,7 +9,7 @@ from dashboard.components.charts import render_plotly_chart
 from dashboard.components.page_helpers import init_page, require_feature_dataset_or_preview
 from src.feature_extraction.extractor import FEATURE_NAMES
 from src.i18n.vi import COMMON, PAGE_TEXT, rename_columns_for_display
-from src.services.analytics_service import export_table_with_provenance
+from src.services.analytics_service import build_csv_export_bytes
 from src.services.advanced_statistics import (
     compute_advanced_correlation,
     compute_pairwise_advanced_correlations_fdr,
@@ -103,7 +103,7 @@ if df_feat is not None:
                     c_d.metric("Partial r", "Chưa chọn/Thiếu bậc tự do", "—")
                 st.caption(f"Độ lớn liên kết: **{adv_c['effect_size_label']}** · {adv_c['causation_warning']}")
 
-            csv_bytes, _, _, _ = export_table_with_provenance(
+            csv_bytes, _ = build_csv_export_bytes(
                 fdr_df,
                 "synthetic_correlations_fdr" if is_synth else "correlations_fdr",
                 data_status=origin,

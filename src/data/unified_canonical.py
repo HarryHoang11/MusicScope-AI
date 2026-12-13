@@ -11,8 +11,6 @@ from typing import Any
 import pandas as pd
 
 from src.config import METADATA_CACHE_DIR, PROJECT_ROOT
-from src.data.adapters.magnatagatune_adapter import EXPECTED_MTT_HASHES, MagnaTagATuneAdapter
-from src.data.adapters.mtg_adapter import MTGJamendoAdapter
 from src.data.atomic_io import atomic_write_parquet, atomic_write_text, sha256_file
 from src.data.canonical_schema_v2 import (
     CANONICAL_SCHEMA_V2_COLUMNS,
@@ -58,6 +56,8 @@ def migrate_magnatagatune_catalog_v2(
         if output_dir is not None
         else (PROJECT_ROOT / "data" / "processed" / "migration" / "magnatagatune")
     )
+    from src.data.adapters.magnatagatune_adapter import EXPECTED_MTT_HASHES, MagnaTagATuneAdapter
+
     adapter = MagnaTagATuneAdapter(root_dir=mtt_root)
     ann_path, clip_path = adapter._metadata_paths()
     if not ann_path.is_file():
@@ -237,6 +237,8 @@ def migrate_mtg_jamendo_catalog_v2(
     df_src = pd.read_parquet(cat_pq)
     if df_src.empty:
         raise ValueError(f"MTG metadata_catalog.parquet is empty: {cat_pq}")
+
+    from src.data.adapters.mtg_adapter import MTGJamendoAdapter
 
     descriptor = MTGJamendoAdapter().get_descriptor()
     rows: list[dict[str, Any]] = []

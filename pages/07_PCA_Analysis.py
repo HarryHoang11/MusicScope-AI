@@ -12,7 +12,7 @@ from dashboard.components.page_helpers import init_page, require_feature_dataset
 from src.dimensionality_reduction.pca_pipeline import compare_kmeans_before_after_pca, fit_pca_analysis
 from src.feature_extraction.extractor import FEATURE_NAMES
 from src.i18n.vi import PAGE_TEXT, rename_columns_for_display
-from src.services.analytics_service import export_table_with_provenance
+from src.services.analytics_service import build_csv_export_bytes
 from src.visualization.plotly_charts import (
     apply_scientific_theme,
     pca_scree_plot,
@@ -110,7 +110,7 @@ if df_feat is not None:
         bench = compare_kmeans_before_after_pca(train_df[selected_cols], n_clusters=4, pca_variance=0.90)
         st.dataframe(rename_columns_for_display(pd.DataFrame([bench])), width="stretch", hide_index=True)
 
-        csv_bytes, _, _, _ = export_table_with_provenance(
+        csv_bytes, _ = build_csv_export_bytes(
             var_df,
             "synthetic_pca_variance" if is_synth else "pca_variance",
             data_status=origin,

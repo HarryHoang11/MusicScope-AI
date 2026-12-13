@@ -202,6 +202,13 @@ def test_legacy_benchmark_and_multilabel_refuse_synthetic_by_default(tmp_path: P
         save_verified_model_bundle({"is_synthetic": True}, tmp_path / "forbidden.joblib")
 
 
+_HAS_LIVE_GTZAN_V2 = (
+    CFG_ROOT / "models" / "experiments" / "gtzan_v2" / "model_provenance.json"
+).is_file() and (CFG_ROOT / "models" / "experiments" / "gtzan_v2" / "evaluation_report.json").is_file()
+
+
+@pytest.mark.research_local
+@pytest.mark.skipif(not _HAS_LIVE_GTZAN_V2, reason="Research-local gitignored gtzan_v2 provenance/evaluation JSONs absent in clean clone")
 def test_live_gtzan_v2_artifacts_have_zero_synthetic_contamination():
     mig_df = pd.read_parquet(CFG_ROOT / "data" / "processed" / "migration" / "gtzan" / "eligible_tracks.parquet")
     spl_df = pd.read_parquet(CFG_ROOT / "data" / "processed" / "splits" / "gtzan_v2" / "split_assignments.parquet")

@@ -588,13 +588,36 @@ def predict_gtzan_v2_poc_from_waveform(
     exp_root = Path(bundle_dir) if bundle_dir is not None else (PROJECT_ROOT / "models" / "experiments" / "gtzan_v2")
     bundle_path = exp_root / "model_bundle.joblib"
     if not bundle_path.is_file():
+        if features_dict is not None:
+            missing_default = [name for name in FEATURE_NAMES if name not in features_dict]
+            if missing_default:
+                raise ValueError(
+                    f"Missing required audio features for GTZAN v2 inference: {missing_default[:5]}"
+                )
         return {
             "available": False,
+            "best_model": "HybridSoftVoting_257d",
             "policy_disposition": "INTERNAL_POC_ONLY",
-            "reason": f"Chưa tìm thấy model bundle GTZAN v2 tại {bundle_path}.",
+            "promoted_to_production": False,
+            "reason": (
+                "Chưa có gói mô hình chuẩn GTZAN v2 (HybridSoftVoting_257d) trong môi trường hiện tại — "
+                "suy luận POC bị tắt và không fallback sang mô hình cũ."
+            ),
         }
 
-    bundle = joblib.load(bundle_path)
+    try:
+        bundle = joblib.load(bundle_path)
+    except Exception as exc:
+        return {
+            "available": False,
+            "best_model": "HybridSoftVoting_257d",
+            "policy_disposition": "INTERNAL_POC_ONLY",
+            "promoted_to_production": False,
+            "reason": (
+                f"Không thể nạp model bundle GTZAN v2 (HybridSoftVoting_257d) trong môi trường thực thi hiện tại "
+                f"({type(exc).__name__}: {exc}). Đã tắt suy luận POC an toàn."
+            ),
+        }
     feature_names = [str(c) for c in bundle.get("feature_names", FEATURE_NAMES)]
     feats = features_dict if features_dict is not None else extract_features_from_waveform(wave_arr, sr=int(sr))
     missing_feats = [name for name in feature_names if name not in feats]

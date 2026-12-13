@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 import soundfile as sf
 from streamlit.testing.v1 import AppTest
 
@@ -27,6 +28,14 @@ from src.services.backup_dataset_service import (
 )
 
 
+_HAS_GTZAN_V2_MODEL = (
+    PROJECT_ROOT / "models" / "experiments" / "gtzan_v2" / "model_bundle.joblib"
+).is_file() and (PROJECT_ROOT / "models" / "experiments" / "gtzan_v2" / "evaluation_report.json").is_file()
+_HAS_GTZAN_WAVS = (PROJECT_ROOT / "data" / "backup" / "gtzan" / "genres" / "blues" / "blues.00001.wav").is_file()
+
+
+@pytest.mark.research_local
+@pytest.mark.skipif(not _HAS_GTZAN_V2_MODEL, reason="Research-local GTZAN v2 bundle excluded in minimal clean Cloud clone")
 def test_backup_service_prefers_schema_v2_cache_and_model_while_preserving_custom_roots(tmp_path: Path):
     status_map = get_backup_feature_status_map()
     gtzan_cache = status_map["gtzan"]
@@ -73,6 +82,11 @@ def test_backup_service_prefers_schema_v2_cache_and_model_while_preserving_custo
     assert get_backup_feature_status_map(cache_root=tmp_path)["gtzan"]["cache_available"] is False
 
 
+@pytest.mark.research_local
+@pytest.mark.skipif(
+    not (_HAS_GTZAN_V2_MODEL and _HAS_GTZAN_WAVS),
+    reason="Research-local GTZAN WAV audio & gitignored gtzan_v2 bundle absent in clean clone",
+)
 def test_real_test_waveform_and_uploaded_bytes_experimental_poc_inference():
     # Pick a real clean test-split GTZAN track (guaranteed unseen in training!)
     df_elig = pd.read_parquet(PROJECT_ROOT / "data" / "processed" / "migration" / "gtzan" / "eligible_tracks.parquet")
@@ -101,6 +115,8 @@ def test_real_test_waveform_and_uploaded_bytes_experimental_poc_inference():
     assert "INTERNAL POC ONLY" in out["experimental_poc_prediction"]["experimental_disclaimer"]
 
 
+@pytest.mark.research_local
+@pytest.mark.skipif(not _HAS_GTZAN_V2_MODEL, reason="Research-local GTZAN v2 bundle excluded in minimal clean Cloud clone")
 def test_streamlit_pages_03_08_09_10_render_v2_and_preserve_safety_gates(tmp_path: Path, monkeypatch):
     monkeypatch.setattr("src.services.analytics_service.EXPORTS_DIR", tmp_path)
 

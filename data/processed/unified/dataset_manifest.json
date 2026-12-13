@@ -1,0 +1,38 @@
+{
+  "manifest_version": "unified_canonical_v2_1.0.0",
+  "schema_version": "2.0.0",
+  "generated_at_utc": "2026-12-13T11:57:07.421105+00:00",
+  "policy_disposition": "METADATA_MIGRATION_COMPLETE_AUDIO_PENDING_NON_GTZAN",
+  "production_approved": false,
+  "multi_dataset_training_ready": false,
+  "synthetic_data_included": false,
+  "spotify_data_included": false,
+  "total_canonical_records": 90472,
+  "eligible_poc_audio_records": 984,
+  "dataset_breakdown": {
+    "mtg_jamendo": 55609,
+    "magnatagatune": 25863,
+    "fma_small": 8000,
+    "gtzan": 1000
+  },
+  "artifacts": {
+    "canonical_dataset_v2.parquet": {
+      "path": "data/processed/unified/canonical_dataset_v2.parquet",
+      "bytes": 2561350,
+      "sha256": "d7a3477c2ab619c63ea23fde1212cc078aa7db67c471d11649c82c0c8bef57ea"
+    },
+    "unified_split_assignments.parquet": {
+      "path": "data/processed/unified/unified_split_assignments.parquet",
+      "bytes": 671471,
+      "sha256": "5b2ca1ffde70145188b1782ad6cb70fb0cb7a6a83b5bc7522a492ed13be2f11f"
+    },
+    "migration_quality_report.json": {
+      "bytes": 5401,
+      "sha256": "5c4cb060f8b412ff495e09e7ba7d6aa7dd78bad6c552af35fb56d74bb5324279"
+    },
+    "migration_reconciliation.json": {
+      "bytes": 9022,
+      "sha256": "b6f222349d6f48283ead69d00d81682028db165856366af6a11e9359fd5a4033"
+    }
+  }
+}

@@ -19,8 +19,10 @@ from src.config import (
     SPLITS_DIR,
     TABLES_DIR,
     PlatformStatus,
+    get_runtime_exports_dir,
     inspect_platform_status,
 )
+_DEFAULT_EXPORTS_DIR = EXPORTS_DIR
 from src.feature_extraction.extractor import extract_features_from_file, get_feature_catalog_df
 from src.ingestion.licenses import parse_audio_licenses
 from src.preprocessing.dataset_builder import load_metadata_catalog, load_or_create_synthetic_demo
@@ -186,13 +188,13 @@ def analyze_uploaded_audio_bytes(file_bytes: bytes, filename: str) -> dict[str, 
     }
 
 
-def export_table_with_provenance(
+def build_csv_export_bytes(
     df: pd.DataFrame,
     export_stem: str,
     data_status: str,
     source_dataset: str,
-) -> tuple[bytes, dict[str, Any], Path, Path]:
-    """Write CSV + provenance JSON sidecar under outputs/exports/ and return download bytes."""
+) -> tuple[bytes, dict[str, Any]]:
+    """Build UTF-8 CSV bytes and provenance metadata in memory with zero repository writes."""
     csv_bytes = df.to_csv(index=False).encode("utf-8")
     prov = build_provenance_record(
         artifact_name=f"{export_stem}.csv",
@@ -200,8 +202,19 @@ def export_table_with_provenance(
         source_dataset=source_dataset,
         config_snapshot={"row_count": len(df), "columns": list(df.columns)},
     )
+    return csv_bytes, prov
 
-    target_dir = EXPORTS_DIR
+
+def export_table_with_provenance(
+    df: pd.DataFrame,
+    export_stem: str,
+    data_status: str,
+    source_dataset: str,
+) -> tuple[bytes, dict[str, Any], Path, Path]:
+    """Write CSV + provenance JSON sidecar under EXPORTS_DIR (falling back to temp dir) and return download bytes."""
+    csv_bytes, prov = build_csv_export_bytes(df, export_stem, data_status, source_dataset)
+
+    target_dir = EXPORTS_DIR if EXPORTS_DIR != _DEFAULT_EXPORTS_DIR else get_runtime_exports_dir()
     try:
         target_dir.mkdir(parents=True, exist_ok=True)
         csv_path = target_dir / f"{export_stem}.csv"
