@@ -1,0 +1,146 @@
+{
+  "dataset_id": "fma",
+  "policy_disposition": "METADATA_ONLY_AUDIO_NOT_AVAILABLE",
+  "migrated_at_utc": "2026-12-13T11:55:40.845744+00:00",
+  "file_integrity": [
+    {
+      "filename": "raw_tracks.csv",
+      "exists": true,
+      "bytes": 122246181,
+      "sha1": "2d78c45e4d8415215d4c44eced083ac173feff4f",
+      "expected_sha1": "2d78c45e4d8415215d4c44eced083ac173feff4f",
+      "matches_official_sha1": true,
+      "sha256": "b025dc407ed663c10a0e3fd03b7b98154674bab043dff3ed8883f255010f7147",
+      "encoding": "utf-8",
+      "delimiter": ","
+    },
+    {
+      "filename": "tracks.csv",
+      "exists": true,
+      "bytes": 260414445,
+      "sha1": "e65cfe18cbba4e37921b58ea5293c2510329de75",
+      "expected_sha1": "e65cfe18cbba4e37921b58ea5293c2510329de75",
+      "matches_official_sha1": true,
+      "sha256": "f73260fd112b8cd42bcd4f7c8918fc66b19d9d4c7b97f4faedce524b59e95d6b",
+      "encoding": "utf-8",
+      "delimiter": ","
+    },
+    {
+      "filename": "features.csv",
+      "exists": true,
+      "bytes": 951117185,
+      "sha1": "b7f2339016af1c31e0293cef18383906992b160c",
+      "expected_sha1": "b7f2339016af1c31e0293cef18383906992b160c",
+      "matches_official_sha1": true,
+      "sha256": "a035d04941e15fc3240aadd6880c519471d218329bbfe0e82c17553ba50e9e16",
+      "encoding": "utf-8",
+      "delimiter": ","
+    },
+    {
+      "filename": "genres.csv",
+      "exists": true,
+      "bytes": 3922,
+      "sha1": "d2f3a75be03441d324ef9815d23bad33d149c831",
+      "expected_sha1": "d2f3a75be03441d324ef9815d23bad33d149c831",
+      "matches_official_sha1": true,
+      "sha256": "cbd1d1b8f8922b2164f22ca0eacab23fe7107a283586026cf74dbc259b471da2",
+      "encoding": "utf-8",
+      "delimiter": ","
+    },
+    {
+      "filename": "raw_artists.csv",
+      "exists": true,
+      "bytes": 14044281,
+      "sha1": "4dc5d5752c47f2665c7b5ff0af8e1e13c58f8442",
+      "expected_sha1": "4dc5d5752c47f2665c7b5ff0af8e1e13c58f8442",
+      "matches_official_sha1": true,
+      "sha256": "22d8d959729777cd6750975b9ea1494e65e59a8fcbde2ce1dcc94638e92dc8ad",
+      "encoding": "utf-8",
+      "delimiter": ","
+    },
+    {
+      "filename": "raw_albums.csv",
+      "exists": true,
+      "bytes": 24144296,
+      "sha1": "784833f7a2dcb5f54ca18be1d4d4238ad2665401",
+      "expected_sha1": "784833f7a2dcb5f54ca18be1d4d4238ad2665401",
+      "matches_official_sha1": true,
+      "sha256": "39f2eb5ba6e5a829c33bffaa69854e39f4a20f950e94362d7e76b728f8ba5fbf",
+      "encoding": "utf-8",
+      "delimiter": ","
+    }
+  ],
+  "audio_discovery": {
+    "audio_files_found": 0,
+    "audio_status": "AUDIO_NOT_AVAILABLE",
+    "eligible_audio_tracks": 0
+  },
+  "reconciliation": {
+    "raw_tracks_rows_read": 109727,
+    "raw_tracks_unique_ids": 109727,
+    "raw_tracks_duplicate_ids": 0,
+    "tracks_csv_rows_read": 106574,
+    "tracks_csv_unique_ids": 106574,
+    "tracks_csv_duplicate_ids": 0,
+    "raw_only_excluded_count": 3153,
+    "subset_counts": {
+      "large": 81574,
+      "medium": 17000,
+      "small": 8000
+    },
+    "license_buckets_full": {
+      "non_commercial_only": 51825,
+      "no_derivatives": 42849,
+      "clearly_eligible": 11154,
+      "unknown": 610,
+      "missing": 87,
+      "conditionally_eligible": 49
+    },
+    "quality_checks": {
+      "artist_id_mismatch_raw_vs_tracks": 0,
+      "raw_missing_artist_id": 0,
+      "invalid_duration_count": 16,
+      "missing_license_count": 87,
+      "missing_genre_top_count": 56976,
+      "conflicting_genre_labels_count": 0
+    },
+    "fma_small_schema_v2_valid": true,
+    "fma_small_schema_v2_warnings": 0
+  },
+  "features_audit": {
+    "present": true,
+    "bytes": 951117185,
+    "sha256": "a035d04941e15fc3240aadd6880c519471d218329bbfe0e82c17553ba50e9e16",
+    "rows_read": 106574,
+    "unique_track_ids": 106574,
+    "duplicate_track_ids": 0,
+    "feature_columns": 518,
+    "rows_with_any_nan": 0,
+    "matches_tracks_exactly": true,
+    "small_features_matched": 8000,
+    "echonest_excluded": true,
+    "echonest_reason": "PROHIBITED_SPOTIFY_DERIVED_POLICY"
+  },
+  "artifacts": {
+    "fma_full_metadata.parquet": {
+      "bytes": 5165532,
+      "sha256": "6c62c5289ede857cdb18a3a896ae741d27f90f03ace6a069d107c74b6f89165f"
+    },
+    "fma_raw_only_records.parquet": {
+      "bytes": 117092,
+      "sha256": "ed0d1f2943b218f9399d28dd3cebfebc97707e319b3fbe6fbb4a4e9e000b66e4"
+    },
+    "fma_quality_anomalies.parquet": {
+      "bytes": 3480,
+      "sha256": "1fa2ba9ff8f1edd19177fc51bbe5d19eca85ed64b92f632732f9e4ec1bb4b396"
+    },
+    "fma_license_breakdown.csv": {
+      "bytes": 860,
+      "sha256": "41b3d8507c69375c06a0180ff6c5e4e29849dc953ee5f0f59e4e36fecd8f708c"
+    },
+    "fma_features_audit.json": {
+      "bytes": 411,
+      "sha256": "70359141404aa659c4f68ae1150fadd1977b4798e48206e334c5caf615c046e9"
+    }
+  }
+}

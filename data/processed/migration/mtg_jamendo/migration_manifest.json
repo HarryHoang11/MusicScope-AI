@@ -1,0 +1,22 @@
+{
+  "dataset_id": "mtg_jamendo",
+  "policy_disposition": "METADATA_VERIFIED_AUDIO_BLOCKED",
+  "migrated_at_utc": "2026-12-13T11:56:24.724377+00:00",
+  "metadata_sha256": "20ddef1affe91bbf5b2e90f6f6bdce151dc7446c1a12e558a51c2435f55838de",
+  "reconciliation": {
+    "discovered": 55609,
+    "parsed": 55609,
+    "duplicate_track_ids": 0,
+    "empty_genre_tracks": 394,
+    "license_eligible_metadata_candidates": 36664,
+    "license_excluded": 18945,
+    "audio_available": 0,
+    "eligible": 0
+  },
+  "artifacts": {
+    "canonical_tracks.parquet": {
+      "bytes": 1629788,
+      "sha256": "ab38f5cb139c914b6c0cc46e6d2029e345d27a428155900e9332f797255c5c7c"
+    }
+  }
+}

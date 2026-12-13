@@ -1,0 +1,30 @@
+{
+  "dataset_id": "magnatagatune",
+  "policy_disposition": "HOLD_PENDING_AUDIO_AND_RIGHTS_REVIEW",
+  "migrated_at_utc": "2026-12-13T11:55:55.199778+00:00",
+  "metadata_sha256": "99b94e95825d4fa576386a5367b9c96e0ec636e9f9c240aceb492f4728f68c3c",
+  "reconciliation": {
+    "discovered": 25863,
+    "parsed": 25863,
+    "duplicate_clip_ids": 0,
+    "tagged_clips": 21642,
+    "empty_label_clips": 4221,
+    "audio_available": 0,
+    "eligible": 0,
+    "clip_info_rows_read": 31382
+  },
+  "caveats": [
+    "Audio files (mp3.zip.001..003) are not present on disk (AUDIO_NOT_AVAILABLE).",
+    "clip_info_final.csv carries artist display names without upstream numeric artist_id; artist_id kept None cleanly."
+  ],
+  "artifacts": {
+    "canonical_tracks.parquet": {
+      "bytes": 691728,
+      "sha256": "b5d91727bc5632d24596cc3238c9cc5dc238fa5e20cb4bd0993748c4b11bb172"
+    },
+    "clip_metadata_audit.parquet": {
+      "bytes": 333579,
+      "sha256": "2962206f1b4394124a334e46a771467bb47b6ebe953cfaa2cd9c45a61392e1a6"
+    }
+  }
+}

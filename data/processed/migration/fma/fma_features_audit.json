@@ -1,0 +1,14 @@
+{
+  "present": true,
+  "bytes": 951117185,
+  "sha256": "a035d04941e15fc3240aadd6880c519471d218329bbfe0e82c17553ba50e9e16",
+  "rows_read": 106574,
+  "unique_track_ids": 106574,
+  "duplicate_track_ids": 0,
+  "feature_columns": 518,
+  "rows_with_any_nan": 0,
+  "matches_tracks_exactly": true,
+  "small_features_matched": 8000,
+  "echonest_excluded": true,
+  "echonest_reason": "PROHIBITED_SPOTIFY_DERIVED_POLICY"
+}
