@@ -27,9 +27,7 @@ df_feat, is_synth, origin = require_feature_dataset_or_preview(
 if df_feat is not None:
     if is_synth:
         st.warning(
-            "**DỮ LIỆU MÔ PHỎNG — CHỈ DÙNG CHO KIỂM THỬ VÀ MINH HỌA | CHỈ LÀ KIỂM THỬ TRÊN DỮ LIỆU TỔNG HỢP (SYNTHETIC):** "
-            "Các kết quả bên dưới tính trên dữ liệu giả lập kiểm thử và **TUYỆT ĐỐI KHÔNG** đại diện cho độ chính xác trên âm thanh MTG-Jamendo thật. "
-            "Hệ thống từ chối lưu mô hình tổng hợp vào `models/trained/`.",
+            "**Chế độ Kiểm thử Dữ liệu Mô phỏng (SYNTHETIC DATA):** Các chỉ số phân loại đa nhãn dưới đây chỉ dùng minh họa quy trình và không lưu vào kho mô hình chính thức.",
             icon="⚠️",
         )
     with st.expander("Hướng dẫn đọc các chỉ số Phân loại Đa nhãn (Micro/Macro F1, Subset Accuracy, Hamming Loss)", expanded=False):

@@ -28,6 +28,7 @@ import streamlit as st
 from src.config import (
     METADATA_CACHE_DIR,
     OFFICIAL_COMMIT_SHA,
+    PROJECT_ROOT,
     SYNTHETIC_DIR,
     inspect_platform_status,
 )
@@ -38,7 +39,8 @@ from src.listener_analytics.analytics import (
     inspect_listener_data_status,
 )
 from src.listener_analytics.privacy import check_no_pii_or_spotify_leak
-from src.preprocessing.dataset_builder import load_metadata_catalog, load_or_create_synthetic_demo
+from src.preprocessing.dataset_builder import load_or_create_synthetic_demo
+from src.services.unified_data_service import UNIFIED_DATASET_REL, load_unified_mtg_catalog_view
 from src.services.advanced_statistics import (
     compute_comprehensive_descriptive_stats,
     compute_confidence_intervals,
@@ -247,7 +249,7 @@ def generate_research_report(
     now_utc = datetime.now(timezone.utc).isoformat()
     platform_st = inspect_platform_status()
     listener_st = inspect_listener_data_status()
-    meta_df = load_metadata_catalog()
+    meta_df, _ = load_unified_mtg_catalog_view()
 
     synth_df = load_or_create_synthetic_demo() if use_synthetic_preview else pd.DataFrame()
     audio_blocked_tag = "REAL AUDIO RESEARCH: BLOCKED — AWAITING OFFICIAL DATA ACCESS" if platform_st.audio_status != "VERIFIED" else "REAL AUDIO VERIFIED"
@@ -478,6 +480,7 @@ def generate_research_report(
         "data_source": data_source_desc,
         "dataset_version": OFFICIAL_COMMIT_SHA,
         "dataset_fingerprint_sha256": {
+            "unified_canonical_v2_parquet": _file_sha256_or_missing(PROJECT_ROOT / UNIFIED_DATASET_REL),
             "metadata_catalog_parquet": _file_sha256_or_missing(METADATA_CACHE_DIR / "metadata_catalog.parquet"),
             "synthetic_audio_features_parquet": _file_sha256_or_missing(SYNTHETIC_DIR / "synthetic_audio_features.parquet") if use_synthetic_preview else "NOT_USED",
         },
@@ -566,14 +569,14 @@ def run_reproducible_research_pipeline(
 ) -> dict[str, Any]:
     """Workstream E: Quy trình nghiên cứu 10 bước tự động có Input/Output/Status/Validation từng bước."""
     steps: list[dict[str, Any]] = []
-    meta_df = load_metadata_catalog()
+    meta_df, _ = load_unified_mtg_catalog_view()
     st_plat = inspect_platform_status()
 
     # 1. Data Validation
     steps.append({
         "step_no": 1,
         "name": "Data Validation",
-        "input": "data/metadata/metadata_catalog.parquet & platform status",
+        "input": "data/processed/unified/canonical_dataset_v2.parquet (mtg_jamendo) & platform status",
         "output": f"tracks={len(meta_df):,}, audio_status={st_plat.audio_status}",
         "status": "COMPLETED",
         "validation_passed": len(meta_df) == 55609 and st_plat.spotify_allowed is False,

@@ -7,6 +7,7 @@ import streamlit as st
 
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.page_helpers import init_page, require_feature_dataset_or_preview
+from dashboard.components.status import render_empty_state
 from src.feature_extraction.extractor import FEATURE_NAMES
 from src.i18n.vi import COMMON, PAGE_TEXT, rename_columns_for_display
 from src.services.analytics_service import build_csv_export_bytes
@@ -111,4 +112,7 @@ if df_feat is not None:
             )
             st.download_button("Tải xuống Bảng Tương quan BH-FDR CSV", data=csv_bytes, file_name="correlations_fdr.csv", mime="text/csv")
     else:
-        st.warning("Hãy chọn ít nhất 2 đặc trưng để tính ma trận tương quan.")
+        render_empty_state(
+            "Chưa đủ đặc trưng để tính tương quan",
+            "Hãy chọn ít nhất 2 đặc trưng số hợp lệ ở thanh điều khiển phía trên.",
+        )

@@ -8,6 +8,7 @@ import streamlit as st
 
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.page_helpers import init_page, require_feature_dataset_or_preview
+from dashboard.components.status import render_empty_state, render_scientific_metrics, render_user_error
 from src.feature_extraction.extractor import FEATURE_NAMES, get_feature_catalog_df
 from src.i18n.vi import COMMON, PAGE_TEXT, rename_columns_for_display
 from src.services.advanced_statistics import (
@@ -86,24 +87,33 @@ if df_feat is not None:
             st.dataframe(pd.DataFrame(ci_res["intervals"]).round(4), width="stretch", hide_index=True)
             st.caption(ci_res["distinction_note"])
         else:
-            st.info(ci_res.get("reason", "Không đủ dữ liệu tính khoảng tin cậy."))
+            render_empty_state(
+                "Chưa đủ dữ liệu tính khoảng tin cậy",
+                ci_res.get("reason", "Tập dữ liệu đang chọn chưa đủ cỡ mẫu hợp lệ."),
+            )
 
         if "split" in df_feat.columns:
             kw = compare_groups_nonparametric(df_feat, plot_feat, "split")
             st.markdown("#### Kiểm định So sánh Nhóm Phi tham số (Kruskal–Wallis)")
             if "h_statistic" in kw:
-                st.json(
-                    {
-                        "đặc_trưng": kw["feature"],
-                        "biến_phân_nhóm": kw["group_col"],
-                        "kiểm_định": kw["test"],
-                        "thống_kê_H": kw["h_statistic"],
-                        "giá_trị_p": kw["p_value"],
-                        "tóm_tắt_nhóm": kw["group_summaries"],
-                    }
-                )
+                kw1, kw2, kw3 = st.columns(3)
+                kw1.metric("Đặc trưng khảo sát", str(kw["feature"]))
+                kw2.metric(f"Thống kê {kw['test']} H", f"{float(kw['h_statistic']):.4f}")
+                kw3.metric("Giá trị p (p-value)", f"{float(kw['p_value']):.4g}")
+                summaries = kw.get("group_summaries") or []
+                if isinstance(summaries, dict):
+                    sum_rows = [{"Nhóm": k, **(v if isinstance(v, dict) else {"Giá trị": v})} for k, v in summaries.items()]
+                elif isinstance(summaries, list):
+                    sum_rows = [dict(item) if isinstance(item, dict) else {"Nhóm": str(item)} for item in summaries]
+                else:
+                    sum_rows = []
+                if sum_rows:
+                    render_scientific_metrics("Tóm tắt các nhóm theo split", sum_rows)
             else:
-                st.json(kw)
+                render_empty_state(
+                    "Không thể thực hiện kiểm định Kruskal–Wallis",
+                    str(kw.get("reason") or "Cần ít nhất 2 nhóm phân biệt với giá trị biến thiên."),
+                )
 
         # Kiểm định Giả thuyết Nâng cao (9 phép kiểm định + kiểm tra giả định + Effect Size)
         st.markdown("#### Trạm Kiểm định Giả thuyết & Kích thước Ảnh hưởng (Hypothesis Testing Lab)")
@@ -176,7 +186,17 @@ if df_feat is not None:
                     st.info(f"Đề xuất thống kê: {rec}", icon="💡")
                 st.caption(ht_res["significance_explanation"])
         except ValueError as err:
-            st.warning(f"Không thể chạy kiểm định `{ht_choice}` trên tổ hợp dữ liệu hiện tại: {err}", icon="⚠️")
+            render_user_error(
+                f"Không thể chạy kiểm định {test_labels.get(ht_choice, ht_choice)}",
+                "Tổ hợp dữ liệu hiện tại chưa đủ điều kiện hoặc phương sai không hợp lệ cho phép kiểm định này.",
+                exc=err,
+                recovery_steps=[
+                    "Chọn biến đặc trưng khác có độ biến thiên khác 0",
+                    "Hoặc chọn phép kiểm định phi tham số như Mann–Whitney U / Kruskal–Wallis",
+                ],
+                context_tag="stat_hypothesis_04",
+                use_alert_box=False,
+            )
 
         csv_bytes, _ = build_csv_export_bytes(
             desc_df,
@@ -186,4 +206,7 @@ if df_feat is not None:
         )
         st.download_button("Tải xuống Bảng Thống kê Mô tả CSV", data=csv_bytes, file_name="descriptive_stats.csv", mime="text/csv")
     else:
-        st.warning("Vui lòng chọn ít nhất 1 đặc trưng để hiển thị bảng thống kê.")
+        render_empty_state(
+            "Chưa chọn đặc trưng thống kê",
+            "Vui lòng chọn ít nhất 1 đặc trưng âm học để hiển thị bảng thống kê mô tả.",
+        )

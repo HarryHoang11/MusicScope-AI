@@ -7,6 +7,7 @@ import streamlit as st
 from dashboard.components.backup_datasets import render_backup_feature_cache_section
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.page_helpers import init_page, require_feature_dataset_or_preview
+from dashboard.components.status import render_provenance_summary
 from src.feature_extraction.extractor import FEATURE_NAMES, get_feature_catalog_df
 from src.i18n.vi import COMMON, PAGE_TEXT, format_feature_catalog_vi
 from src.services.analytics_service import export_table_with_provenance
@@ -46,6 +47,11 @@ if df_feat is not None:
         )
         st.success(COMMON["export_success"], icon="✅")
         st.download_button("Tải xuống Bảng Đặc trưng CSV", data=csv_bytes, file_name="audio_features.csv", mime="text/csv")
-        st.json(prov)
+        render_provenance_summary(
+            "Thông tin Nguồn gốc Dữ liệu Đặc trưng",
+            prov,
+            download_filename="audio_features_provenance.json",
+            download_key="af03_prov_dl",
+        )
 
 render_backup_feature_cache_section()

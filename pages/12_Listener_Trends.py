@@ -11,7 +11,8 @@ import streamlit as st
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
-from src.i18n.vi import PAGE_TEXT, STATUS_TEXT
+from dashboard.components.status import render_provenance_summary, render_status_panel, render_synthetic_warning_banner
+from src.i18n.vi import PAGE_TEXT, STATUS_TEXT, get_ui_status_meta
 from src.listener_analytics.analytics import (
     INSUFFICIENT_DATA_STATUS,
     INSUFFICIENT_REAL_STATUS,
@@ -34,7 +35,7 @@ from src.listener_analytics.schemas import (
     VOLUNTARY_SURVEY_SCHEMA,
     validate_survey_dataframe,
 )
-from src.preprocessing.dataset_builder import load_metadata_catalog
+from src.services.unified_data_service import load_unified_mtg_catalog_view
 from src.visualization.listener_charts import (
     cohort_stacked_bar_chart,
     duration_distribution_chart,
@@ -51,14 +52,14 @@ txt = PAGE_TEXT["12"]
 init_page(txt["page_title"], txt["hero_title"], txt["hero_sub"])
 
 st_listener = inspect_listener_data_status()
-df_meta = load_metadata_catalog()
+df_meta, _ = load_unified_mtg_catalog_view()
 
 k1, k2, k3, k4 = st.columns(4)
 render_kpi_card(
     k1,
     "Khảo sát Tự nguyện Thật",
     f"{st_listener.real_survey_count}",
-    f"Trạng thái: {st_listener.listener_data_status}",
+    f"Trạng thái: {get_ui_status_meta(st_listener.listener_data_status, 'vi')['label']}",
 )
 render_kpi_card(
     k2,
@@ -81,7 +82,7 @@ render_kpi_card(
 
 if not st_listener.real_data_available:
     st.error(
-        f"**{INSUFFICIENT_REAL_STATUS} (`{INSUFFICIENT_DATA_STATUS}`):** Hiện dự án có **0 bản ghi khảo sát thật** và **0 phiên nghe thật**. "
+        f"**Chưa có dữ liệu người nghe thực tế ({INSUFFICIENT_REAL_STATUS} / {INSUFFICIENT_DATA_STATUS}):** Hiện dự án có **0 bản ghi khảo sát thật** và **0 phiên nghe thật**. "
         "Hệ thống không tạo kết luận hành vi, không báo cáo tỷ lệ người nghe thích Pop/Rock/Jazz và không dự báo xu hướng khi thiếu dữ liệu lịch sử thật.",
         icon="🚫",
     )
@@ -173,28 +174,29 @@ with st.expander("Thông báo Quyền riêng tư, Biểu mẫu Khảo sát Tự 
         if st.button("Xóa Dữ liệu Theo Mã Ẩn danh"):
             cleaned_s, _, receipt = delete_listener_records_by_id(st.session_state["session_survey_records"], pd.DataFrame(), del_id)
             st.session_state["session_survey_records"] = cleaned_s
-            st.json(receipt)
+            render_provenance_summary(
+                "Biên nhận Xóa Dữ liệu Ẩn danh",
+                receipt,
+                download_filename="listener_deletion_receipt.json",
+                download_key="lt12_del_receipt_dl",
+            )
 
 st.divider()
 use_synth = st.toggle(
-    "Bật Chế độ Dữ liệu Mô phỏng Người nghe (SYNTHETIC DATA — FOR UI TESTING ONLY)",
+    "Bật Chế độ Dữ liệu Mô phỏng Người nghe (Chỉ phục vụ kiểm thử giao diện)",
     value=False,
     key="listener_synth_toggle",
 )
 
 if not use_synth:
-    st.info(
-        f"**Trạng thái phân tích hành vi: `{INSUFFICIENT_REAL_STATUS}` / `{INSUFFICIENT_DATA_STATUS}`.** "
-        "Chưa có dữ liệu khảo sát hoặc phiên nghe thật để dựng biểu đồ thực nghiệm. "
-        "Hãy bật nút **Chế độ Dữ liệu Mô phỏng** ở trên nếu muốn kiểm thử giao diện trực quan 5 phân hệ.",
-        icon="ℹ️",
+    render_status_panel(
+        "SYNTHETIC_ONLY",
+        "Chưa có dữ liệu khảo sát hoặc phiên nghe thực tế",
+        "Chưa có dữ liệu khảo sát hoặc phiên nghe thật để dựng biểu đồ thực nghiệm. Hãy bật nút Chế độ Dữ liệu Mô phỏng ở trên nếu muốn kiểm thử giao diện trực quan 5 phân hệ.",
+        lang="vi",
     )
 else:
-    st.markdown(
-        f'<div class="ms-synth-banner" role="alert">⚠️ WARNING · {SYNTHETIC_LISTENER_ORIGIN} | '
-        f'DỮ LIỆU MÔ PHỎNG — CHỈ DÙNG CHO KIỂM THỬ VÀ MINH HỌA ({STATUS_TEXT["SYNTHETIC_ORIGIN"]})</div>',
-        unsafe_allow_html=True,
-    )
+    render_synthetic_warning_banner(extra_origin=SYNTHETIC_LISTENER_ORIGIN)
     survey_df, sessions_df = generate_synthetic_listener_demo()
     data_lbl = SYNTHETIC_LISTENER_ORIGIN
 
@@ -337,8 +339,9 @@ else:
 
     with tab_e:
         res_e = analyze_music_trends(sessions_df, survey_df, min_periods_for_forecast=6)
+        fc_lbl = get_ui_status_meta(str(res_e["forecast_status"]), "vi")["label"]
         st.warning(
-            f"**Trạng thái Dự báo Tương lai: `{res_e['forecast_status']}`.** "
+            f"**Trạng thái Dự báo Tương lai — {fc_lbl} (`{res_e['forecast_status']}`):** "
             "Dự án không tạo mô hình dự báo xu hướng thực tế chừng nào chưa có chuỗi thời gian lịch sử đủ dài từ dữ liệu người nghe thật.",
             icon="⏳",
         )

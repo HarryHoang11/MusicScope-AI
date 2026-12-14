@@ -25,8 +25,9 @@ from src.config import (
 _DEFAULT_EXPORTS_DIR = EXPORTS_DIR
 from src.feature_extraction.extractor import extract_features_from_file, get_feature_catalog_df
 from src.ingestion.licenses import parse_audio_licenses
-from src.preprocessing.dataset_builder import load_metadata_catalog, load_or_create_synthetic_demo
+from src.preprocessing.dataset_builder import load_or_create_synthetic_demo
 from src.reporting.generator import build_provenance_record
+from src.services.unified_data_service import GTZAN_CACHE_V2_REL, load_unified_mtg_catalog_view
 
 ALLOWED_UPLOAD_EXTENSIONS = {".wav", ".mp3", ".flac", ".ogg"}
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50 MB
@@ -38,12 +39,13 @@ def get_status_snapshot() -> PlatformStatus:
 
 
 def get_verified_overview_metrics() -> dict[str, Any]:
-    """Compute real overview metrics from verified metadata and manifests."""
+    """Compute real overview metrics from Unified Canonical Schema v2 and manifests."""
     st = inspect_platform_status()
-    df = load_metadata_catalog()
+    df, meta_prov = load_unified_mtg_catalog_view()
     split_counts = df["split"].value_counts().to_dict()
     return {
         "status": st,
+        "source_pipeline": meta_prov.get("source_pipeline", "UNIFIED_CANONICAL_V2"),
         "total_metadata_tracks": len(df),
         "total_artists": int(df["artist_id"].nunique()),
         "genre_tag_count": int(df["genre_tags"].loc[df["genre_tags"] != ""].str.split("|").explode().nunique()),
@@ -82,7 +84,7 @@ def get_license_summary_dict() -> dict[str, int]:
     if verified_csv.is_file():
         df_lic = pd.read_csv(verified_csv)
         return {str(r["license_category"]): int(r["track_count"]) for _, r in df_lic.iterrows()}
-    cat_df = load_metadata_catalog()
+    cat_df, _ = load_unified_mtg_catalog_view()
     if not cat_df.empty and "license_category" in cat_df.columns:
         return {str(k): int(v) for k, v in cat_df["license_category"].value_counts().to_dict().items()}
     return {}
@@ -132,11 +134,11 @@ def paginate_dataframe(df: pd.DataFrame, page: int, page_size: int = 50) -> tupl
 
 
 def get_feature_dataset_for_page(use_synthetic_preview: bool = False) -> tuple[pd.DataFrame | None, bool, str]:
-    """Return real extracted feature table if verified, or labeled synthetic fixture if requested."""
+    """Return real extracted Cache v2 feature table if MTG audio is verified, or labeled synthetic fixture if requested."""
     st = inspect_platform_status()
-    real_parquet = PROJECT_ROOT / "data" / "processed" / "music_features.parquet"
-    if st.audio_status == "VERIFIED" and real_parquet.is_file():
-        return pd.read_parquet(real_parquet), False, "MTG_JAMENDO_VERIFIED_PILOT"
+    real_mtg_cache_v2 = PROJECT_ROOT / "data" / "processed" / "cache_v2" / "mtg_jamendo" / "acoustic" / "features.parquet"
+    if st.audio_status == "VERIFIED" and real_mtg_cache_v2.is_file():
+        return pd.read_parquet(real_mtg_cache_v2), False, "MTG_JAMENDO_VERIFIED_PILOT"
     if use_synthetic_preview:
         return load_or_create_synthetic_demo(), True, "SYNTHETIC DATA — FOR UI/TESTING ONLY"
     return None, False, "BLOCKED_NO_REAL_AUDIO"

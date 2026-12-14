@@ -21,7 +21,7 @@ from src.data.adapters.base_adapter import (
     DatasetVerificationManifest,
     compute_file_digest,
 )
-from src.preprocessing.dataset_builder import load_metadata_catalog
+from src.services.unified_data_service import load_unified_mtg_catalog_view
 
 
 class MTGJamendoAdapter(BaseDatasetAdapter):
@@ -59,7 +59,7 @@ class MTGJamendoAdapter(BaseDatasetAdapter):
 
     def load_metadata(self, clean_only: bool = True) -> pd.DataFrame:
         try:
-            df = load_metadata_catalog()
+            df, _ = load_unified_mtg_catalog_view(allow_legacy_fallback=True)
         except FileNotFoundError:
             return pd.DataFrame(columns=list(STANDARD_METADATA_COLUMNS))
         if df.empty:

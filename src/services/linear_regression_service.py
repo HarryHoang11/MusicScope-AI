@@ -9,9 +9,15 @@ import pandas as pd
 
 from src.config import PROJECT_ROOT
 from src.feature_extraction.extractor import FEATURE_NAMES, get_feature_catalog_df
-from src.preprocessing.dataset_builder import load_metadata_catalog, load_or_create_synthetic_demo
+from src.preprocessing.dataset_builder import load_or_create_synthetic_demo
 from src.services.analytics_service import get_feature_dataset_for_page
 from src.services.backup_dataset_service import load_real_cached_features
+from src.services.unified_data_service import (
+    LEGACY_METADATA_REL,
+    UNIFIED_DATASET_REL,
+    load_unified_mtg_catalog_view,
+    load_unified_real_feature_catalog,
+)
 
 _EXCLUDED_NUMERIC_IDS = {
     "fma_track_id",
@@ -172,8 +178,9 @@ def list_regression_datasets(project_root: Path | None = None) -> list[dict[str,
                 }
             )
 
-    meta_pq = root / "data" / "metadata" / "metadata_catalog.parquet"
-    if meta_pq.is_file() or project_root is None:
+    uni_pq = root / UNIFIED_DATASET_REL
+    meta_pq = root / LEGACY_METADATA_REL
+    if uni_pq.is_file() or meta_pq.is_file():
         items.append(
             {
                 "key": "mtg_metadata",
@@ -209,7 +216,7 @@ def load_regression_dataset(dataset_key: str, project_root: Path | None = None) 
         if project_root is None:
             df = load_real_cached_features("gtzan")
         else:
-            df = pd.read_parquet(root / "data" / "processed" / "cache_v2" / "gtzan" / "acoustic" / "features.parquet")
+            df, _ = load_unified_real_feature_catalog("gtzan", project_root=root)
         if df is None or df.empty:
             raise FileNotFoundError("GTZAN Cache v2 features are not available in this workspace.")
         meta_info = {
@@ -264,7 +271,7 @@ def load_regression_dataset(dataset_key: str, project_root: Path | None = None) 
             "provenance_note_en": "Features extracted from verified MTG-Jamendo Audio Pilot.",
         }
     elif dataset_key == "mtg_metadata":
-        df = load_metadata_catalog() if project_root is None else pd.read_parquet(root / "data" / "metadata" / "metadata_catalog.parquet")
+        df, _ = load_unified_mtg_catalog_view(project_root=root, allow_legacy_fallback=project_root is not None)
         meta_info = {
             "key": "mtg_metadata",
             "label_vi": f"MTG-Jamendo Metadata ({len(df):,} bản nhạc · Chỉ biến Metadata)",

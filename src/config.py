@@ -78,13 +78,14 @@ def inspect_platform_status() -> PlatformStatus:
     """Inspect real workspace state without fabricating audio or model availability."""
     meta_file = RAW_METADATA_DIR / "data" / "raw_30s_cleantags_50artists.tsv"
     lic_file = MANIFESTS_DIR / "audio_licenses.csv"
+    unified_canonical = DATA_DIR / "processed" / "unified" / "canonical_dataset_v2.parquet"
     catalog_cache = METADATA_CACHE_DIR / "metadata_catalog.parquet"
     verified_lic_table = TABLES_DIR / "verified_license_distribution.csv"
     cand_file = MANIFESTS_DIR / "pilot_candidates_proposed.csv"
     actual_pilot_file = MANIFESTS_DIR / "pilot_actual.csv"
     readiness_file = REPORTS_DIR / "archive_readiness_audit.json"
 
-    metadata_available = (meta_file.is_file() and lic_file.is_file()) or catalog_cache.is_file()
+    metadata_available = unified_canonical.is_file() or (meta_file.is_file() and lic_file.is_file()) or catalog_cache.is_file()
     local_mp3s = list(RAW_AUDIO_DIR.rglob("*.mp3")) + list(AUDIO_PILOT_DIR.rglob("*.mp3"))
     archive_present = EXPECTED_PILOT_ARCHIVE.is_file()
     trained_models = [p for p in TRAINED_MODELS_DIR.glob("*.joblib")] if TRAINED_MODELS_DIR.exists() else []
@@ -129,7 +130,7 @@ def inspect_platform_status() -> PlatformStatus:
 
     return PlatformStatus(
         metadata_available=metadata_available,
-        metadata_tracks_count=55609 if (meta_file.is_file() or catalog_cache.is_file()) else 0,
+        metadata_tracks_count=55609 if metadata_available else 0,
         license_entries_count=lic_total,
         license_eligible_count=lic_eligible,
         pilot_candidates_count=pilot_cand_count,

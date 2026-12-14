@@ -7,8 +7,8 @@ import streamlit as st
 
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
-from dashboard.components.status import render_synthetic_warning_banner
-from src.i18n.vi import PAGE_TEXT
+from dashboard.components.status import render_empty_state, render_provenance_summary, render_synthetic_warning_banner
+from src.i18n.vi import PAGE_TEXT, get_ui_status_meta
 from src.services.research_report_generator import (
     REPORT_TYPES,
     run_reproducible_research_pipeline,
@@ -90,7 +90,8 @@ else:
     render_kpi_card(k4, "Dung lượng PDF", f"{len(bundle['pdf_bytes']) / 1024:.1f} KB", "Nhúng biểu đồ & Mục lục")
 
     if prov["data_status"] != "METADATA_ONLY_VERIFIED":
-        st.warning(f"Nhãn Provenance Bắt buộc: `{prov['data_status']}`", icon="⚠️")
+        st_lbl = get_ui_status_meta(str(prov["data_status"]), "vi")["label"]
+        st.warning(f"Lưu ý Nguồn gốc Dữ liệu: {st_lbl}", icon="⚠️")
 
     st.markdown("### 1. Bảng Theo dõi Pipeline Nghiên cứu Tự động (10 Bước Tái lập)")
     steps_df = pd.DataFrame(steps).rename(
@@ -159,8 +160,13 @@ else:
                 st.markdown(sec_body)
     with tab_tbl:
         if bundle["table_df"].empty:
-            st.info("Báo cáo này không có bảng phụ trợ.")
+            render_empty_state("Không có bảng phụ trợ", "Loại báo cáo này chỉ xuất phần văn bản học thuật và biểu đồ tổng hợp.")
         else:
             st.dataframe(bundle["table_df"], width="stretch", hide_index=True)
     with tab_prov:
-        st.json(prov)
+        render_provenance_summary(
+            "Hồ sơ Nguồn gốc & Kiểm toàn SHA-256",
+            prov,
+            download_filename=f"{slug}_provenance.json",
+            download_key="rr14_prov_dl",
+        )

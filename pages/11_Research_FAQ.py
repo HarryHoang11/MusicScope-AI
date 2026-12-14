@@ -10,8 +10,8 @@ import streamlit as st
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
-from dashboard.components.status import render_synthetic_warning_banner
-from src.i18n.vi import PAGE_TEXT, translate_runtime_status
+from dashboard.components.status import render_empty_state, render_status_panel, render_synthetic_warning_banner
+from src.i18n.vi import PAGE_TEXT, get_ui_status_meta, translate_runtime_status
 from src.services.analytics_service import get_license_summary_dict, get_verified_overview_metrics
 from src.services.backup_dataset_service import get_canonical_poc_model_status
 from src.services.research_faq_content import (
@@ -91,7 +91,7 @@ render_kpi_card(
     k4,
     "Audio Giải mã & Mô hình MTG",
     f"{ov['successfully_decoded_audio']}",
-    f"MTG Audio: {translate_runtime_status(st_info.audio_status)} · Production models/trained/: Chưa thực hiện",
+    f"MTG Audio: {get_ui_status_meta(st_info.audio_status, 'vi')['label']} · Mô hình Production: {get_ui_status_meta('NOT_TRAINED', 'vi')['label']}",
 )
 
 ctrl_l, ctrl_r = st.columns([3, 2])
@@ -123,7 +123,7 @@ qual_filtered = [
     or search_query in f"{q.question} {q.answer} {q.example} {q.evidence_distinction}".lower()
 ]
 if not qual_filtered:
-    st.warning("Không có câu hỏi định tính nào khớp với từ khóa đang lọc.", icon="🔎")
+    render_empty_state("Không tìm thấy câu hỏi phù hợp", "Không có câu hỏi định tính nào khớp với từ khóa đang lọc.", action_hint="Thử từ khóa ngắn hơn hoặc xóa bộ lọc tìm kiếm.")
 else:
     for idx, q in enumerate(qual_filtered):
         with st.expander(f"[{q.qid}] {q.question}", expanded=expand_all or idx == 0):
@@ -153,7 +153,7 @@ quant_filtered = [
     or search_query in f"{q.question} {q.answer} {q.module_link} {q.evidence_note}".lower()
 ]
 if not quant_filtered:
-    st.warning("Không có câu hỏi định lượng nào khớp với từ khóa đang lọc.", icon="🔎")
+    render_empty_state("Không tìm thấy câu hỏi phù hợp", "Không có câu hỏi định lượng nào khớp với từ khóa đang lọc.", action_hint="Thử từ khóa ngắn hơn hoặc xóa bộ lọc tìm kiếm.")
 else:
     for idx, q in enumerate(quant_filtered):
         with st.expander(f"[{q.qid}] {q.question}", expanded=expand_all or idx == 0):
@@ -280,10 +280,11 @@ with tab_lic:
     _render_citations(("cc_by_nc_sa", "mtg_repo"))
 
 with tab_audio:
-    st.error(
-        "**AUDIO PILOT: BLOCKED — AWAITING OFFICIAL DATA ACCESS**  \n"
-        "Siêu dữ liệu MTG-Jamendo đã được xác minh đầy đủ, nhưng kho âm thanh gốc phục vụ Pilot (`raw_30s_audio-10.tar`) hiện **CHƯA TẢI ĐƯỢC (`BLOCKED`)**.",
-        icon="🚫",
+    render_status_panel(
+        "AUDIO_MISSING",
+        "AUDIO PILOT: BLOCKED — AWAITING OFFICIAL DATA ACCESS",
+        "Siêu dữ liệu MTG-Jamendo đã được xác minh đầy đủ, nhưng kho âm thanh gốc phục vụ Pilot hiện chưa tải được cục bộ.",
+        technical_badge=get_ui_status_meta("AUDIO_MISSING", "vi")["label"],
     )
     a1, a2, a3, a4 = st.columns(4)
     render_kpi_card(a1, "Ứng viên Pilot Đề xuất", "349", "Train 211 · Val 61 · Test 77")
@@ -342,7 +343,7 @@ for idx, stage in enumerate(RESEARCH_PIPELINE_STAGES):
     target_col = left_col if idx < 5 else right_col
     css_cls = {"done": "ms-stage-done", "partial": "ms-stage-partial", "blocked": "ms-stage-blocked"}[stage.status_code]
     pill_cls = {"done": "ms-pill-ok", "partial": "ms-pill-warn", "blocked": "ms-pill-block"}[stage.status_code]
-    sem_prefix = {"done": "SUCCESS ✓", "partial": "WARNING ◐", "blocked": "BLOCKED ✕"}[stage.status_code]
+    sem_prefix = {"done": "Hoàn thành ✓", "partial": "Một phần ◐", "blocked": "Chưa khả dụng ✕"}[stage.status_code]
     card_html = (
         f'<div class="ms-stage-card {css_cls}">'
         f'<span class="ms-pill {pill_cls}">{sem_prefix} · Bước {stage.step_no} · {html.escape(stage.status_label_vi)}</span>'

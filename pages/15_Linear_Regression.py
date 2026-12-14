@@ -10,8 +10,9 @@ import streamlit as st
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
-from dashboard.components.status import render_synthetic_warning_banner
+from dashboard.components.status import render_provenance_summary, render_scientific_metrics, render_synthetic_warning_banner, render_user_error
 from src.i18n.regression_i18n import REGRESSION_TEXT
+from src.i18n.vi import get_ui_status_meta
 from src.services.analytics_service import build_csv_export_bytes
 from src.services.linear_regression_service import (
     apply_regression_filters,
@@ -176,7 +177,18 @@ try:
         context_cols=context_cols,
     )
 except ValueError as exc:
-    st.warning(f"**{t['error_prefix']}:** {exc}", icon="⚠️")
+    render_user_error(
+        t["error_prefix"],
+        "Tổ hợp dữ liệu hoặc hai biến X/Y đã chọn hiện chưa thỏa điều kiện khớp mô hình tuyến tính (ví dụ: cỡ mẫu quá nhỏ hoặc biến X có độ biến thiên bằng 0).",
+        exc=exc,
+        recovery_steps=[
+            "Chọn cặp biến khác hoặc nới lỏng bộ lọc Tập chia / Thể loại",
+            "Kiểm tra bảng làm sạch dữ liệu nếu vừa bật tùy chọn khử trùng lặp",
+        ],
+        lang=lang,
+        context_tag="linear_regression_15",
+        use_alert_box=False,
+    )
     st.stop()
 
 # --- 2. Equation & Evaluation Metrics ---
@@ -248,7 +260,14 @@ if eval_mode == "train_test" and reg["test_metrics"] is not None:
 
 dq = reg["data_quality"]
 with st.expander(f"🧹 {t['sec_cleaning']}", expanded=False):
-    st.json(dq)
+    dq_rows = [
+        {
+            "Hạng mục" if lang == "vi" else "Check Item": str(k).replace("_", " ").title(),
+            "Giá trị" if lang == "vi" else "Value": str(v),
+        }
+        for k, v in dq.items()
+    ]
+    render_scientific_metrics("", dq_rows)
 
 # --- 3. Interactive Scatter Plot & Regression Line (reads current prediction input if entered) ---
 x_default_pred = float((reg["x_min_fit"] + reg["x_max_fit"]) / 2.0)
@@ -269,7 +288,8 @@ y_unit = unit_map.get(y_col, "")
 scatter_title = (
     f"Hồi quy Tuyến tính: {x_col} → {y_col}" if lang == "vi" else f"Linear Regression: {x_col} → {y_col}"
 )
-src_caption = f"{prov['source_dataset']} ({prov['data_status']}) | n={reg['n_observations']:,}"
+st_lbl_cap = get_ui_status_meta(str(prov["data_status"]), lang)["label"]
+src_caption = f"{prov['source_dataset']} ({st_lbl_cap}) | n={reg['n_observations']:,}"
 
 fig_main = linear_regression_scatter_plot(
     reg["observations_df"],
@@ -355,22 +375,27 @@ st.caption(t["pred_interval_note"])
 # --- 6. Methodology, Interpretation & Provenance + Memory-Safe Export ---
 st.markdown(f"### {t['sec_method']}")
 st.markdown(t["method_body"])
-st.json(
-    {
-        "dataset_key": prov["key"],
-        "source_dataset": prov["source_dataset"],
-        "data_status": prov["data_status"],
-        "is_synthetic": prov["is_synthetic"],
-        "is_metadata_only": prov["is_metadata_only"],
-        "evaluation_mode": reg["evaluation_mode"],
-        "random_state": reg["random_state"],
-        "x_col": x_col,
-        "y_col": y_col,
-        "fit_n": reg["fit_n"],
-        "eval_n": reg["eval_n"],
-        "pearson_r": reg["pearson_r"],
-        "pearson_p": reg["pearson_p"],
-    }
+lr_prov = {
+    "dataset_key": prov["key"],
+    "source_dataset": prov["source_dataset"],
+    "data_status": prov["data_status"],
+    "is_synthetic": prov["is_synthetic"],
+    "is_metadata_only": prov["is_metadata_only"],
+    "evaluation_mode": reg["evaluation_mode"],
+    "random_state": reg["random_state"],
+    "x_col": x_col,
+    "y_col": y_col,
+    "fit_n": reg["fit_n"],
+    "eval_n": reg["eval_n"],
+    "pearson_r": reg["pearson_r"],
+    "pearson_p": reg["pearson_p"],
+}
+render_provenance_summary(
+    "Hồ sơ Nguồn gốc & Tham số Tái lập" if lang == "vi" else "Provenance & Reproducibility Summary",
+    lr_prov,
+    lang=lang,
+    download_filename=f"linear_regression_{sel_ds_key}_{x_col}_to_{y_col}_provenance.json",
+    download_key="lr15_prov_dl",
 )
 
 export_prefix = "synthetic_" if prov["is_synthetic"] else ""

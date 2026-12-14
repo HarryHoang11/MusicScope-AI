@@ -11,6 +11,7 @@ import streamlit as st
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
+from dashboard.components.status import render_status_panel, render_user_error, sanitize_user_message
 from src.i18n.vi import PAGE_TEXT, format_feature_catalog_vi
 from src.services.analytics_service import analyze_uploaded_audio_bytes, build_csv_export_bytes
 from src.visualization.plotly_charts import audio_signal_plots
@@ -66,7 +67,18 @@ else:
         with st.spinner("Đang giải mã và trích xuất 65 đặc trưng âm thanh bằng Librosa..."):
             analysis = analyze_uploaded_audio_bytes(file_bytes, file_name)
     except Exception as exc:
-        st.error(f"Giải mã hoặc kiểm định tệp âm thanh thất bại: {exc}", icon="❌")
+        render_user_error(
+            "Giải mã hoặc kiểm định tệp âm thanh thất bại",
+            "Không thể giải mã tệp âm thanh đầu vào hoặc thành phần xử lý tín hiệu chưa sẵn sàng.",
+            exc=exc,
+            recovery_steps=[
+                "Đảm bảo tệp có định dạng .wav, .mp3, .flac hoặc .ogg hợp lệ (>= 1.0 giây)",
+                "Hoặc nhấn 'Tạo Tệp WAV Sóng hài Kiểm thử (4 giây)' để kiểm tra pipeline",
+            ],
+            context_tag="audio_analyzer_10",
+            preserve_dependency_hint=True,
+            use_alert_box=True,
+        )
     else:
         val = analysis["validation"]
         y_sig = analysis["waveform"]
@@ -118,10 +130,11 @@ else:
                     top_df = top_df.rename(columns={"genre": "Thể loại (GTZAN 10)", "probability": "Xác suất Dự đoán"})
                     st.dataframe(top_df, width="stretch", hide_index=True)
         elif poc_pred.get("reason"):
-            st.warning(
-                f"**Suy luận Thử nghiệm `{poc_pred.get('best_model', 'HybridSoftVoting_257d')}` (`{poc_pred.get('policy_disposition', 'INTERNAL_POC_ONLY')}`) Hiện Không khả dụng:** "
-                f"{poc_pred['reason']}",
-                icon="ℹ️",
+            render_status_panel(
+                "NOT_AVAILABLE",
+                f"Suy luận thử nghiệm {poc_pred.get('best_model', 'HybridSoftVoting_257d')} chưa khả dụng",
+                sanitize_user_message(poc_pred["reason"]),
+                technical_badge=str(poc_pred.get("policy_disposition", "INTERNAL_POC_ONLY")),
             )
 
         k_cols = st.columns(5)

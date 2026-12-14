@@ -9,8 +9,9 @@ from dashboard.components.backup_datasets import render_unified_canonical_panel
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
+from dashboard.components.status import render_empty_state, render_provenance_summary
 from src.i18n.vi import COMMON, PAGE_TEXT, translate_runtime_status
-from src.preprocessing.dataset_builder import load_metadata_catalog
+from src.services.unified_data_service import load_unified_mtg_catalog_view
 from src.services.analytics_service import (
     export_table_with_provenance,
     filter_metadata_catalog,
@@ -21,8 +22,8 @@ from src.visualization.plotly_charts import bar_distribution
 txt = PAGE_TEXT["02"]
 init_page(txt["page_title"], txt["hero_title"], txt["hero_sub"])
 
-with st.spinner("Đang tải danh mục siêu dữ liệu..."):
-    df_meta = load_metadata_catalog()
+with st.spinner("Đang tải danh mục siêu dữ liệu hợp nhất..."):
+    df_meta, _ = load_unified_mtg_catalog_view()
 
 SPLIT_LABELS_VI = {
     "ALL": "Tất cả",
@@ -64,7 +65,11 @@ tabs = st.tabs(["Phân bố Dữ liệu", "Bảng Dữ liệu & Phân trang", "X
 
 with tabs[0]:
     if filtered.empty:
-        st.info("Hiện chưa có dữ liệu khớp bộ lọc đã chọn. Hãy nới lỏng điều kiện lọc ở Sidebar.")
+        render_empty_state(
+            "Không có bản nhạc khớp bộ lọc",
+            "Không tìm thấy bản ghi nào phù hợp với các tiêu chí đang chọn.",
+            action_hint="Nới lỏng điều kiện thể loại, giấy phép hoặc từ khóa nghệ sĩ ở thanh điều khiển bên trái.",
+        )
     else:
         t1, t2 = st.columns(2)
         with t1:
@@ -157,7 +162,12 @@ with tabs[2]:
         )
         st.success(COMMON["export_success"], icon="✅")
         st.download_button("Tải xuống Tệp CSV", data=csv_bytes, file_name="musicscope_licensed_metadata.csv", mime="text/csv")
-        st.json(prov)
+        render_provenance_summary(
+            "Thông tin Nguồn gốc Tệp Xuất",
+            prov,
+            download_filename="licensed_metadata_provenance.json",
+            download_key="exp02_prov_dl",
+        )
 
 st.divider()
 render_unified_canonical_panel()

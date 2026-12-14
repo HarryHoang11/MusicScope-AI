@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.components.sidebar import render_sidebar
-from dashboard.components.status import render_page_header, render_synthetic_warning_banner
+from dashboard.components.status import render_page_header, render_status_panel, render_synthetic_warning_banner
 from dashboard.theme import inject_theme
 from src.i18n.vi import COMMON, translate_runtime_status
 from src.services.analytics_service import get_feature_dataset_for_page
@@ -27,9 +27,11 @@ def require_feature_dataset_or_preview(page_key: str, block_reason: str) -> tupl
         return df_real, False, translate_runtime_status(status_msg)
 
     status_vi = translate_runtime_status(status_msg)
-    st.error(
-        f"**{COMMON['blocked_prefix']} (`{status_vi}`):** {block_reason} {COMMON['no_fabricated_note']}",
-        icon="🚫",
+    render_status_panel(
+        "AUDIO_MISSING",
+        COMMON["blocked_prefix"],
+        f"{block_reason} {COMMON['no_fabricated_note']}",
+        lang="vi",
     )
     use_synth = st.toggle(
         COMMON["synth_toggle"],

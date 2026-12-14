@@ -11,6 +11,7 @@ import streamlit as st
 
 from dashboard.components.metrics import render_kpi_card
 from src.feature_extraction.extractor import FEATURE_NAMES
+from src.i18n.vi import get_ui_status_meta
 from src.services.backup_dataset_service import (
     CANONICAL_GTZAN_POC_MODEL,
     get_backup_benchmark_report,
@@ -23,6 +24,7 @@ from src.services.backup_dataset_service import (
     load_failed_tracks_log,
     load_real_cached_features,
 )
+from src.services.unified_data_service import compute_dataset_reconciliation_table
 from src.visualization.plotly_charts import apply_scientific_theme, bar_distribution
 
 _STATUS_VI_MAP = {
@@ -38,6 +40,11 @@ _LICENSE_VI_MAP = {
     "RESEARCH_ONLY_ATTRIBUTION": "Nghiên cứu học thuật (ghi nguồn ISMIR)",
     "RESEARCH_ONLY_UNCLEAR_COPYRIGHT": "Chỉ benchmark học thuật (không có giấy phép mở chính thức)",
 }
+
+
+@st.cache_data(ttl=15)
+def _cached_reconciliation_table() -> pd.DataFrame:
+    return compute_dataset_reconciliation_table()
 
 
 @st.cache_data(ttl=15)
@@ -226,21 +233,43 @@ def render_unified_canonical_panel() -> None:
             "Cặp ứng viên (artist, title) gắn cờ",
         )
 
-        ds_counts = qual.get("counts_by_dataset") or {}
-        audio_counts = qual.get("counts_by_audio_status") or {}
-        lic_counts = qual.get("counts_by_license_status") or {}
-        rows = [
-            {"Tập nguồn": "MTG-Jamendo", "Số bản ghi Canonical": ds_counts.get("mtg_jamendo", 0), "Audio thật khả dụng": 0, "Trạng thái": "METADATA_VERIFIED_AUDIO_BLOCKED"},
-            {"Tập nguồn": "MagnaTagATune", "Số bản ghi Canonical": ds_counts.get("magnatagatune", 0), "Audio thật khả dụng": 0, "Trạng thái": "HOLD_PENDING_AUDIO_AND_RIGHTS_REVIEW"},
-            {"Tập nguồn": "FMA Small (8k Subset)", "Số bản ghi Canonical": ds_counts.get("fma_small", 0), "Audio thật khả dụng": 0, "Trạng thái": "METADATA_ONLY_AUDIO_NOT_AVAILABLE"},
-            {"Tập nguồn": "GTZAN (Clean POC)", "Số bản ghi Canonical": ds_counts.get("gtzan", 0), "Audio thật khả dụng": man.get("eligible_poc_audio_records", 0), "Trạng thái": "INTERNAL_POC_ONLY"},
-        ]
-        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True, alt="Bảng đối soát Canonical Schema v2 hợp nhất 4 nguồn")
-        st.caption(
-            f"Trạng thái audio toàn cục: `{audio_counts}` · Phân bố giấy phép Schema v2: `{lic_counts}` · "
-            f"`multi_dataset_training_ready={man.get('multi_dataset_training_ready', False)}` · "
-            f"`production_approved={man.get('production_approved', False)}`."
-        )
+        rec_df = _cached_reconciliation_table()
+        if not rec_df.empty:
+            disp_rec = rec_df[
+                [
+                    "dataset_name",
+                    "total_metadata",
+                    "audio_available",
+                    "audio_valid",
+                    "features_valid",
+                    "eligible_for_training",
+                    "status_code",
+                ]
+            ].copy()
+            disp_rec["Trạng thái chuẩn hóa"] = disp_rec["status_code"].map(lambda c: get_ui_status_meta(str(c), "vi")["label"])
+            disp_rec = disp_rec.drop(columns=["status_code"]).rename(
+                columns={
+                    "dataset_name": "Tập nguồn",
+                    "total_metadata": "Tổng Metadata",
+                    "audio_available": "Audio trên đĩa",
+                    "audio_valid": "Audio giải mã đạt",
+                    "features_valid": "Đặc trưng hợp lệ",
+                    "eligible_for_training": "Đủ điều kiện (POC/Train)",
+                }
+            )
+            st.dataframe(disp_rec, width="stretch", hide_index=True, alt="Bảng đối soát toàn diện 5 nguồn dữ liệu MusicScope AI")
+        else:
+            ds_counts = qual.get("counts_by_dataset") or {}
+            rows = [
+                {"Tập nguồn": "MTG-Jamendo", "Số bản ghi Canonical": ds_counts.get("mtg_jamendo", 0), "Audio thật khả dụng": 0, "Trạng thái": get_ui_status_meta("AUDIO_MISSING", "vi")["label"]},
+                {"Tập nguồn": "MagnaTagATune", "Số bản ghi Canonical": ds_counts.get("magnatagatune", 0), "Audio thật khả dụng": 0, "Trạng thái": get_ui_status_meta("BLOCKED_BY_LICENSE", "vi")["label"]},
+                {"Tập nguồn": "FMA Small (8k Subset)", "Số bản ghi Canonical": ds_counts.get("fma_small", 0), "Audio thật khả dụng": 0, "Trạng thái": get_ui_status_meta("AUDIO_MISSING", "vi")["label"]},
+                {"Tập nguồn": "GTZAN (Clean POC)", "Số bản ghi Canonical": ds_counts.get("gtzan", 0), "Audio thật khả dụng": man.get("eligible_poc_audio_records", 0), "Trạng thái": get_ui_status_meta("INTERNAL_POC_ONLY", "vi")["label"]},
+            ]
+            st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True, alt="Bảng đối soát Canonical Schema v2 hợp nhất 4 nguồn")
+        train_ready_txt = "Sẵn sàng" if man.get("multi_dataset_training_ready", False) else "Chưa sẵn sàng (chỉ GTZAN dùng nội bộ POC)"
+        prod_txt = "Đã phê duyệt" if man.get("production_approved", False) else "Chưa phê duyệt triển khai sản xuất"
+        st.caption(f"Đào tạo đa nguồn: {train_ready_txt} · Phê duyệt sản xuất: {prod_txt}.")
 
 
 def render_backup_feature_cache_section() -> None:
@@ -388,10 +417,15 @@ def _render_schema_v2_reproducibility_panel(sel_ds: str, report: dict[str, Any])
         l2 = spl_man.get("layer_2_near_duplicate_scan", {})
         l3 = spl_man.get("layer_3_artist_grouping", {})
         sha_short = str((prov_v2 or {}).get("model_sha256", ""))[:16]
+        artist_sep_note = (
+            "Đã xác minh phân tách nghệ sĩ"
+            if l3.get("artist_disjoint_verified", False)
+            else "Chưa xác minh tách biệt nghệ sĩ (nguồn gốc không cung cấp artist_id)"
+        )
         st.caption(
             f"Phân chia tách biệt: Train `{splits.get('train', 0)}` / Validation `{splits.get('validation', 0)}` / Test `{splits.get('test', 0)}` · "
             f"Model SHA-256: `{sha_short}...` · Trạng thái tách tập: `{spl_man.get('split_status', 'N/A')}` "
-            f"(`artist_disjoint_verified={l3.get('artist_disjoint_verified', False)}`) · "
+            f"({artist_sep_note}) · "
             f"Cảnh báo cận trùng Layer-2 cắt chéo: `{l2.get('cross_split_candidate_pairs', 0)}` cặp (chỉ ghi nhận minh bạch, không xóa âm thầm)."
         )
 
@@ -428,7 +462,7 @@ def render_backup_ml_section(mode: str = "classification") -> None:
         b_rows = [
             {
                 "Thư viện / Backend": name,
-                "Khả dụng": "Có" if info["available"] else "Không khả dụng (DEPENDENCY_UNAVAILABLE)",
+                "Khả dụng": get_ui_status_meta("AVAILABLE" if info["available"] else "NOT_AVAILABLE", "vi")["label"],
                 "Phiên bản": info["version"] or "Chưa cài đặt",
                 "Ghi chú": info.get("reason") or "Đang hoạt động",
             }

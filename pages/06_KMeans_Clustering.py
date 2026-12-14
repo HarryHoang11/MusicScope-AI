@@ -9,6 +9,7 @@ import streamlit as st
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page, require_feature_dataset_or_preview
+from dashboard.components.status import render_empty_state
 from src.clustering.kmeans_pipeline import (
     analyze_posthoc_genre_composition,
     fit_kmeans_clustering,
@@ -55,7 +56,10 @@ if df_feat is not None:
         train_only = st.checkbox("Chỉ khớp trên tập train", value=True)
 
     if len(selected_cols) < 2:
-        st.warning("Hãy chọn ít nhất 2 đặc trưng số học để chạy phân cụm K-Means.")
+        render_empty_state(
+            "Chưa đủ đặc trưng để phân cụm",
+            "Hãy chọn ít nhất 2 đặc trưng số học để chạy thuật toán K-Means.",
+        )
     else:
         work_df = (
             df_feat[df_feat["split"] == "train"].copy()
