@@ -120,24 +120,34 @@ def get_canonical_poc_model_status(
 
     files_present = bool(rep_present and bundle_present)
     available = bool(files_present and sklearn_compatible)
-    if not files_present:
+    if not bundle_present:
+        model_status_code = "MODEL_NOT_PACKAGED"
         reason = (
-            f"Mô hình chuẩn {CANONICAL_GTZAN_POC_MODEL} ({dataset_id}_v2, INTERNAL_POC_ONLY) hiện KHÔNG khả dụng "
+            f"MODEL_NOT_PACKAGED: Mô hình chuẩn {CANONICAL_GTZAN_POC_MODEL} ({dataset_id}_v2, INTERNAL_POC_ONLY) hiện KHÔNG khả dụng "
             "trên môi trường triển khai (trọng số model_bundle.joblib bị loại trừ khỏi Git công khai theo phạm vi "
             "RESEARCH_ONLY_UNCLEAR_COPYRIGHT; hệ thống không fallback về mô hình cũ LinearSVC_Calibrated)."
         )
-    elif not sklearn_compatible:
-        reason = (
-            f"Phát hiện lệch phiên bản scikit-learn khi nạp {CANONICAL_GTZAN_POC_MODEL}: "
-            f"model được lưu với {trained_sk}, môi trường hiện chạy {runtime_sk} (rủi ro lỗi unpickle Tree.__cinit__)."
-        )
+    elif not rep_present or not sklearn_compatible:
+        model_status_code = "MODEL_NOT_AVAILABLE"
+        if not rep_present:
+            reason = (
+                f"MODEL_NOT_AVAILABLE: Thiếu tệp đánh giá chuẩn của {CANONICAL_GTZAN_POC_MODEL} ({dataset_id}_v2, INTERNAL_POC_ONLY); "
+                "hệ thống giữ trạng thái không khả dụng và không fallback về mô hình cũ LinearSVC_Calibrated."
+            )
+        else:
+            reason = (
+                f"MODEL_NOT_AVAILABLE: Phát hiện lệch phiên bản scikit-learn khi nạp {CANONICAL_GTZAN_POC_MODEL}: "
+                f"model được lưu với {trained_sk}, môi trường hiện chạy {runtime_sk} (rủi ro lỗi unpickle Tree.__cinit__)."
+            )
     else:
+        model_status_code = "AVAILABLE"
         reason = "Khả dụng đầy đủ cho thử nghiệm nội bộ (INTERNAL_POC_ONLY — KHÔNG PHẢI mô hình production)."
 
     return {
         "dataset_id": dataset_id,
         "canonical_model_id": CANONICAL_GTZAN_POC_MODEL if dataset_id == "gtzan" else f"{dataset_id}_v2",
         "policy_disposition": "INTERNAL_POC_ONLY",
+        "model_status_code": model_status_code,
         "promoted_to_production": False,
         "report_available": rep_present,
         "bundle_available": bundle_present,

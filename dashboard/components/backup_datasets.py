@@ -24,7 +24,7 @@ from src.services.backup_dataset_service import (
     load_failed_tracks_log,
     load_real_cached_features,
 )
-from src.services.unified_data_service import compute_dataset_reconciliation_table
+from src.services.unified_data_service import compute_dataset_reconciliation_table, get_unified_dataset_registry
 from src.visualization.plotly_charts import apply_scientific_theme, bar_distribution
 
 _STATUS_VI_MAP = {
@@ -45,6 +45,11 @@ _LICENSE_VI_MAP = {
 @st.cache_data(ttl=15)
 def _cached_reconciliation_table() -> pd.DataFrame:
     return compute_dataset_reconciliation_table()
+
+
+@st.cache_data(ttl=15)
+def _cached_dataset_registry() -> list[dict[str, Any]]:
+    return get_unified_dataset_registry()
 
 
 @st.cache_data(ttl=15)
@@ -234,9 +239,12 @@ def render_unified_canonical_panel() -> None:
         )
 
         rec_df = _cached_reconciliation_table()
+        reg_rows = _cached_dataset_registry()
+        tier_map = {r["dataset_id"]: r["dataset_tier"] for r in reg_rows}
         if not rec_df.empty:
             disp_rec = rec_df[
                 [
+                    "dataset_id",
                     "dataset_name",
                     "total_metadata",
                     "audio_available",
@@ -246,8 +254,9 @@ def render_unified_canonical_panel() -> None:
                     "status_code",
                 ]
             ].copy()
+            disp_rec["Tầng dữ liệu"] = disp_rec["dataset_id"].map(lambda d: tier_map.get(str(d), "TIER_1_PRODUCTION_BLOCKED"))
             disp_rec["Trạng thái chuẩn hóa"] = disp_rec["status_code"].map(lambda c: get_ui_status_meta(str(c), "vi")["label"])
-            disp_rec = disp_rec.drop(columns=["status_code"]).rename(
+            disp_rec = disp_rec.drop(columns=["dataset_id", "status_code"]).rename(
                 columns={
                     "dataset_name": "Tập nguồn",
                     "total_metadata": "Tổng Metadata",
@@ -474,10 +483,10 @@ def render_backup_ml_section(mode: str = "classification") -> None:
         if sel_ds == "gtzan":
             poc_st = get_canonical_poc_model_status("gtzan")
             st.warning(
-                f"**MÔ HÌNH CHUẨN `{poc_st['canonical_model_id']}` (`{poc_st['policy_disposition']}`) HIỆN KHÔNG KHẢ DỤNG** — "
+                f"**{poc_st.get('model_status_code', 'MODEL_NOT_PACKAGED')} · MÔ HÌNH CHUẨN `{poc_st['canonical_model_id']}` (`{poc_st['policy_disposition']}`) HIỆN KHÔNG KHẢ DỤNG** — "
                 f"{poc_st['reason']} "
                 "Hệ thống tuyệt đối không giả lập kết quả và không fallback sang mô hình cũ.",
-                title="Mô hình GTZAN v2 Không khả dụng trên Môi trường Hiện tại",
+                title=f"Mô hình GTZAN v2 ({poc_st.get('model_status_code', 'MODEL_NOT_PACKAGED')})",
             )
             return
         st.warning(

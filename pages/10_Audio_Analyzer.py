@@ -130,11 +130,12 @@ else:
                     top_df = top_df.rename(columns={"genre": "Thể loại (GTZAN 10)", "probability": "Xác suất Dự đoán"})
                     st.dataframe(top_df, width="stretch", hide_index=True)
         elif poc_pred.get("reason"):
+            st_code = str(poc_pred.get("model_status_code", "MODEL_NOT_PACKAGED"))
             render_status_panel(
                 "NOT_AVAILABLE",
                 f"Suy luận thử nghiệm {poc_pred.get('best_model', 'HybridSoftVoting_257d')} chưa khả dụng",
                 sanitize_user_message(poc_pred["reason"]),
-                technical_badge=str(poc_pred.get("policy_disposition", "INTERNAL_POC_ONLY")),
+                technical_badge=f"{st_code} · {poc_pred.get('policy_disposition', 'INTERNAL_POC_ONLY')}",
             )
 
         k_cols = st.columns(5)
@@ -160,6 +161,10 @@ else:
         feat_raw = analysis["feature_catalog"].copy()
         feat_raw["extracted_value"] = [round(float(feats[name]), 6) for name in feat_raw["name"]]
         st.markdown("#### Bảng 65 Đặc trưng Âm thanh Đã Trích xuất")
+        st.caption(
+            "Bảng bên dưới hiển thị 65 đặc trưng DSP Librosa trực quan. Khi chạy suy luận GTZAN POC (`HybridSoftVoting_257d`, `INTERNAL_POC_ONLY`), "
+            "hệ thống trích xuất thêm 192 thống kê Log-Mel (mean/std/max trên 64 dải Mel) từ cùng đoạn 30 giây 22.05 kHz để tạo đủ vectơ 257 chiều khớp với mô hình."
+        )
         st.dataframe(format_feature_catalog_vi(feat_raw), width="stretch", hide_index=True)
 
         origin_lbl = "TÍN HIỆU KIỂM THỬ TỔNG HỢP (SYNTHETIC)" if is_demo_tone else "ÂM THANH NGƯỜI DÙNG TẢI LÊN TỨC THỜI"

@@ -4,14 +4,27 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from dashboard.components.status import make_error_id, sanitize_user_message
+from src.classification.gtzan_v2_trainer import predict_gtzan_v2_poc_from_waveform
+from src.classification.multilabel import train_and_evaluate_multilabel_suite
+from src.feature_extraction.extractor import FEATURE_NAMES
 from src.i18n.vi import UI_STATUS_CATALOG, get_ui_status_meta
+from src.services.analytics_service import get_feature_dataset_for_page
+from src.services.backup_dataset_service import get_canonical_poc_model_status
 from src.services.unified_data_service import (
+    TIER_1_PRODUCTION_BLOCKED,
+    TIER_2_INTERNAL_POC_ONLY,
+    TIER_3_SYNTHETIC,
     UnifiedPipelineUnavailableError,
+    audit_gtzan_v2_feature_schema_compatibility,
     compute_dataset_reconciliation_table,
+    evaluate_tier1_activation_readiness,
+    get_unified_dataset_registry,
     load_unified_canonical_catalog,
     load_unified_mtg_catalog_view,
     load_unified_real_feature_catalog,
@@ -205,3 +218,110 @@ def test_user_error_logs_server_side_and_masks_raw_path_in_ui(caplog: pytest.Log
     assert "AIzaSy" not in captured_alerts[0]
     assert err_id in captured_alerts[0]
     assert any("private\\key.json" in rec.message for rec in caplog.records)
+
+
+def test_three_tier_unified_registry_and_tier1_blockers() -> None:
+    """Verify Three-Tier architecture metadata across all 5 sources and strict non-activation of Tier 1."""
+    reg = get_unified_dataset_registry()
+    assert len(reg) == 5
+    by_id = {r["dataset_id"]: r for r in reg}
+
+    required_keys = {
+        "dataset_id",
+        "dataset_tier",
+        "dataset_version",
+        "schema_version",
+        "provenance",
+        "license_status",
+        "audio_availability",
+        "feature_extraction_status",
+        "training_eligibility",
+        "model_compatibility",
+    }
+    for row in reg:
+        assert required_keys.issubset(row.keys())
+
+    for tid in ("mtg_jamendo", "fma_small", "magnatagatune"):
+        assert by_id[tid]["dataset_tier"] == TIER_1_PRODUCTION_BLOCKED
+        assert by_id[tid]["training_eligibility"].startswith("BLOCKED_")
+        act = evaluate_tier1_activation_readiness(tid)
+        assert act["ready_for_activation"] is False
+        assert "AUDIO_FILES_MISSING_ON_DISK" in act["blockers"]
+
+    assert evaluate_tier1_activation_readiness("magnatagatune")["license_verified_count"] == 0
+    assert by_id["gtzan"]["dataset_tier"] == TIER_2_INTERNAL_POC_ONLY
+    assert by_id["gtzan"]["provenance"]["verified_split_sizes"] == {"train": 688, "validation": 148, "test": 148}
+    assert by_id["synthetic"]["dataset_tier"] == TIER_3_SYNTHETIC
+    assert by_id["synthetic"]["is_synthetic"] is True
+    assert by_id["synthetic"]["provenance"]["is_synthetic"] is True
+
+
+def test_gtzan_257d_schema_parity_page10_disclosure_and_missing_bundle(tmp_path: Path) -> None:
+    """Verify 257D training vs inference schema, exact 984 split counts, and MODEL_NOT_PACKAGED status."""
+    spl_df = pd.read_parquet(REPO_ROOT / "data" / "processed" / "splits" / "gtzan_v2" / "split_assignments.parquet")
+    assert len(spl_df) == 984
+    assert spl_df["split"].value_counts().to_dict() == {"train": 688, "validation": 148, "test": 148}
+
+    audit = audit_gtzan_v2_feature_schema_compatibility()
+    assert audit["dataset_tier"] == TIER_2_INTERNAL_POC_ONLY
+    assert audit["policy_disposition"] == "INTERNAL_POC_ONLY"
+    assert audit["page_10_dsp_feature_count"] == 65
+    assert audit["mel_summary_feature_count"] == 192
+    assert audit["total_hybrid_model_dims"] == 257
+    assert audit["training_tabular_order_exact"] is True
+    assert audit["cache_v2_65f_exact"] is True
+    assert audit["training_inference_parity"] is True
+
+    missing_poc = get_canonical_poc_model_status("gtzan", experiments_root=tmp_path)
+    assert missing_poc["available"] is False
+    assert missing_poc["bundle_available"] is False
+    assert missing_poc["model_status_code"] == "MODEL_NOT_PACKAGED"
+    assert missing_poc["policy_disposition"] == "INTERNAL_POC_ONLY"
+
+    pred_missing = predict_gtzan_v2_poc_from_waveform(
+        np.ones(22050 * 2, dtype=np.float32),
+        22050,
+        bundle_dir=tmp_path / "gtzan_v2",
+    )
+    assert pred_missing["available"] is False
+    assert pred_missing["model_status_code"] == "MODEL_NOT_PACKAGED"
+    assert pred_missing["policy_disposition"] == "INTERNAL_POC_ONLY"
+
+    at10 = AppTest.from_file(str(REPO_ROOT / "pages/10_Audio_Analyzer.py"), default_timeout=60)
+    at10.run()
+    at10.button[0].click()
+    at10.run()
+    assert not at10.exception
+    cap_txt = "\n".join(c.value for c in at10.caption)
+    assert "65" in cap_txt and "192" in cap_txt and "257" in cap_txt
+
+
+def test_tier3_synthetic_isolation_service_and_multilabel_training(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Confirm Tier 3 synthetic records stay flagged, isolated on default loads, and blocked in real/mixed training."""
+    from types import SimpleNamespace
+
+    syn_df = pd.read_parquet(REPO_ROOT / "data" / "synthetic" / "synthetic_audio_features.parquet")
+    assert len(syn_df) == 240
+    assert "is_synthetic" in syn_df.columns
+    assert bool(syn_df["is_synthetic"].all()) is True
+
+    real_df, is_synth_flag, _ = get_feature_dataset_for_page(use_synthetic_preview=False)
+    assert real_df is None
+    assert is_synth_flag is False
+
+    # Pure synthetic without allow_synthetic=True must be rejected
+    with pytest.raises(RuntimeError, match="allow_synthetic=True"):
+        train_and_evaluate_multilabel_suite(syn_df, feature_cols=list(FEATURE_NAMES), allow_synthetic=False)
+
+    # Mixed real + synthetic batch must be rejected even if allow_synthetic=True
+    mixed_df = syn_df.head(20).copy()
+    mixed_df.loc[mixed_df.index[:10], "is_synthetic"] = False
+    with pytest.raises(RuntimeError, match="SYNTHETIC_CONTAMINATION_REJECTED"):
+        train_and_evaluate_multilabel_suite(mixed_df, feature_cols=list(FEATURE_NAMES), allow_synthetic=True)
+
+    # Even if real audio gate is open, masked synthetic records (is_synthetic=False) must still be rejected
+    monkeypatch.setattr("src.classification.multilabel.inspect_platform_status", lambda: SimpleNamespace(audio_status="VERIFIED"))
+    masked_synth = syn_df.head(20).copy()
+    masked_synth["is_synthetic"] = False
+    with pytest.raises(RuntimeError, match="SYNTHETIC_CONTAMINATION_REJECTED"):
+        train_and_evaluate_multilabel_suite(masked_synth, feature_cols=list(FEATURE_NAMES), allow_synthetic=False)

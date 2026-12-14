@@ -1,92 +1,92 @@
 # FINAL DATA MIGRATION AUDIT & MODEL READINESS REPORT — MUSICSCOPE AI
 
 **Final Verdict:** **`METADATA_MIGRATION_COMPLETE_AUDIO_BLOCKED`**  
-*(Single-source `GTZAN` verified at `INTERNAL_POC_ONLY`; multi-source audio training & `models/trained/` production readiness remain blocked pending clean multi-source audio access and verified track/artist rights.)*
+*(Three-Tier Data Architecture strictly enforced: Tier 1 production sources remain blocked pending audio/rights; Tier 2 `GTZAN` Schema v2 is verified exclusively at `INTERNAL_POC_ONLY`; Tier 3 synthetic fixtures remain `is_synthetic=true` and strictly isolated.)*
 
 **Audit Date:** 2026-12-14  
 **Workspace:** `D:\CSA\MusicScope AI`  
-**Branch / Commit Base:** `phase-8-accuracy-reliability` (`2b88c0b4627fa53842e83d95f520a9697d814cc2`)
+**Branch / Base Commit:** `phase-8-accuracy-reliability` (`1574ab7050913344c83eb33311c73c218646c31c`)
 
 ---
 
-## 1. Comprehensive 5-Dataset Reconciliation Table (Verified Directly From Disk)
+## 1. Three-Tier Dataset Reconciliation & Governance Table
 
-| Dataset | Tier / Policy Disposition | Total Metadata | Audio Available (On Disk) | Audio Valid (Decoded) | Audio Missing | Audio Corrupted | Features Extracted | Features Valid (NaN=0, Inf=0) | Features Missing | License Verified (Eligible Metadata/Production) | Eligible for Training | ID Consistency | Sample Rate & Duration |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
-| **GTZAN Genre Collection** (`gtzan`) | `REAL_INTERNAL_POC_ONLY` (`RESEARCH_ONLY_UNCLEAR_COPYRIGHT`) | 1,000 | 1,000 *(2,000 `.wav` on disk incl. 1,000 `._*` AppleDouble sidecars)* | 999 | 0 | 1 (`jazz.00054.wav`) | 984 *(cache v2 after 13 exact-SHA & 2 conflicting-label quarantines)* | 984 | 16 | 0 *(not cleared for production / redistribution)* | **984 POC only** (`0` production) | `True` | `22,050 Hz` (`984/984`), `29.93–30.65s` |
-| **FMA Small** (`fma_small`) | `METADATA_AND_PRECOMPUTED_ONLY` (`AUDIO_MISSING`) | 8,000 | 0 | 0 | 8,000 | 0 | 8,000 *(518 upstream precomputed CSV features only)* | 8,000 | 0 | 5,188 (`1,374` permissive + `3,814` NC-SA) | **0** *(raw MP3 audio absent locally)* | `True` | No local MP3s (`30.00s` nominal) |
-| **MTG-Jamendo (Primary)** (`mtg_jamendo`) | `METADATA_ONLY` (`BLOCKED`) | 55,609 | 0 | 0 | 55,609 | 0 | 0 | 0 | 55,609 | 36,664 *(36,728 non-ND in `audio_licenses.csv`; 36,664 clean-tags intersection)* | **0** *(Pilot `.tar` / audio `BLOCKED`)* | `True` | No local MP3s (`30.0–4140.3s`) |
-| **MagnaTagATune** (`magnatagatune`) | `HOLD_METADATA_ONLY` (`BLOCKED_BY_LICENSE` / `RIGHTS_CONFLICT_HOLD`) | 25,863 | 0 | 0 | 25,863 | 0 | 0 | 0 | 25,863 | 0 (`25,863` on `RIGHTS_CONFLICT_HOLD`; `21,642` tagged / `4,221` empty tags) | **0** *(missing MP3s & unresolved rights)* | `True` | No local MP3s (`29.00s` nominal) |
-| **Synthetic Demo Fixture** (`synthetic`) | `SYNTHETIC_ONLY` *(strictly isolated)* | 240 | 0 | 0 | 240 | 0 | 240 *(synthetic 65F generator)* | 240 | 0 | 0 | **0** *(never mixed into real training/eval)* | `True` (`0` real overlap) | N/A (`Synthetic`) |
+All 5 sources are governed separately via `get_unified_dataset_registry()` and `compute_dataset_reconciliation_table()` in [src/services/unified_data_service.py](file:///D:/CSA/MusicScope%20AI/src/services/unified_data_service.py), preserving explicit tier separation without merging tiers into one training corpus:
 
-**Unified Canonical Schema v2 Totals:**
-- `data/processed/unified/canonical_dataset_v2.parquet`: **`90,472` unique `track_id` rows × `31` columns** (`55,609` MTG + `25,863` MTT + `8,000` FMA Small + `1,000` GTZAN; `0` synthetic overlap).
-- `data/processed/unified/unified_split_assignments.parquet`: **`90,472` rows**, `100%` aligned on `track_id` (`splits_exact_alignment=True`).
-- Zero files present in `data/raw/audio/` (`0`) or `data/interim/audio_pilot/` (`0`).
+| Tier | Dataset ID & Name | Schema / Dataset Version | Records (`Total`) | Audio Availability | Feature Extraction Status | License Status | Training Eligibility | Model Compatibility |
+|---|---|---|---:|---|---|---|---|---|
+| **TIER 1 — `PRODUCTION_BLOCKED`** | **`mtg_jamendo`** · MTG-Jamendo (Primary) | `canonical_schema_v2@2.0.0` · `20ddef1a…838de` (`cafd8e20c2`) | 55,609 | `0` valid / `0` on disk (`55,609` missing; Pilot `.tar` blocked) | `0` extracted / `55,609` missing (`METADATA_ONLY`) | `TRACK_LEVEL_CC` (`36,664` clean+non-ND eligible; `18,945` excluded) | `BLOCKED_PRODUCTION_AUDIO_MISSING` (`0` train) | `INCOMPATIBLE_NO_VERIFIED_AUDIO` |
+| **TIER 1 — `PRODUCTION_BLOCKED`** | **`fma_small`** · FMA Small | `canonical_schema_v2@2.0.0` · `f73260fd…95d6b` | 8,000 | `0` valid / `0` on disk (`8,000` missing raw MP3) | `8,000` valid upstream CSV features (`518D`, `NaN=0`, `Inf=0`; `0` local waveform extractions) | `TRACK_LEVEL_CC` (`5,188` non-ND eligible / `2,812` excluded) | `BLOCKED_PRODUCTION_AUDIO_MISSING` (`0` train) | `INCOMPATIBLE_WITH_257D_PRECOMPUTED_518D_ONLY` |
+| **TIER 1 — `PRODUCTION_BLOCKED`** | **`magnatagatune`** · MagnaTagATune | `canonical_schema_v2@2.0.0` · `99b94e95…8c3c` | 25,863 | `0` valid / `0` on disk (`25,863` missing) | `0` valid / `25,863` missing (`21,642` tagged / `4,221` untagged) | `RIGHTS_CONFLICT_HOLD` (`0` eligible) | `BLOCKED_LICENSE_AND_AUDIO_MISSING` (`0` train) | `INCOMPATIBLE_HOLD_STATUS` |
+| **TIER 2 — `INTERNAL_POC_ONLY`** | **`gtzan`** · GTZAN Genre Collection (Schema v2) | `canonical_schema_v2@2.0.0` · `b28cc067…7531` | 1,000 | `999` valid / `1,000` real `.wav` (`+1,000` `._*` sidecars excluded; `1` corrupt `jazz.00054.wav`) | **`984` valid** (`16` excluded: `1` corrupt + `13` exact-SHA + `2` conflicting-label; `NaN=0`, `Inf=0`, `22,050 Hz`, `29.93–30.65s`) | `RESEARCH_ONLY_UNCLEAR_COPYRIGHT` (`0` commercial/redistribution) | `ELIGIBLE_INTERNAL_POC_ONLY` (**`984 = 688 train + 148 validation + 148 test`**) | **`HybridSoftVoting_257d`** (`65F Librosa + 192D Log-Mel = 257D` · `AVAILABLE` locally) |
+| **TIER 3 — `SYNTHETIC`** | **`synthetic`** · Dữ liệu Mô phỏng & 440Hz Tone | `synthetic_demo_fixture@1.0.0` · `synthetic_demo_v1_240` | 240 | `0` audio files on disk (`SYNTHETIC_ONLY`) | `240` valid synthetic 65F vectors (`is_synthetic=True` on `240/240`; `NaN=0`, `Inf=0`; `0` real ID overlap) | `SYNTHETIC_INTERNAL_TEST_FIXTURE` | `EXCLUDED_SYNTHETIC_ONLY` (`0` real/POC train) | UI & automated regression testing only (`allow_synthetic=True` explicit gate) |
 
----
-
-## 2. Unified Pipeline Replacement (Legacy Readers Migrated)
-
-Implemented centralized service module [src/services/unified_data_service.py](file:///D:/CSA/MusicScope%20AI/src/services/unified_data_service.py) providing:
-- `load_unified_canonical_catalog()` — Enforces `data/processed/unified/canonical_dataset_v2.parquet` + `unified_split_assignments.parquet` (`UnifiedPipelineUnavailableError` raised if missing; zero silent fallback to `metadata_catalog.parquet` or `music_features.parquet`), verified via `assert_no_synthetic_records()`.
-- `load_unified_mtg_catalog_view()` — Anchors all runtime MTG catalog consumers on Unified Schema v2 (`dataset_id == 'mtg_jamendo'`), with lossless extended tag enrichment when present and mtime-invalidated process caching (`_cached_mtg_view_by_mtime`) for responsive UI rendering.
-- `load_unified_real_feature_catalog("gtzan")` — Serves verified `data/processed/cache_v2/gtzan/acoustic/features.parquet` (`984` clean tracks, `NaN=0`, `Inf=0`, SHA-256 & `eligible_tracks.parquet` ID parity check).
-- `compute_dataset_reconciliation_table()` & `verify_idempotent_unified_reconciliation()` — Recomputes and verifies cross-dataset counts, NaN/Inf freedom, ID consistency, split alignment, and synthetic isolation idempotently without mutating committed manifests.
-
-**Migrated Callers (Legacy Direct Access Replaced):**
-1. [src/services/analytics_service.py](file:///D:/CSA/MusicScope%20AI/src/services/analytics_service.py): `get_verified_overview_metrics()` and `get_license_summary_dict()` now consume `load_unified_mtg_catalog_view()`; `get_feature_dataset_for_page()` replaces stale nonexistent `data/processed/music_features.parquet` check with unified `data/processed/cache_v2/mtg_jamendo/acoustic/features.parquet`.
-2. [src/services/linear_regression_service.py](file:///D:/CSA/MusicScope%20AI/src/services/linear_regression_service.py): Uses `load_unified_mtg_catalog_view()` and `load_unified_real_feature_catalog()` cleanly (`UNIFIED_DATASET_REL` prioritized over legacy checks).
-3. [src/services/research_report_generator.py](file:///D:/CSA/MusicScope%20AI/src/services/research_report_generator.py): Generates reports & 10-step reproducible pipeline from `load_unified_mtg_catalog_view()` and logs `unified_canonical_v2_parquet` SHA-256 alongside backward-compatible provenance keys.
-4. [src/data/adapters/mtg_adapter.py](file:///D:/CSA/MusicScope%20AI/src/data/adapters/mtg_adapter.py), [src/config.py](file:///D:/CSA/MusicScope%20AI/src/config.py), [pages/02_Dataset_Explorer.py](file:///D:/CSA/MusicScope%20AI/pages/02_Dataset_Explorer.py), [pages/12_Listener_Trends.py](file:///D:/CSA/MusicScope%20AI/pages/12_Listener_Trends.py), and [pages/13_Music_Similarity.py](file:///D:/CSA/MusicScope%20AI/pages/13_Music_Similarity.py): Switched from direct `load_metadata_catalog()` calls to Unified Schema v2 queries.
+**Unified Canonical Catalog Verification (`canonical_dataset_v2.parquet` & `unified_split_assignments.parquet`):**
+- Total Canonical Schema v2 records: **`90,472` unique `track_id`s × `31` columns** (`55,609` MTG + `25,863` MTT + `8,000` FMA Small + `1,000` GTZAN; `splits_exact_alignment=True`, `synthetic_overlap_count=0`).
+- Zero local files in `data/raw/audio/` (`0`) or `data/interim/audio_pilot/` (`0`).
 
 ---
 
-## 3. Model Readiness Assessment (Strict Provenance & Zero-Leakage Verification)
+## 2. Migration Evidence & Unified Pipeline Replacement
 
-### A. Production Multi-Label Pipeline (`models/trained/`)
-- **Status:** **`NOT_TRAINED` / `BLOCKED`** (`0` `.joblib` artifacts in `models/trained/`).
-- **Root Cause:** `MTG-Jamendo` primary audio (`0` local MP3s), `FMA Small` (`0` local MP3s; only upstream precomputed CSVs exist), and `MagnaTagATune` (`0` local MP3s; `RIGHTS_CONFLICT_HOLD`) cannot support verified end-to-end waveform training or cross-source ensemble training.
-
-### B. GTZAN v2 Single-Source Experimental POC (`models/experiments/gtzan_v2/`)
-Verified intact and strictly quarantined under `policy_disposition = "INTERNAL_POC_ONLY"`, `promoted_to_production = False`, `synthetic_data_used = False`, `spotify_data_used = False`:
-- **Selected Model:** `HybridSoftVoting_257d` (`65` Librosa DSP + `192d` Log-Mel summary, `model_sha256`: `061eaff44aa1b6918213971ee2ef630ecb0908d73606b287b00ba50679c41f67`).
-- **Leakage & Split Integrity:** `688` train / `148` validation / `148` test (`total = 984` clean deduplicated GTZAN tracks); `0` pairwise `track_id` overlap and `0` `audio_sha256` overlap verified across splits. Limitation disclosed openly: upstream GTZAN lacks `artist_id` (`artist_disjoint_verified=False`, `6` cross-split Layer-2 near-duplicate cosine candidate pairs logged without silent deletion).
-- **Test Metrics (`n = 148`, `114/148` exact match, `10×10` confusion matrix verified):**
-  - Test Accuracy: **`0.7703`** (`95%` Bootstrap CI `[0.7027, 0.8378]`)
-  - Balanced Accuracy: **`0.7705`**
-  - Macro-F1: **`0.7660`** (`95%` Bootstrap CI `[0.6905, 0.8275]`)
-  - Macro-Precision: **`0.7727`** | Macro-Recall: **`0.7705`** | Weighted-F1: **`0.7659`** | mAP: **`0.8265`**
-  - Train+Val 5-Fold CV (`n = 836`, zero test leakage): Accuracy `0.7740 ± 0.0444`, Macro-F1 `0.7745 ± 0.0445`.
-- **Baseline Comparison (`test` split):**
-  - `DummyPriorBaseline_65f`: Accuracy `0.1014`, Macro-F1 `0.0184` (`HybridSoftVoting_257d` `+0.6689` Acc / `+0.7476` Macro-F1)
-  - `LinearSVC_Calibrated_65f`: Accuracy `0.6824`, Macro-F1 `0.6760`
-  - `LogisticRegression_65f`: Accuracy `0.6959`, Macro-F1 `0.6955`
+1. **Centralized Management Layer (`src/services/unified_data_service.py`):**
+   - Implements `get_unified_dataset_registry()` exposing all 10 required attributes (`dataset_id`, `dataset_tier`, `dataset_version`, `schema_version`, `provenance`, `license_status`, `audio_availability`, `feature_extraction_status`, `training_eligibility`, `model_compatibility`).
+   - Implements `evaluate_tier1_activation_readiness(dataset_id)` confirming all three Tier 1 datasets currently return `ready_for_activation = False` until real audio files exist on disk, rights/license gates pass (`magnatagatune` `license_verified_count == 0`), and local waveform extraction completes cleanly.
+   - Refuses silent fallback to legacy tables (`UnifiedPipelineUnavailableError` raised when unified Parquet artifacts are missing).
+2. **Legacy Callers Migrated & Verified:**
+   - Runtime UI & backend services ([analytics_service.py](file:///D:/CSA/MusicScope%20AI/src/services/analytics_service.py), [linear_regression_service.py](file:///D:/CSA/MusicScope%20AI/src/services/linear_regression_service.py), [research_report_generator.py](file:///D:/CSA/MusicScope%20AI/src/services/research_report_generator.py), [mtg_adapter.py](file:///D:/CSA/MusicScope%20AI/src/data/adapters/mtg_adapter.py), [config.py](file:///D:/CSA/MusicScope%20AI/src/config.py), [02_Dataset_Explorer.py](file:///D:/CSA/MusicScope%20AI/pages/02_Dataset_Explorer.py), [12_Listener_Trends.py](file:///D:/CSA/MusicScope%20AI/pages/12_Listener_Trends.py), [13_Music_Similarity.py](file:///D:/CSA/MusicScope%20AI/pages/13_Music_Similarity.py)) now query Unified Schema v2 (`load_unified_mtg_catalog_view()`, `load_unified_real_feature_catalog()`). Legacy nonexistent `data/processed/music_features.parquet` path reference was removed.
+   - Linear Regression [15_Linear_Regression.py](file:///D:/CSA/MusicScope%20AI/pages/15_Linear_Regression.py) functionality preserved intact.
+3. **Tier 3 Isolation Hardening (`src/classification/multilabel.py`):**
+   - Tightened synthetic gate from `.all()` to strict `all_synth` vs `any_synth` plus `assert_no_synthetic_records()`, rejecting mixed real+synthetic training DataFrames (`SYNTHETIC_CONTAMINATION_REJECTED`) even if `allow_synthetic=True`.
 
 ---
 
-## 4. Protected Assets & Rollback Safety Verification
+## 3. Tier 2 Model Compatibility & 257D Training vs Page 10 Inference Audit
 
-All 6 protected SHA-256 digests and full Git safety bundle were preserved completely untouched:
-- Recovery Bundle: `D:\CSA\backups\MusicScope-AI-pre-migration-ui-20261214\pre-2b88c0b-all-refs.bundle` (`17` refs verified).
-- `dist/MusicScope_AI_Complete.zip`: `f8606672d77c2856338e165e218f015ee064f8f92560ab30cabb3b82f1f9b40d`
-- `dist/MusicScope_AI_SHA256.txt`: `9cfbbff16f5effbaccac8d5dcd67a6d92862680f2061865f3bd1ffc04896d243`
-- `models/experiments/gtzan_v2/model_bundle.joblib`: `061eaff44aa1b6918213971ee2ef630ecb0908d73606b287b00ba50679c41f67`
-- `data/backup/fma/metadata/fma_metadata/raw_tracks.csv`: `b025dc407ed663c10a0e3fd03b7b98154674bab043dff3ed8883f255010f7147`
-- `data/backup/fma/metadata/fma_metadata/tracks.csv`: `f73260fd112b8cd42bcd4f7c8918fc66b19d9d4c7b97f4faedce524b59e95d6b`
-- `data/backup/fma/metadata/fma_metadata/features.csv`: `a035d04941e15fc3240aadd6880c519471d218329bbfe0e82c17553ba50e9e16`
+Verified via `audit_gtzan_v2_feature_schema_compatibility()` ([unified_data_service.py](file:///D:/CSA/MusicScope%20AI/src/services/unified_data_service.py)), [gtzan_v2_trainer.py](file:///D:/CSA/MusicScope%20AI/src/classification/gtzan_v2_trainer.py), [extractor.py](file:///D:/CSA/MusicScope%20AI/src/feature_extraction/extractor.py), and [models/experiments/gtzan_v2/model_config.json](file:///D:/CSA/MusicScope%20AI/models/experiments/gtzan_v2/model_config.json):
+
+- **Split & ID Integrity:** `split_assignments.parquet` preserves exact `984` clean GTZAN IDs partitioned as **`train=688`**, **`validation=148`**, **`test=148`**, with `0` track or `audio_sha256` leakage across splits (upstream lacks `artist_id`: `artist_disjoint_verified=False`, `6` Layer-2 cross-split near-duplicate candidate pairs disclosed cleanly).
+- **Why Page 10 Shows 65 DSP Features While `HybridSoftVoting_257d` Uses 257D:**
+  1. **65 Tabular DSP Descriptors (`librosa_65f`):** `extract_features_from_file()` / `extract_features_from_waveform()` computes **65 ordered scalar descriptors** (`FEATURE_NAMES`: 3 Rhythm + 4 Time-domain + 8 Spectral + 26 MFCC mean/std + 24 Chroma mean/std) from a centered `30.0s` mono waveform resampled to `22,050 Hz` (`n_fft=2048`, `hop_length=512`). Page 10 displays this 65-feature table for human interpretability and CSV export.
+  2. **192 Log-Mel Summary Features (`log_mel_192d`):** In parallel on the exact same `30.0s` `22,050 Hz` mono signal, both offline caching (`compute_log_mel_spectrogram(..., n_mels=64, n_fft=2048, hop_length=512, window_seconds=30.0, target_frames=128)`) and runtime inference (`predict_gtzan_v2_poc_from_waveform`) produce a `(64, 128)` float16-quantized Log-Mel spectrogram and extract `mean`, `std`, and `max` per Mel band (`64 × 3 = 192` features).
+  3. **257D Concatenation & Strict Contract:** Training and Page 10 inference concatenate `np.hstack([x_tab_65, x_mel_192])` (`shape = (N, 257)`, matching `bundle["pipeline"].n_features_in_ == 257`). Missing features or non-finite (`NaN`/`Inf`) values raise `ValueError` immediately — no missing features are inferred and feature order (`bundle["feature_names"] == list(FEATURE_NAMES)`) is never altered.
+- **Benchmark Fidelity (`HybridSoftVoting_257d`, `INTERNAL_POC_ONLY`):**
+  - Held-out Test (`n=148`, `114/148` exact match): Accuracy `0.7703` (`95% CI [0.7027, 0.8378]`), Balanced Acc `0.7705`, Macro-F1 `0.7660` (`95% CI [0.6905, 0.8275]`), Macro-Precision `0.7727`, Macro-Recall `0.7705`, Weighted-F1 `0.7659`, mAP `0.8265`; Train+Val 5-Fold CV `0.7740 ± 0.0444`.
+  - Exceeds `DummyPriorBaseline_65f` (Acc `0.1014`), `LinearSVC_Calibrated_65f` (Acc `0.6824`), and `LogisticRegression_65f` (Acc `0.6959`).
 
 ---
 
-## 5. Verification Log (Re-Run Post-Final Edit)
+## 4. Cloud Packaging Status & Unresolved Blockers
 
-- **Windows `.venv` (`Python 3.14.8`, `scikit-learn 1.9.1`, `streamlit 1.67.0`):**
+### Cloud Packaging & Missing-Bundle Governance
+- **GTZAN v2 Bundle (`models/experiments/gtzan_v2/model_bundle.joblib`):** `36,730,761 bytes` (`35.03 MiB`), SHA-256 `061eaff44aa1b6918213971ee2ef630ecb0908d73606b287b00ba50679c41f67`. Exists locally for verified Tier 2 internal POC execution, and is intentionally excluded from Git (`.gitignore` `models/experiments/*/`) and release ZIP packaging (`scripts/package_release.py` `RESEARCH_ONLY_DATASET_ASSET_IDENTITIES = ("gtzan",)`, `EXCLUDED_EXTENSIONS` `.joblib`) due to `RESEARCH_ONLY_UNCLEAR_COPYRIGHT`.
+- **Cloud Clone Behavior (Bundle Absent):** Both `get_canonical_poc_model_status()` and `predict_gtzan_v2_poc_from_waveform()` explicitly emit `available = False`, **`model_status_code = "MODEL_NOT_PACKAGED"`** (or **`"MODEL_NOT_AVAILABLE"`** on scikit-learn minor mismatch/missing report), and `policy_disposition = "INTERNAL_POC_ONLY"`. Legacy `models/experiments/gtzan/` (currently tracked in Git) is never used as a silent fallback (`get_backup_benchmark_report("gtzan")` returns `None`).
+- **Cloud Dependencies & Entrypoint Files:** `requirements.txt`, `packages.txt`, and `.streamlit/config.toml` verified present.
+
+### Migration Acceptance Criteria Summary (`8/8 Verified`)
+1. Every record carries identifiable source & tier (`get_unified_dataset_registry()`): **PASS**
+2. Zero synthetic records enter real/POC model training (`assert_no_synthetic_records` + mixed-corpus guard in `multilabel.py`): **PASS**
+3. Zero Tier 1 blocked records treated as available audio (`ready_for_activation = False`): **PASS**
+4. GTZAN `984 = 688 / 148 / 148` split unchanged and verified: **PASS**
+5. `257D` training vs Page 10 `65F DSP + 192D Mel` inference dimensions & column order verified (`training_inference_parity = True`): **PASS**
+6. Missing bundle explicitly surfaced as `MODEL_NOT_PACKAGED` / `MODEL_NOT_AVAILABLE` (`INTERNAL_POC_ONLY` preserved): **PASS**
+7. Legacy readers replaced with regression/parity suite green: **PASS**
+8. UI renders accurate Tier 1/2/3 statuses & availability banners: **PASS**
+
+### Unresolved Blockers
+1. `MTG-Jamendo` official Pilot archive (`raw_30s_audio-10.tar`) unavailable locally (`0` MP3 files; `HTTP 403/404` documented upstream).
+2. `FMA Small` (`8,000` tracks) lacks local MP3 waveforms on disk (`0` audio files; `518D` precomputed CSVs cannot be equated to locally validated waveform extractions).
+3. `MagnaTagATune` (`25,863` clips) remains on `RIGHTS_CONFLICT_HOLD` with `0` local MP3 audio.
+4. `GTZAN` (`984` clean WAVs) lacks upstream `artist_id` and lacks formal redistribution licensing (`INTERNAL_POC_ONLY`; `models/trained/` remains empty).
+
+---
+
+## 5. Protected Assets & Post-Final-Edit Verification Log
+
+- **Recovery Bundle:** `D:\CSA\backups\MusicScope-AI-pre-migration-ui-20261214\pre-2b88c0b-all-refs.bundle` (`17` refs verified).
+- **6 Protected SHA-256 Digests:** Verified exact match after final code edit (`ALL_6_PROTECTED_SHA256_OK`: `MusicScope_AI_Complete.zip`, `MusicScope_AI_SHA256.txt`, `gtzan_v2/model_bundle.joblib`, `raw_tracks.csv`, `tracks.csv`, `features.csv`).
+- **Windows `.venv` Post-Final-Edit Verification (`Python 3.14.8`, `scikit-learn 1.9.1`, `streamlit 1.67.0`):**
   - `compileall -q app.py pages dashboard src tests`: exit code `0`.
   - `pip check`: `No broken requirements found.`
-  - `pytest -ra`: **`304 passed, 2 warnings in 327.75s (0:05:27)`** (`0` failed, `0` skipped; warnings strictly from `SVC(probability=True)` FutureWarning inside pre-existing `test_gtzan_v2_trainer_phase5.py`).
-  - `outputs/exports/` untouched by page renders/tests (`15` existing baseline files, zero new untracked/modified exports).
-  - All 6 protected SHA-256 hashes verified exact match.
-- **Linux WSL Cross-Check (`Python 3.12.16` via offline `uv` cache over Windows-WSL `/mnt/d/` 9p mount, run prior to final mtime-cache optimization):**
-  - `compileall`: exit code `0`.
-  - Targeted subset (`test_migration_and_global_ui_cleanup.py`, `test_cloud_deployment_readiness.py`, `test_cloud_hardening_phase_b_e.py`): 14/16 routes and unit/hardening checks passed (`32 passed` across those suites); 3 checks (`pages/01_Overview.py` 90s, `pages/09_Model_Evaluation.py` 90s, `test_cloud_deployment_readiness.py:130` 40s) hit `AppTest` mount timeouts under cold uncached 9p CSV reads on `data/backup/magnatagatune` (`7.05s` Windows) & `data/backup/fma` (`2.37s` Windows). Note native Cloud environments exclude `data/backup/` archives via `.gitignore`.
-
+  - `pytest -ra`: **`307 passed, 2 warnings in 229.83s (0:03:49)`** (`0` failures, `0` skipped; warnings strictly from `SVC(probability=True)` FutureWarning inside pre-existing `test_gtzan_v2_trainer_phase5.py`).
+  - `outputs/exports/`: zero untracked or modified export artifacts created by tests or page renders.

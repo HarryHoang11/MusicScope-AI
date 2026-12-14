@@ -596,11 +596,12 @@ def predict_gtzan_v2_poc_from_waveform(
                 )
         return {
             "available": False,
+            "model_status_code": "MODEL_NOT_PACKAGED",
             "best_model": "HybridSoftVoting_257d",
             "policy_disposition": "INTERNAL_POC_ONLY",
             "promoted_to_production": False,
             "reason": (
-                "Chưa có gói mô hình chuẩn GTZAN v2 (HybridSoftVoting_257d) trong môi trường hiện tại — "
+                "MODEL_NOT_PACKAGED: Chưa có gói mô hình chuẩn GTZAN v2 (HybridSoftVoting_257d) trong môi trường hiện tại — "
                 "suy luận POC bị tắt và không fallback sang mô hình cũ."
             ),
         }
@@ -610,11 +611,12 @@ def predict_gtzan_v2_poc_from_waveform(
     except Exception as exc:
         return {
             "available": False,
+            "model_status_code": "MODEL_NOT_AVAILABLE",
             "best_model": "HybridSoftVoting_257d",
             "policy_disposition": "INTERNAL_POC_ONLY",
             "promoted_to_production": False,
             "reason": (
-                f"Không thể nạp model bundle GTZAN v2 (HybridSoftVoting_257d) trong môi trường thực thi hiện tại "
+                f"MODEL_NOT_AVAILABLE: Không thể nạp model bundle GTZAN v2 (HybridSoftVoting_257d) trong môi trường thực thi hiện tại "
                 f"({type(exc).__name__}: {exc}). Đã tắt suy luận POC an toàn."
             ),
         }
@@ -648,6 +650,11 @@ def predict_gtzan_v2_poc_from_waveform(
         x_in = x_tab
 
     pipe = bundle["pipeline"]
+    expected_in_dims = getattr(pipe, "n_features_in_", None)
+    if expected_in_dims is not None and int(x_in.shape[1]) != int(expected_in_dims):
+        raise ValueError(
+            f"Feature dimension mismatch for GTZAN v2 inference: expected {expected_in_dims}, got {x_in.shape[1]}"
+        )
     class_names = [str(c) for c in bundle["class_names"]]
     pred_raw = int(pipe.predict(x_in)[0])
     pred_genre = class_names[pred_raw] if 0 <= pred_raw < len(class_names) else str(pred_raw)
@@ -675,6 +682,7 @@ def predict_gtzan_v2_poc_from_waveform(
 
     return {
         "available": True,
+        "model_status_code": "AVAILABLE",
         "dataset_id": str(bundle.get("dataset_id", "gtzan")),
         "taxonomy_name": str(bundle.get("taxonomy_name", "gtzan_10_genres")),
         "policy_disposition": str(bundle.get("policy_disposition", "INTERNAL_POC_ONLY")),

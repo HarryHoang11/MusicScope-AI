@@ -11,9 +11,21 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from src.config import PROJECT_ROOT
+from src.config import OFFICIAL_COMMIT_SHA, PROJECT_ROOT
 from src.data.canonical_schema_v2 import assert_no_synthetic_records
 from src.feature_extraction.extractor import FEATURE_NAMES
+
+TIER_1_PRODUCTION_BLOCKED = "TIER_1_PRODUCTION_BLOCKED"
+TIER_2_INTERNAL_POC_ONLY = "TIER_2_INTERNAL_POC_ONLY"
+TIER_3_SYNTHETIC = "TIER_3_SYNTHETIC"
+
+_TIER_BY_DATASET: dict[str, str] = {
+    "mtg_jamendo": TIER_1_PRODUCTION_BLOCKED,
+    "fma_small": TIER_1_PRODUCTION_BLOCKED,
+    "magnatagatune": TIER_1_PRODUCTION_BLOCKED,
+    "gtzan": TIER_2_INTERNAL_POC_ONLY,
+    "synthetic": TIER_3_SYNTHETIC,
+}
 
 UNIFIED_DATASET_REL = Path("data/processed/unified/canonical_dataset_v2.parquet")
 UNIFIED_SPLITS_REL = Path("data/processed/unified/unified_split_assignments.parquet")
@@ -630,4 +642,249 @@ def verify_idempotent_unified_reconciliation(project_root: Path | None = None) -
         "multi_dataset_training_ready": multi_source_audio_ready,
         "reconciliation_rows": recon_df.to_dict(orient="records"),
         "provenance": uni_prov,
+    }
+
+
+def _read_json_if_exists(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def get_unified_dataset_registry(project_root: Path | None = None) -> list[dict[str, Any]]:
+    """Return strict Three-Tier dataset governance registry without merging tiers into one training corpus."""
+    from src.services.backup_dataset_service import get_canonical_poc_model_status
+
+    root = Path(project_root) if project_root is not None else PROJECT_ROOT
+    rec_df = compute_dataset_reconciliation_table(project_root=root)
+    by_ds = {r["dataset_id"]: r for r in rec_df.to_dict(orient="records")}
+    gtzan_poc = get_canonical_poc_model_status(
+        "gtzan",
+        experiments_root=(root / "models" / "experiments") if project_root is not None else None,
+    )
+
+    gtz_mig = _read_json_if_exists(root / "data" / "processed" / "migration" / "gtzan" / "migration_manifest.json")
+    fma_mig = _read_json_if_exists(root / "data" / "processed" / "migration" / "fma_small" / "migration_manifest.json")
+    mtt_mig = _read_json_if_exists(root / "data" / "processed" / "migration" / "magnatagatune" / "migration_manifest.json")
+    mtg_mig = _read_json_if_exists(root / "data" / "processed" / "migration" / "mtg_jamendo" / "migration_manifest.json")
+
+    specs = [
+        {
+            "dataset_id": "mtg_jamendo",
+            "dataset_name": "MTG-Jamendo (Primary)",
+            "dataset_tier": TIER_1_PRODUCTION_BLOCKED,
+            "dataset_version": mtg_mig.get("metadata_sha256") or OFFICIAL_COMMIT_SHA,
+            "schema_version": "canonical_schema_v2@2.0.0",
+            "provenance": {
+                "source_manifest": "data/processed/migration/mtg_jamendo/migration_manifest.json",
+                "metadata_sha256": mtg_mig.get("metadata_sha256"),
+                "adapter": "src.data.adapters.mtg_adapter.MTGJamendoAdapter",
+            },
+            "license_status": "TRACK_LEVEL_CC (36,664 eligible / 18,945 excluded ND+Other)",
+            "training_eligibility": "BLOCKED_PRODUCTION_AUDIO_MISSING",
+            "model_compatibility": "INCOMPATIBLE_NO_VERIFIED_AUDIO",
+        },
+        {
+            "dataset_id": "fma_small",
+            "dataset_name": "FMA Small",
+            "dataset_tier": TIER_1_PRODUCTION_BLOCKED,
+            "dataset_version": fma_mig.get("metadata_sha256") or "fma_small_8000",
+            "schema_version": "canonical_schema_v2@2.0.0",
+            "provenance": {
+                "source_manifest": "data/processed/migration/fma_small/migration_manifest.json",
+                "metadata_sha256": fma_mig.get("metadata_sha256"),
+                "adapter": "src.data.adapters.fma_adapter.FMAAdapter",
+            },
+            "license_status": "TRACK_LEVEL_CC (5,188 non-ND eligible / 2,812 excluded)",
+            "training_eligibility": "BLOCKED_PRODUCTION_AUDIO_MISSING",
+            "model_compatibility": "INCOMPATIBLE_WITH_257D_PRECOMPUTED_518D_ONLY",
+        },
+        {
+            "dataset_id": "magnatagatune",
+            "dataset_name": "MagnaTagATune",
+            "dataset_tier": TIER_1_PRODUCTION_BLOCKED,
+            "dataset_version": mtt_mig.get("metadata_sha256") or "magnatagatune_25863",
+            "schema_version": "canonical_schema_v2@2.0.0",
+            "provenance": {
+                "source_manifest": "data/processed/migration/magnatagatune/migration_manifest.json",
+                "metadata_sha256": mtt_mig.get("metadata_sha256"),
+                "adapter": "src.data.adapters.magnatagatune_adapter.MagnaTagATuneAdapter",
+            },
+            "license_status": "RIGHTS_CONFLICT_HOLD (0 eligible until rights cleared)",
+            "training_eligibility": "BLOCKED_LICENSE_AND_AUDIO_MISSING",
+            "model_compatibility": "INCOMPATIBLE_HOLD_STATUS",
+        },
+        {
+            "dataset_id": "gtzan",
+            "dataset_name": "GTZAN Genre Collection",
+            "dataset_tier": TIER_2_INTERNAL_POC_ONLY,
+            "dataset_version": gtz_mig.get("dataset_version") or "gtzan_v2_984",
+            "schema_version": "canonical_schema_v2@2.0.0",
+            "provenance": {
+                "source_manifest": "data/processed/migration/gtzan/migration_manifest.json",
+                "split_manifest": "data/processed/splits/gtzan_v2/split_manifest.json",
+                "feature_cache": "data/processed/cache_v2/gtzan/acoustic/features.parquet",
+                "adapter": "src.data.adapters.gtzan_adapter.GTZANAdapter",
+                "policy_disposition": "INTERNAL_POC_ONLY",
+                "verified_split_sizes": {"train": 688, "validation": 148, "test": 148},
+            },
+            "license_status": "RESEARCH_ONLY_UNCLEAR_COPYRIGHT (0 commercial/redistribution)",
+            "training_eligibility": "ELIGIBLE_INTERNAL_POC_ONLY",
+            "model_compatibility": (
+                f"HybridSoftVoting_257d (65F Librosa + 192D Log-Mel) · {gtzan_poc['model_status_code']}"
+            ),
+        },
+        {
+            "dataset_id": "synthetic",
+            "dataset_name": "Dữ liệu Mô phỏng (Synthetic Demo)",
+            "dataset_tier": TIER_3_SYNTHETIC,
+            "dataset_version": "synthetic_demo_v1_240",
+            "schema_version": "synthetic_demo_fixture@1.0.0",
+            "provenance": {
+                "artifact_path": "data/synthetic/synthetic_audio_features.parquet",
+                "is_synthetic": True,
+                "data_origin": "SYNTHETIC DATA — FOR UI/TESTING ONLY",
+            },
+            "license_status": "SYNTHETIC_INTERNAL_TEST_FIXTURE",
+            "training_eligibility": "EXCLUDED_SYNTHETIC_ONLY",
+            "model_compatibility": "UI_AND_UNIT_TEST_FIXTURE_ONLY (never real/POC training)",
+        },
+    ]
+
+    registry: list[dict[str, Any]] = []
+    for item in specs:
+        ds_id = item["dataset_id"]
+        rec = by_ds.get(ds_id, {})
+        registry.append(
+            {
+                **item,
+                "records_total": int(rec.get("total_metadata", 0)),
+                "audio_availability": (
+                    f"{int(rec.get('audio_valid', 0)):,} valid / {int(rec.get('audio_available', 0)):,} on disk "
+                    f"({int(rec.get('audio_missing', 0)):,} missing)"
+                ),
+                "feature_extraction_status": (
+                    f"{int(rec.get('features_valid', 0)):,} valid / {int(rec.get('features_missing', 0)):,} missing — "
+                    f"{rec.get('feature_source', 'N/A')}"
+                ),
+                "status_code": rec.get("status_code", "BLOCKED_BY_LICENSE"),
+                "is_synthetic": ds_id == "synthetic",
+            }
+        )
+    return registry
+
+
+def evaluate_tier1_activation_readiness(dataset_id: str, project_root: Path | None = None) -> dict[str, Any]:
+    """Evaluate exact activation gate criteria for Tier 1 blocked datasets without fabricating audio."""
+    ds_norm = str(dataset_id).strip().lower()
+    if _TIER_BY_DATASET.get(ds_norm) != TIER_1_PRODUCTION_BLOCKED:
+        raise ValueError(f"Dataset {dataset_id!r} is not a Tier 1 dataset.")
+    root = Path(project_root) if project_root is not None else PROJECT_ROOT
+    rec_df = compute_dataset_reconciliation_table(project_root=root)
+    row = next(r for r in rec_df.to_dict(orient="records") if r["dataset_id"] == ds_norm)
+
+    has_audio = int(row.get("audio_available", 0)) > 0 and int(row.get("audio_valid", 0)) > 0
+    has_license = int(row.get("license_verified", 0)) > 0 and ds_norm != "magnatagatune"
+    has_extracted_features = (
+        ds_norm != "fma_small" and int(row.get("features_valid", 0)) > 0
+    ) or (has_audio and int(row.get("features_valid", 0)) > 0)
+
+    blockers: list[str] = []
+    if not has_audio:
+        blockers.append("AUDIO_FILES_MISSING_ON_DISK")
+    if ds_norm == "magnatagatune":
+        blockers.append("RIGHTS_CONFLICT_HOLD")
+    elif not has_license:
+        blockers.append("INSUFFICIENT_VERIFIED_LICENSE_RECORDS")
+    if not has_extracted_features:
+        blockers.append("LOCAL_WAVEFORM_FEATURE_EXTRACTION_PENDING")
+
+    return {
+        "dataset_id": ds_norm,
+        "dataset_tier": TIER_1_PRODUCTION_BLOCKED,
+        "ready_for_activation": bool(has_audio and has_license and has_extracted_features),
+        "audio_available_count": int(row.get("audio_available", 0)),
+        "license_verified_count": int(row.get("license_verified", 0)),
+        "blockers": blockers,
+    }
+
+
+def audit_gtzan_v2_feature_schema_compatibility(project_root: Path | None = None) -> dict[str, Any]:
+    """Audit GTZAN Schema v2 257D training schema vs Page 10 65D DSP + 192D Log-Mel inference contract."""
+    from src.services.backup_dataset_service import get_canonical_poc_model_status
+
+    root = Path(project_root) if project_root is not None else PROJECT_ROOT
+    exp_dir = root / "models" / "experiments" / "gtzan_v2"
+    cfg_path = exp_dir / "model_config.json"
+    bundle_path = exp_dir / "model_bundle.joblib"
+    feat_pq = root / GTZAN_CACHE_V2_REL
+    mel_npz = feat_pq.parent / "mel_spectrograms.npz"
+
+    poc_status = get_canonical_poc_model_status(
+        "gtzan",
+        experiments_root=(root / "models" / "experiments") if project_root is not None else None,
+    )
+    model_cfg = _read_json_if_exists(cfg_path)
+    cfg_features = [str(x) for x in model_cfg.get("feature_names", FEATURE_NAMES)]
+    canonical_65 = list(FEATURE_NAMES)
+    tabular_order_exact = cfg_features == canonical_65
+
+    cache_65_present = False
+    if feat_pq.is_file():
+        feat_cols = pd.read_parquet(feat_pq, columns=None).columns.tolist()
+        cache_65_present = all(c in feat_cols for c in canonical_65)
+
+    mel_shape = None
+    mel_summary_dims = int(model_cfg.get("mel_summary_dims", 192))
+    if mel_npz.is_file():
+        try:
+            with np.load(mel_npz) as z:
+                if z.files:
+                    mel_shape = tuple(int(d) for d in z[z.files[0]].shape)
+        except Exception:
+            mel_shape = None
+
+    bundle_dims = None
+    bundle_features_exact = None
+    if bundle_path.is_file() and poc_status.get("sklearn_compatible", False):
+        try:
+            import joblib
+
+            bundle = joblib.load(bundle_path)
+            pipe = bundle.get("pipeline")
+            bundle_dims = int(getattr(pipe, "n_features_in_", 0)) or None
+            b_names = [str(x) for x in bundle.get("feature_names", [])]
+            bundle_features_exact = b_names == canonical_65
+        except Exception:
+            bundle_dims = None
+
+    return {
+        "dataset_id": "gtzan",
+        "dataset_tier": TIER_2_INTERNAL_POC_ONLY,
+        "policy_disposition": "INTERNAL_POC_ONLY",
+        "model_id": "HybridSoftVoting_257d",
+        "model_status_code": poc_status["model_status_code"],
+        "bundle_packaged": bool(poc_status["bundle_available"]),
+        "page_10_dsp_feature_count": len(canonical_65),
+        "mel_spectrogram_tensor_shape": mel_shape,
+        "mel_summary_feature_count": mel_summary_dims,
+        "total_hybrid_model_dims": len(canonical_65) + mel_summary_dims,
+        "training_tabular_order_exact": tabular_order_exact,
+        "cache_v2_65f_exact": cache_65_present,
+        "bundle_expected_dims": bundle_dims,
+        "bundle_tabular_order_exact": bundle_features_exact,
+        "training_inference_parity": bool(
+            tabular_order_exact
+            and (bundle_dims is None or bundle_dims == len(canonical_65) + mel_summary_dims)
+            and (bundle_features_exact is None or bundle_features_exact)
+        ),
+        "page10_vs_257d_explanation": (
+            "Page 10 displays the 65 human-interpretable Librosa DSP descriptors in its table, while inference "
+            "(predict_gtzan_v2_poc_from_waveform) deterministically appends 192 Log-Mel summary statistics "
+            "(mean, std, max across 64 Mel frequency bands = 64 x 3) from the identical centered 30s 22.05 kHz "
+            "mono waveform without reordering columns or imputing missing values, producing the exact 257D input vector."
+        ),
     }

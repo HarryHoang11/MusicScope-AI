@@ -23,6 +23,7 @@ from sklearn.preprocessing import MultiLabelBinarizer, StandardScaler
 from sklearn.svm import LinearSVC
 
 from src.config import inspect_platform_status
+from src.data.canonical_schema_v2 import assert_no_synthetic_records
 from src.evaluation.metrics import evaluate_multilabel_predictions
 from src.preprocessing.dataset_builder import select_model_features
 
@@ -203,7 +204,12 @@ def train_and_evaluate_multilabel_suite(
 
     Blocks execution on real datasets unless verified audio status is confirmed.
     """
-    is_synth = bool(df.get("is_synthetic", pd.Series([False])).all())
+    synth_series = df["is_synthetic"].fillna(False).astype(bool) if "is_synthetic" in df.columns else pd.Series(False, index=df.index)
+    all_synth = bool(len(df) > 0 and synth_series.all())
+    any_synth = bool(synth_series.any())
+    if any_synth and not all_synth:
+        raise RuntimeError("SYNTHETIC_CONTAMINATION_REJECTED: Mixed real and synthetic records are strictly prohibited in model training.")
+    is_synth = all_synth
     if not is_synth:
         status = inspect_platform_status()
         if status.audio_status != "VERIFIED":
@@ -211,6 +217,7 @@ def train_and_evaluate_multilabel_suite(
                 "TRAINING BLOCKED: Real MTG-Jamendo audio pilot is BLOCKED/NOT VERIFIED. "
                 "Refusing to train production models without verified audio."
             )
+        assert_no_synthetic_records(df, context="train_and_evaluate_multilabel_suite")
     elif not allow_synthetic:
         raise RuntimeError("Pass allow_synthetic=True explicitly when running synthetic verification fixtures.")
 
