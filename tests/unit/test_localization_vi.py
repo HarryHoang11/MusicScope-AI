@@ -20,7 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_i18n_navigation_and_statuses_complete() -> None:
-    assert len(NAV_PAGES) == 15
+    assert len(NAV_PAGES) == 16
     for script_path, icon, label in NAV_PAGES:
         assert (REPO_ROOT / script_path).is_file()
         assert len(icon) >= 1
@@ -46,6 +46,10 @@ def test_i18n_navigation_and_statuses_complete() -> None:
         script == "pages/14_Research_Reports.py" and "Research Reports — Báo cáo nghiên cứu tự động" in lbl
         for script, _, lbl in NAV_PAGES
     )
+    assert any(
+        script == "pages/15_Linear_Regression.py" and "Linear Regression Analysis" in lbl
+        for script, _, lbl in NAV_PAGES
+    )
 
     assert STATUS_TEXT["METADATA_VERIFIED"] == "SIÊU DỮ LIỆU ĐÃ XÁC MINH"
     assert STATUS_TEXT["AUDIO_PILOT_BLOCKED"] == "THỬ NGHIỆM AUDIO ĐANG BỊ CHẶN"
@@ -54,7 +58,8 @@ def test_i18n_navigation_and_statuses_complete() -> None:
     assert translate_runtime_status("BLOCKED") == "ĐANG BỊ CHẶN"
     assert translate_runtime_status("VERIFIED") == "ĐÃ XÁC MINH"
     assert translate_runtime_status("NOT VERIFIED") == "CHƯA XÁC MINH"
-    assert len(PAGE_TEXT) == 15
+    assert len(PAGE_TEXT) == 16
+    assert "15" in PAGE_TEXT and "Linear Regression Analysis" in PAGE_TEXT["15"]["page_title"]
 
 
 def test_display_column_mapping_preserves_original_schemas() -> None:

@@ -21,6 +21,7 @@ NAV_PAGES: list[tuple[str, str, str]] = [
     ("pages/12_Listener_Trends.py", "📈", "Listener Trends — Phân tích xu hướng và hành vi người nghe"),
     ("pages/13_Music_Similarity.py", "🧬", "Music Similarity — Phân tích độ tương đồng âm nhạc"),
     ("pages/14_Research_Reports.py", "📝", "Research Reports — Báo cáo nghiên cứu tự động"),
+    ("pages/15_Linear_Regression.py", "📏", "Linear Regression Analysis — Phân tích Hồi quy Tuyến tính"),
 ]
 
 STATUS_TEXT: dict[str, str] = {
@@ -155,6 +156,11 @@ PAGE_TEXT: dict[str, dict[str, str]] = {
         "page_title": "Research Reports",
         "hero_title": "Research Reports — Tự động hóa Báo cáo & Quy trình Nghiên cứu",
         "hero_sub": "Sinh 7 loại báo cáo học thuật chuẩn tái lập (Markdown, HTML, PDF đa trang có biểu đồ, CSV, JSON) kèm kiểm toán provenance SHA-256 và pipeline nghiên cứu 10 bước kích hoạt theo yêu cầu.",
+    },
+    "15": {
+        "page_title": "Linear Regression Analysis",
+        "hero_title": "15 · Linear Regression Analysis — Phân tích Hồi quy Tuyến tính (y = ax + b)",
+        "hero_sub": "Mô hình hóa liên kết tuyến tính đơn biến trên đặc trưng âm thanh hoặc siêu dữ liệu đã xác minh (Exploratory / Train-Test OLS), kèm phân tích phần dư và cảnh báo ngoại suy.",
     },
 }
 

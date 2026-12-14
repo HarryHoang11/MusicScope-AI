@@ -329,3 +329,205 @@ def research_pipeline_diagram(stages: tuple | list) -> go.Figure:
         margin=dict(l=20, r=20, t=72, b=64),
     )
     return fig
+
+
+def linear_regression_scatter_plot(
+    obs_df: pd.DataFrame,
+    x_col: str,
+    y_col: str,
+    slope: float,
+    intercept: float,
+    equation: str,
+    r2: float,
+    *,
+    x_unit: str = "",
+    y_unit: str = "",
+    caption: str = "",
+    title: str = "Hồi quy Tuyến tính (y = ax + b)",
+    predicted_point: tuple[float, float, bool] | None = None,
+    lang: str = "vi",
+) -> go.Figure:
+    """Create Dark-Navy scatter plot + fitted OLS regression line + equation annotation."""
+    fig = go.Figure()
+    x_title = f"{x_col} ({x_unit})" if x_unit else x_col
+    y_title = f"{y_col} ({y_unit})" if y_unit else y_col
+
+    roles = obs_df["split_role"].unique().tolist() if "split_role" in obs_df.columns else ["fit"]
+    role_colors = {"fit": PALETTE[0], "train": PALETTE[0], "test": PALETTE[3]}
+    role_names = (
+        {"fit": "Quan sát (Exploratory)", "train": "Tập Train (Fit)", "test": "Tập Test (Eval)"}
+        if lang == "vi"
+        else {"fit": "Observations (Exploratory)", "train": "Train Set (Fit)", "test": "Test Set (Eval)"}
+    )
+
+    for role in roles:
+        sub = obs_df[obs_df["split_role"] == role] if "split_role" in obs_df.columns else obs_df
+        custom = np.column_stack(
+            [
+                sub["y_predicted"].to_numpy(),
+                sub["residual"].to_numpy(),
+            ]
+        )
+        hover_tmpl = (
+            f"<b>{x_col}:</b> %{{x:.4g}}<br>"
+            f"<b>{y_col}:</b> %{{y:.4g}}<br>"
+            f"<b>ŷ:</b> %{{customdata[0]:.4g}}<br>"
+            f"<b>Residual (eᵢ):</b> %{{customdata[1]:.4g}}<extra></extra>"
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=sub["x_value"],
+                y=sub["y_actual"],
+                mode="markers",
+                name=role_names.get(str(role), str(role)),
+                marker=dict(
+                    size=7,
+                    color=role_colors.get(str(role), PALETTE[0]),
+                    opacity=0.72,
+                    line=dict(color="#0B1120", width=0.6),
+                ),
+                customdata=custom,
+                hovertemplate=hover_tmpl,
+            )
+        )
+
+    x_min = float(obs_df["x_value"].min())
+    x_max = float(obs_df["x_value"].max())
+    if predicted_point is not None:
+        px_val, py_val, is_extrap = predicted_point
+        line_lo = min(x_min, px_val)
+        line_hi = max(x_max, px_val)
+    else:
+        line_lo, line_hi = x_min, x_max
+
+    x_line = np.array([line_lo, line_hi], dtype=np.float64)
+    y_line = slope * x_line + intercept
+    line_lbl = "Đường hồi quy (y = ax + b)" if lang == "vi" else "Regression Line (y = ax + b)"
+    fig.add_trace(
+        go.Scatter(
+            x=x_line,
+            y=y_line,
+            mode="lines",
+            name=line_lbl,
+            line=dict(color=PALETTE[4], width=3),
+            hovertemplate=f"{equation}<br>X=%{{x:.4g}} -> ŷ=%{{y:.4g}}<extra></extra>",
+        )
+    )
+
+    if predicted_point is not None:
+        px_val, py_val, is_extrap = predicted_point
+        p_lbl = (
+            ("Điểm dự đoán (Ngoại suy)" if is_extrap else "Điểm dự đoán (Nội suy)")
+            if lang == "vi"
+            else ("Predicted (Extrapolated)" if is_extrap else "Predicted (In-Range)")
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=[px_val],
+                y=[py_val],
+                mode="markers",
+                name=p_lbl,
+                marker=dict(
+                    size=13,
+                    symbol="diamond",
+                    color="#FB7185" if is_extrap else "#10B981",
+                    line=dict(color="#F8FAFC", width=1.5),
+                ),
+                hovertemplate=f"<b>{p_lbl}</b><br>X=%{{x:.4g}}<br>ŷ=%{{y:.4g}}<extra></extra>",
+            )
+        )
+
+    fig.add_annotation(
+        xref="paper",
+        yref="paper",
+        x=0.02,
+        y=0.98,
+        xanchor="left",
+        yanchor="top",
+        text=f"<b>{equation}</b><br>R² = {r2:.4f}",
+        showarrow=False,
+        align="left",
+        bgcolor="rgba(15, 23, 42, 0.88)",
+        bordercolor="rgba(34, 211, 238, 0.45)",
+        borderwidth=1,
+        borderpad=6,
+        font=dict(size=12, color="#F8FAFC"),
+    )
+    fig.update_xaxes(title_text=x_title)
+    fig.update_yaxes(title_text=y_title)
+    apply_scientific_theme(fig, title, caption, height=470)
+    fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=-0.22, xanchor="center", x=0.5))
+    return fig
+
+
+def linear_regression_residual_plots(
+    obs_df: pd.DataFrame,
+    residual_mean: float,
+    *,
+    y_col: str,
+    caption: str = "",
+    lang: str = "vi",
+) -> tuple[go.Figure, go.Figure]:
+    """Create residual scatter plot (vs predicted y_hat) and residual histogram."""
+    fig_scat = go.Figure()
+    roles = obs_df["split_role"].unique().tolist() if "split_role" in obs_df.columns else ["fit"]
+    role_colors = {"fit": PALETTE[2], "train": PALETTE[0], "test": PALETTE[3]}
+    role_names = (
+        {"fit": "Phần dư (eᵢ = yᵢ - ŷᵢ)", "train": "Phần dư Train", "test": "Phần dư Test"}
+        if lang == "vi"
+        else {"fit": "Residuals (eᵢ = yᵢ - ŷᵢ)", "train": "Train Residuals", "test": "Test Residuals"}
+    )
+
+    for role in roles:
+        sub = obs_df[obs_df["split_role"] == role] if "split_role" in obs_df.columns else obs_df
+        fig_scat.add_trace(
+            go.Scatter(
+                x=sub["y_predicted"],
+                y=sub["residual"],
+                mode="markers",
+                name=role_names.get(str(role), str(role)),
+                marker=dict(size=6.5, color=role_colors.get(str(role), PALETTE[2]), opacity=0.72),
+                hovertemplate="ŷ: %{x:.4g}<br>Residual (eᵢ): %{y:.4g}<extra></extra>",
+            )
+        )
+
+    fig_scat.add_hline(
+        y=0.0,
+        line_dash="dash",
+        line_color="#F59E0B",
+        annotation_text="residual = 0",
+        annotation_position="top right",
+    )
+    fig_scat.add_hline(
+        y=residual_mean,
+        line_dash="dot",
+        line_color="#22D3EE",
+    )
+    fig_scat.update_xaxes(title_text=(f"Giá trị dự đoán ŷ ({y_col})" if lang == "vi" else f"Fitted Values ŷ ({y_col})"))
+    fig_scat.update_yaxes(title_text=("Phần dư (eᵢ = yᵢ - ŷᵢ)" if lang == "vi" else "Residual (eᵢ = yᵢ - ŷᵢ)"))
+    apply_scientific_theme(
+        fig_scat,
+        "Biểu đồ Phần dư Theo Giá trị Dự đoán" if lang == "vi" else "Residuals vs Fitted Values",
+        caption,
+        height=400,
+    )
+
+    fig_hist = px.histogram(
+        obs_df,
+        x="residual",
+        color="split_role" if ("split_role" in obs_df.columns and len(roles) > 1) else None,
+        nbins=32,
+        opacity=0.8,
+        color_discrete_map=role_colors,
+        labels={"residual": ("Phần dư (eᵢ)" if lang == "vi" else "Residual (eᵢ)")},
+    )
+    fig_hist.add_vline(x=0.0, line_dash="dash", line_color="#F59E0B")
+    fig_hist.update_xaxes(title_text=("Phần dư (eᵢ = yᵢ - ŷᵢ)" if lang == "vi" else "Residual (eᵢ = yᵢ - ŷᵢ)"))
+    fig_hist.update_yaxes(title_text=("Số quan sát" if lang == "vi" else "Count"))
+    apply_scientific_theme(
+        fig_hist,
+        "Phân bố Phần dư (Residual Distribution)" if lang == "vi" else "Residual Distribution",
+        caption,
+        height=400,
+    )
+    return fig_scat, fig_hist

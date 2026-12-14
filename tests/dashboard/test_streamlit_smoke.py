@@ -1,4 +1,4 @@
-"""Streamlit AppTest smoke tests across app.py and all 10 dashboard pages."""
+"""Streamlit AppTest smoke tests across app.py and all 16 dashboard pages."""
 
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ ALL_SCRIPTS = [
     "pages/12_Listener_Trends.py",
     "pages/13_Music_Similarity.py",
     "pages/14_Research_Reports.py",
+    "pages/15_Linear_Regression.py",
 ]
 
 
