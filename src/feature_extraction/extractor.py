@@ -83,6 +83,14 @@ def select_deterministic_window(y: np.ndarray, sr: int, max_seconds: float = MAX
     return y[start : start + max_samples]
 
 
+def _run_feature_step(name: str, fn: Any, **kwargs: Any) -> Any:
+    """Add the failing Librosa operation to extraction errors for cross-version diagnosis."""
+    try:
+        return fn(**kwargs)
+    except Exception as exc:
+        raise RuntimeError(f"{name} failed: {exc!r}") from exc
+
+
 def extract_features_from_waveform(
     y: np.ndarray,
     sr: int = SAMPLE_RATE_HZ,
@@ -99,18 +107,18 @@ def extract_features_from_waveform(
 
     y_win = select_deterministic_window(y.astype(np.float32, copy=False), sr)
 
-    tempo_arr = librosa.feature.tempo(y=y_win, sr=sr, hop_length=hop_length)
+    tempo_arr = _run_feature_step("librosa.feature.tempo", librosa.feature.tempo, y=y_win, sr=sr, hop_length=hop_length)
     tempo_val = float(np.atleast_1d(tempo_arr)[0])
 
-    onset_env = librosa.onset.onset_strength(y=y_win, sr=sr, hop_length=hop_length)
-    rms = librosa.feature.rms(y=y_win, frame_length=n_fft, hop_length=hop_length)[0]
-    zcr = librosa.feature.zero_crossing_rate(y=y_win, frame_length=n_fft, hop_length=hop_length)[0]
-    centroid = librosa.feature.spectral_centroid(y=y_win, sr=sr, n_fft=n_fft, hop_length=hop_length)[0]
-    bandwidth = librosa.feature.spectral_bandwidth(y=y_win, sr=sr, n_fft=n_fft, hop_length=hop_length)[0]
-    rolloff = librosa.feature.spectral_rolloff(y=y_win, sr=sr, n_fft=n_fft, hop_length=hop_length)[0]
-    contrast = librosa.feature.spectral_contrast(y=y_win, sr=sr, n_fft=n_fft, hop_length=hop_length)
-    mfcc = librosa.feature.mfcc(y=y_win, sr=sr, n_mfcc=13, n_fft=n_fft, hop_length=hop_length)
-    chroma = librosa.feature.chroma_stft(y=y_win, sr=sr, n_fft=n_fft, hop_length=hop_length)
+    onset_env = _run_feature_step("librosa.onset.onset_strength", librosa.onset.onset_strength, y=y_win, sr=sr, hop_length=hop_length)
+    rms = _run_feature_step("librosa.feature.rms", librosa.feature.rms, y=y_win, frame_length=n_fft, hop_length=hop_length)[0]
+    zcr = _run_feature_step("librosa.feature.zero_crossing_rate", librosa.feature.zero_crossing_rate, y=y_win, frame_length=n_fft, hop_length=hop_length)[0]
+    centroid = _run_feature_step("librosa.feature.spectral_centroid", librosa.feature.spectral_centroid, y=y_win, sr=sr, n_fft=n_fft, hop_length=hop_length)[0]
+    bandwidth = _run_feature_step("librosa.feature.spectral_bandwidth", librosa.feature.spectral_bandwidth, y=y_win, sr=sr, n_fft=n_fft, hop_length=hop_length)[0]
+    rolloff = _run_feature_step("librosa.feature.spectral_rolloff", librosa.feature.spectral_rolloff, y=y_win, sr=sr, n_fft=n_fft, hop_length=hop_length)[0]
+    contrast = _run_feature_step("librosa.feature.spectral_contrast", librosa.feature.spectral_contrast, y=y_win, sr=sr, n_fft=n_fft, hop_length=hop_length)
+    mfcc = _run_feature_step("librosa.feature.mfcc", librosa.feature.mfcc, y=y_win, sr=sr, n_mfcc=13, n_fft=n_fft, hop_length=hop_length)
+    chroma = _run_feature_step("librosa.feature.chroma_stft", librosa.feature.chroma_stft, y=y_win, sr=sr, n_fft=n_fft, hop_length=hop_length)
 
     feats: dict[str, float] = {
         "tempo_bpm": tempo_val,
