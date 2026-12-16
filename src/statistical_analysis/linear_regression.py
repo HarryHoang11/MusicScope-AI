@@ -135,8 +135,13 @@ def prepare_regression_pair(
     )
 
 
-def _compute_metrics_dict(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, Any]:
-    """Compute R^2, MAE, MSE, RMSE, Pearson r and residual moments at full precision."""
+def _compute_metrics_dict(y_true: np.ndarray, y_pred: np.ndarray, x_eval: np.ndarray | None = None) -> dict[str, Any]:
+    """Compute R^2, MAE, MSE, RMSE, Pearson r and residual moments at full precision.
+
+    When x_eval is provided (train_test mode), pearson_r is computed against x_eval
+    to preserve the true X–Y relationship sign (sign(pearson_r) == sign(slope)),
+    rather than computing pearsonr(y_true, y_pred) which can flip sign when slope < 0.
+    """
     mse = float(mean_squared_error(y_true, y_pred))
     rmse = float(np.sqrt(mse))
     mae = float(mean_absolute_error(y_true, y_pred))
@@ -146,9 +151,14 @@ def _compute_metrics_dict(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, A
     constant_y = bool(float(np.std(y_true)) <= 1e-12)
     constant_pred = bool(float(np.std(y_pred)) <= 1e-12)
     if len(y_true) >= 2 and not constant_y and not constant_pred:
-        r_val, p_val = pearsonr(y_true, y_pred)
-        pearson_r = float(r_val)
-        pearson_p = float(p_val)
+        if x_eval is not None and x_eval.shape[0] >= 2:
+            r_val, p_val = pearsonr(x_eval, y_true)
+            pearson_r = float(r_val)
+            pearson_p = float(p_val)
+        else:
+            r_val, p_val = pearsonr(y_true, y_pred)
+            pearson_r = float(r_val)
+            pearson_p = float(p_val)
     else:
         pearson_r = None
         pearson_p = None
@@ -225,8 +235,8 @@ def run_simple_linear_regression(
         y_hat_test = model.predict(x_test)
         y_hat_all = model.predict(x_all)
 
-        train_metrics = _compute_metrics_dict(y_train, y_hat_train)
-        test_metrics = _compute_metrics_dict(y_test, y_hat_test)
+        train_metrics = _compute_metrics_dict(y_train, y_hat_train, x_train[:, 0])
+        test_metrics = _compute_metrics_dict(y_test, y_hat_test, x_test[:, 0])
         primary_metrics = test_metrics
         fit_bounds_x = x_train[:, 0]
 

@@ -85,7 +85,11 @@ def _safe_json(path: Path) -> dict[str, Any] | None:
 
 
 def _sanitize_manifest_text(text: str) -> str:
-    return _WIN_PREFIX_RE.sub("", str(text)).replace("\\", "/")
+    # Remove Windows drive letter prefix (e.g., D:\...)
+    # Then replace all backslashes with forward slashes for POSIX compatibility
+    text = re.sub(r"^[A-Za-z]:\\\\", "", text)
+    text = text.replace("\\", "/")
+    return text
 
 
 def _sklearn_minor_tuple(ver: str | None) -> tuple[int, int] | None:

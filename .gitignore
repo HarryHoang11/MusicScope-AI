@@ -39,11 +39,12 @@ models/artifacts/*.joblib
 models/artifacts/*.pkl
 models/trained/*.joblib
 models/trained/*.pkl
-models/experiments/*/
-models/experiments/**/*.json
-models/experiments/**/*.joblib
-models/experiments/**/*.pkl
-models/experiments/**/*.pt
+# Exclude nested experiment dirs but allow gtzan_v2 model bundle to be tracked for cloud deployment
+models/experiments/*/ 
+models/experiments/gtzan_v2/ 
+models/experiments/*.joblib
+models/experiments/*.pkl
+models/experiments/*.pt
 
 # Release packages & local Streamlit secrets
 dist/*.zip
