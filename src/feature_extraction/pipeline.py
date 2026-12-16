@@ -40,6 +40,14 @@ EXTRACTOR_NAME = "musicscope_librosa_mel"
 EXTRACTOR_CODE_VERSION = "2.1.0"
 
 
+def _run_pipeline_step(name: str, fn: Any, *args: Any, **kwargs: Any) -> Any:
+    """Attach the exact pipeline/Librosa operation to extraction errors."""
+    try:
+        return fn(*args, **kwargs)
+    except Exception as exc:
+        raise RuntimeError(f"{name} failed: {exc!r}") from exc
+
+
 def compute_extractor_fingerprint(
     *,
     target_sr: int = 22050,
@@ -81,14 +89,14 @@ def compute_tempo_reliability(
     win = select_deterministic_window(y, sr=sr, max_seconds=window_seconds)
     if win.size < sr:
         return False, 0.0
-    onset_env = librosa.onset.onset_strength(y=win, sr=sr, hop_length=hop_length)
+    onset_env = _run_pipeline_step("tempo_reliability.onset_strength", librosa.onset.onset_strength, y=win, sr=sr, hop_length=hop_length)
     if float(np.max(onset_env)) <= 1e-6:
         return False, 0.0
-    tempo_arr, beat_frames = librosa.beat.beat_track(onset_envelope=onset_env, sr=sr, hop_length=hop_length)
+    tempo_arr, beat_frames = _run_pipeline_step("tempo_reliability.beat_track", librosa.beat.beat_track, onset_envelope=onset_env, sr=sr, hop_length=hop_length)
     tempo_val = float(np.asarray(tempo_arr).reshape(-1)[0])
     if not (30.0 <= tempo_val <= 240.0) or len(beat_frames) < 4:
         return False, 0.0
-    ibi = np.diff(librosa.frames_to_time(beat_frames, sr=sr, hop_length=hop_length))
+    ibi = np.diff(_run_pipeline_step("tempo_reliability.frames_to_time", librosa.frames_to_time, beat_frames, sr=sr, hop_length=hop_length))
     if ibi.size < 2 or float(np.mean(ibi)) <= 1e-6:
         return False, 0.0
     cv = float(np.std(ibi) / np.mean(ibi))
@@ -107,7 +115,9 @@ def compute_log_mel_spectrogram(
 ) -> np.ndarray:
     """Extract fixed-shape float16 log-Mel spectrogram (n_mels, target_frames) via bilinear resize/pool."""
     win = select_deterministic_window(y, sr=sr, max_seconds=window_seconds)
-    mel = librosa.feature.melspectrogram(
+    mel = _run_pipeline_step(
+        "log_mel.melspectrogram",
+        librosa.feature.melspectrogram,
         y=win,
         sr=sr,
         n_mels=n_mels,
@@ -115,7 +125,7 @@ def compute_log_mel_spectrogram(
         hop_length=hop_length,
         power=2.0,
     )
-    log_mel = librosa.power_to_db(mel, ref=np.max).astype(np.float32)
+    log_mel = _run_pipeline_step("log_mel.power_to_db", librosa.power_to_db, mel, ref=np.max).astype(np.float32)
     cur_frames = log_mel.shape[1]
     if cur_frames == target_frames:
         resized = log_mel
