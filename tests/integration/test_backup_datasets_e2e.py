@@ -53,7 +53,12 @@ def test_end_to_end_gtzan_style_backup_pipeline(tmp_path: Path) -> None:
         n_mels=64,
         target_mel_frames=64,
     )
-    assert fe_status["extracted_count"] == 20
+    assert fe_status["extracted_count"] == 20, (
+        "Expected all 20 audio files that passed adapter validation to produce features; "
+        f"got extracted_count={fe_status['extracted_count']}, "
+        f"failed_count={fe_status['failed_count']}. "
+        f"Failure records: {load_failed_tracks_log('gtzan', cache_root=cache_root).to_dict(orient='records')}"
+    )
     assert fe_status["failed_count"] == 1
 
     feat_status_map = get_backup_feature_status_map(cache_root=cache_root)
