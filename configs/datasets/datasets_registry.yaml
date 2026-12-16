@@ -1,0 +1,97 @@
+# MusicScope AI — Dataset Registry & Provenance Configuration
+# Do NOT merge taxonomies across datasets; each dataset preserves its own native label space.
+
+datasets:
+  mtg_jamendo:
+    display_name: "MTG-Jamendo (Primary)"
+    role: "primary"
+    priority: 0
+    task_type: "multi_label"
+    taxonomy_name: "mtg_jamendo_87_genres"
+    audio_format: "mp3"
+    sample_rate_native_hz: 44100
+    license_name: "Creative Commons (track-level) / CC BY-NC-SA 4.0 metadata"
+    license_status: "TRACK_LEVEL_CC"
+    commercial_allowed: false
+    official_urls:
+      repository: "https://github.com/MTG/mtg-jamendo-dataset"
+      homepage: "https://mtg.github.io/mtg-jamendo-dataset/"
+    known_caveats:
+      - "Local workspace audio status is BLOCKED (0 verified local audio files; raw_30s_audio-10.tar incomplete)."
+      - "Metadata verified for 55,609 tracks; 36,728 eligible Non-ND CC tracks; 349 Pilot bucket-10 candidates."
+    recommended_split_strategy: "official_split0_artist_disjoint"
+
+  magnatagatune:
+    display_name: "MagnaTagATune (Backup Priority 1)"
+    role: "backup_priority_1"
+    priority: 1
+    task_type: "multi_label"
+    taxonomy_name: "magnatagatune_188_tags_top50"
+    audio_format: "mp3"
+    sample_rate_native_hz: 16000
+    license_name: "Magnatune / Academic Research (TagATune ISMIR 2009)"
+    license_status: "RESEARCH_ONLY_ATTRIBUTION"
+    commercial_allowed: false
+    official_urls:
+      homepage: "https://mirg.city.ac.uk/codeapps/the-magnatagatune-dataset"
+      annotations_csv: "https://mirg.city.ac.uk/datasets/magnatagatune/annotations_final.csv"
+      clip_info_csv: "https://mirg.city.ac.uk/datasets/magnatagatune/clip_info_final.csv"
+      audio_part_1: "https://mirg.city.ac.uk/datasets/magnatagatune/mp3.zip.001"
+      audio_part_2: "https://mirg.city.ac.uk/datasets/magnatagatune/mp3.zip.002"
+      audio_part_3: "https://mirg.city.ac.uk/datasets/magnatagatune/mp3.zip.003"
+    verified_hashes:
+      annotations_final_csv_sha256: "99b94e95825d4fa576386a5367b9c96e0ec636e9f9c240aceb492f4728f68c3c"
+      clip_info_final_csv_sha256: "cb6108a10d3a91f0bfd7d2fbec2382559d15f20c8d28093f14e12162a47a3e78"
+    known_caveats:
+      - "Contains 4,221 clips with 0 positive tags out of 25,863 clips (21,642 annotated clips)."
+      - "Standard folder split (0-b train, c val, d-f test) leaks 45 artists between train and test; adapter enforces artist-grouped splits."
+      - "Multi-part audio archive (~2.77 GiB across mp3.zip.001..003) from mirg.city.ac.uk throttles single-stream at ~0.16-0.30 MB/s."
+    recommended_split_strategy: "artist_grouped_stratified_split"
+
+  gtzan:
+    display_name: "GTZAN Genre Collection (Backup Priority 2)"
+    role: "backup_priority_2"
+    priority: 2
+    task_type: "single_label"
+    taxonomy_name: "gtzan_10_genres"
+    audio_format: "wav_or_au"
+    sample_rate_native_hz: 22050
+    license_name: "Unlicensed Academic Benchmark (Tzanetakis et al., ISMIR 2001)"
+    license_status: "RESEARCH_ONLY_UNCLEAR_COPYRIGHT"
+    commercial_allowed: false
+    official_urls:
+      original_unreachable: "http://opihi.cs.uvic.ca/sound/genres.tar.gz"
+      huggingface_mirror: "https://huggingface.co/datasets/marsyas/gtzan/resolve/main/data/genres.tar.gz"
+      dataset_card: "https://huggingface.co/datasets/marsyas/gtzan"
+    verified_hashes:
+      genres_tar_gz_hf_sha256: "b28cc067ff6199bd826f5d1a6931458586d64acae7f44b2e882b7a97af057531"
+      genres_tar_gz_hf_md5: "4c13f740bb9d223a1d74d4a7f78ca336"
+      genres_tar_gz_hf_xet_hash: "900ade7929618e8a0fafb2f639f0ed1620cdf475c5fea56f874a69d900b3c5df"
+      genres_tar_gz_original_au_md5: "5b3d6dddb579ab49814ab86dba69e7c7"
+    known_caveats:
+      - "No formal open-source license; restricted to academic MIR benchmarking only."
+      - "Original University of Victoria host (opihi.cs.uvic.ca) timed out during HTTP audit; verified HF marsyas/gtzan mirror used."
+      - "Known corrupt audio file (jazz/jazz.00054.wav) and artist/recording repeats documented in Sturm (2013); artist IDs absent from archive."
+    recommended_split_strategy: "stratified_single_label_split_no_artist_id"
+
+  fma_small:
+    display_name: "FMA Small (Backup Priority 3)"
+    role: "backup_priority_3"
+    priority: 3
+    task_type: "single_label"
+    taxonomy_name: "fma_small_8_top_genres"
+    audio_format: "mp3"
+    sample_rate_native_hz: 44100
+    license_name: "Creative Commons track licenses + CC BY 4.0 metadata (Defferrard et al., ISMIR 2017)"
+    license_status: "TRACK_LEVEL_CC"
+    commercial_allowed: false
+    official_urls:
+      repository: "https://github.com/mdeff/fma"
+      metadata_zip: "https://os.unil.cloud.switch.ch/fma/fma_metadata.zip"
+      small_audio_zip: "https://os.unil.cloud.switch.ch/fma/fma_small.zip"
+    verified_hashes:
+      fma_metadata_zip_sha1: "f0df49ffe5f2a6008d7dc83c6915b31835dfe733"
+      fma_small_zip_sha1: "ade154f733639d52e35e32f5593efe5be76c6d70"
+    known_caveats:
+      - "fma_small.zip (~7.15 GiB, 8,000 tracks) requires substantial download time; verify availability before running audio stage."
+    recommended_split_strategy: "official_fma_artist_disjoint_split"

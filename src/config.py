@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -76,13 +78,14 @@ def inspect_platform_status() -> PlatformStatus:
     """Inspect real workspace state without fabricating audio or model availability."""
     meta_file = RAW_METADATA_DIR / "data" / "raw_30s_cleantags_50artists.tsv"
     lic_file = MANIFESTS_DIR / "audio_licenses.csv"
+    unified_canonical = DATA_DIR / "processed" / "unified" / "canonical_dataset_v2.parquet"
     catalog_cache = METADATA_CACHE_DIR / "metadata_catalog.parquet"
     verified_lic_table = TABLES_DIR / "verified_license_distribution.csv"
     cand_file = MANIFESTS_DIR / "pilot_candidates_proposed.csv"
     actual_pilot_file = MANIFESTS_DIR / "pilot_actual.csv"
     readiness_file = REPORTS_DIR / "archive_readiness_audit.json"
 
-    metadata_available = (meta_file.is_file() and lic_file.is_file()) or catalog_cache.is_file()
+    metadata_available = unified_canonical.is_file() or (meta_file.is_file() and lic_file.is_file()) or catalog_cache.is_file()
     local_mp3s = list(RAW_AUDIO_DIR.rglob("*.mp3")) + list(AUDIO_PILOT_DIR.rglob("*.mp3"))
     archive_present = EXPECTED_PILOT_ARCHIVE.is_file()
     trained_models = [p for p in TRAINED_MODELS_DIR.glob("*.joblib")] if TRAINED_MODELS_DIR.exists() else []
@@ -127,7 +130,7 @@ def inspect_platform_status() -> PlatformStatus:
 
     return PlatformStatus(
         metadata_available=metadata_available,
-        metadata_tracks_count=55609 if (meta_file.is_file() or catalog_cache.is_file()) else 0,
+        metadata_tracks_count=55609 if metadata_available else 0,
         license_entries_count=lic_total,
         license_eligible_count=lic_eligible,
         pilot_candidates_count=pilot_cand_count,
@@ -140,3 +143,34 @@ def inspect_platform_status() -> PlatformStatus:
         ml_experiments_status=ml_status,
         spotify_allowed=False,
     )
+
+
+def get_optional_secret_status(secret_key: str) -> dict[str, Any]:
+    """Safely check optional environment/Streamlit secret availability without exposing values."""
+    env_val = os.environ.get(secret_key)
+    if isinstance(env_val, str) and env_val.strip():
+        return {"configured": True, "source": "environment"}
+
+    try:
+        import streamlit as st  # noqa: WPS433
+
+        if secret_key in st.secrets and str(st.secrets[secret_key]).strip():
+            return {"configured": True, "source": "streamlit_secrets"}
+    except Exception:
+        # Missing secrets.toml or non-Streamlit runtime returns unavailable cleanly.
+        pass
+
+    return {
+        "configured": False,
+        "source": "none",
+        "message": f"Tính năng tùy chọn sử dụng secret '{secret_key}' hiện không kích hoạt (ứng dụng lõi không yêu cầu API key).",
+    }
+
+
+def get_runtime_exports_dir(preferred_dir: Path | None = None) -> Path:
+    """Resolve a writable runtime export directory (never failing on read-only containers)."""
+    if preferred_dir is not None:
+        return Path(preferred_dir)
+    tmp_exports = Path(tempfile.gettempdir()) / "musicscope_exports"
+    tmp_exports.mkdir(parents=True, exist_ok=True)
+    return tmp_exports

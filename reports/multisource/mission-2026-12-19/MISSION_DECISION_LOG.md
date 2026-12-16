@@ -1,0 +1,10 @@
+# MusicScope AI — Mission Decision Log
+
+| Date | Decision ID | Scope | Decision | Rationale & Policy Basis |
+|---|---|---|---|---|
+| `2026-12-13` | `DEC-001` | Phase 0 | Maintain strict immutability on `dist/MusicScope_AI_Complete.zip`, `dist/MusicScope_AI_SHA256.txt`, PR #5 (`integration/pandas-3-compat`), other worktrees, and `D:\Terra_ai`. | Mandatory Mission Section 2.1–2.3 constraints. |
+| `2026-12-13` | `DEC-002` | Phase 0 | Harden `src/data/canonical_schema_v2.py` to resolve `ERR-001`..`ERR-004` before any real dataset migration or model training begins. | Mission Section 4 Acceptance Gate: all `HIGH` schema findings must be resolved before real-data training. |
+| `2026-12-13` | `DEC-003` | Phase 0 / Phase 5 | Keep GTZAN (if selected in Phase 1) strictly scoped as an internal POC under `models/experiments/` (`RESEARCH_ONLY_UNCLEAR_COPYRIGHT`), never promoted to public redistribution or `models/trained/`. | Preserves Phase `2A.6` / `2A.7.4` license honesty and Mission Section 5.1 / 9.3 guarantees. |
+| `2026-12-13` | `DEC-004` | Phase 3 | Log Layer-2 acoustic near-duplicate pairs (`12` total, `6` cross-split at `>= 0.992`) transparently in `near_duplicate_candidates.csv` without silent deletion after Layer-1 exact byte-SHA deduplication. | Prevents hidden cherry-picking on GTZAN while preserving full reproducibility and Sturm (2013) caveat visibility. |
+| `2026-12-13` | `DEC-005` | Phase 4 / 5 | Isolate Schema v2 acoustic cache (`cache_v2/gtzan/acoustic/`), splits (`splits/gtzan_v2/`), and trained POC artifacts (`models/experiments/gtzan_v2/`) from legacy directories, and extract `src/data/atomic_io.py` to break module cycles. | Avoids overwriting historical Phase 2B artifacts and eliminates import cycles between classification and preprocessing packages. |
+| `2026-12-13` | `DEC-006` | Phase 7 / 8 | Expose GTZAN v2 inference on Page 10 only under explicit `[EXPERIMENTAL / INTERNAL POC ONLY]` labeling while keeping MTG-Jamendo `classification_available = False`; issue final verdict **`PRESENTATION_READY_WITH_LIMITATIONS`**. | Ensures unambiguous scientific and legal honesty before the 19 December 2026 presentation. |

@@ -6,13 +6,14 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from dashboard.components.backup_datasets import render_backup_ml_section
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page, require_feature_dataset_or_preview
 from src.classification.multilabel import train_and_evaluate_multilabel_suite
 from src.feature_extraction.extractor import FEATURE_NAMES
 from src.i18n.vi import METRIC_LABELS, PAGE_TEXT, rename_columns_for_display
-from src.services.analytics_service import export_table_with_provenance
+from src.services.analytics_service import build_csv_export_bytes
 from src.visualization.plotly_charts import apply_scientific_theme
 
 txt = PAGE_TEXT["08"]
@@ -26,9 +27,7 @@ df_feat, is_synth, origin = require_feature_dataset_or_preview(
 if df_feat is not None:
     if is_synth:
         st.warning(
-            "**DỮ LIỆU MÔ PHỎNG — CHỈ DÙNG CHO KIỂM THỬ VÀ MINH HỌA | CHỈ LÀ KIỂM THỬ TRÊN DỮ LIỆU TỔNG HỢP (SYNTHETIC):** "
-            "Các kết quả bên dưới tính trên dữ liệu giả lập kiểm thử và **TUYỆT ĐỐI KHÔNG** đại diện cho độ chính xác trên âm thanh MTG-Jamendo thật. "
-            "Hệ thống từ chối lưu mô hình tổng hợp vào `models/trained/`.",
+            "**Chế độ Kiểm thử Dữ liệu Mô phỏng (SYNTHETIC DATA):** Các chỉ số phân loại đa nhãn dưới đây chỉ dùng minh họa quy trình và không lưu vào kho mô hình chính thức.",
             icon="⚠️",
         )
     with st.expander("Hướng dẫn đọc các chỉ số Phân loại Đa nhãn (Micro/Macro F1, Subset Accuracy, Hamming Loss)", expanded=False):
@@ -80,7 +79,7 @@ if df_feat is not None:
 
         comp_df = suite["comparison_df"].copy()
         st.markdown("#### Bảng So sánh Hiệu năng Mô hình trên Tập Kiểm thử (Test)")
-        st.dataframe(rename_columns_for_display(comp_df), use_container_width=True, hide_index=True)
+        st.dataframe(rename_columns_for_display(comp_df), width="stretch", hide_index=True)
 
         melted = comp_df.melt(
             id_vars=["model"],
@@ -110,12 +109,14 @@ if df_feat is not None:
             {"Mô hình": name, **{lbl: round(float(t), 3) for lbl, t in zip(suite["vocabulary"], info["thresholds"])}}
             for name, info in suite["models"].items()
         ]
-        st.dataframe(pd.DataFrame(thresh_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(thresh_rows), width="stretch", hide_index=True)
 
-        csv_bytes, _, _, _ = export_table_with_provenance(
+        csv_bytes, _ = build_csv_export_bytes(
             comp_df,
             "synthetic_classification_comparison" if is_synth else "classification_comparison",
             data_status=origin,
             source_dataset=origin,
         )
         st.download_button("Tải xuống Bảng So sánh Mô hình CSV", data=csv_bytes, file_name="classification_comparison.csv", mime="text/csv")
+
+render_backup_ml_section(mode="classification")

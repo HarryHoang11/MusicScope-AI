@@ -45,15 +45,15 @@ def test_b1_b4_similarity_metrics_math_edge_cases_and_ties() -> None:
     # Bỏ qua scaler bằng cách chọn 5 train rows trực giao/đối xứng có mean=0, std=1 (hoặc tự kiểm công thức sau chuẩn hóa)
     df = pd.DataFrame(
         [
-            {"track_id": "t_q", "split": "train", "f1": 1.0, "f2": 0.0},
-            {"track_id": "t_same", "split": "train", "f1": 1.0, "f2": 0.0},
-            {"track_id": "t_ortho", "split": "train", "f1": 0.0, "f2": 1.0},
-            {"track_id": "t_opp", "split": "train", "f1": -1.0, "f2": 0.0},
-            {"track_id": "t_tie_a", "split": "train", "f1": 0.0, "f2": -1.0},
-            {"track_id": "t_zero_ref", "split": "train", "f1": 0.0, "f2": 0.0},
+            {"track_id": "t_q", "split": "train", "tempo_bpm": 1.0, "rms_mean": 0.0},
+            {"track_id": "t_same", "split": "train", "tempo_bpm": 1.0, "rms_mean": 0.0},
+            {"track_id": "t_ortho", "split": "train", "tempo_bpm": 0.0, "rms_mean": 1.0},
+            {"track_id": "t_opp", "split": "train", "tempo_bpm": -1.0, "rms_mean": 0.0},
+            {"track_id": "t_tie_a", "split": "train", "tempo_bpm": 0.0, "rms_mean": -1.0},
+            {"track_id": "t_zero_ref", "split": "train", "tempo_bpm": 0.0, "rms_mean": 0.0},
         ]
     )
-    pool = prepare_scaled_similarity_pool(df, ["f1", "f2"], scaler_name="standard", reference_split="train")
+    pool = prepare_scaled_similarity_pool(df, ["tempo_bpm", "rms_mean"], scaler_name="standard", reference_split="train")
     X = pool["X_scaled"]
     q = X[0]
 
@@ -83,9 +83,9 @@ def test_b1_b4_similarity_metrics_math_edge_cases_and_ties() -> None:
     base = rng.normal(size=10)
     near_collinear = base + 1e-6 * rng.normal(size=10)
     df_ns = pd.DataFrame(
-        [{"track_id": f"n{i}", "split": "train", "f1": float(base[i]), "f2": float(near_collinear[i])} for i in range(10)]
+        [{"track_id": f"n{i}", "split": "train", "tempo_bpm": float(base[i]), "rms_mean": float(near_collinear[i])} for i in range(10)]
     )
-    pool_ns = prepare_scaled_similarity_pool(df_ns, ["f1", "f2"], scaler_name="standard", reference_split="train")
+    pool_ns = prepare_scaled_similarity_pool(df_ns, ["tempo_bpm", "rms_mean"], scaler_name="standard", reference_split="train")
     res_ns = search_similar_tracks(pool_ns, "n0", metric="mahalanobis", top_k=5)
     assert res_ns["valid"] is False
 

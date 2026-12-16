@@ -8,4 +8,4 @@ import streamlit as st
 
 def render_plotly_chart(fig: go.Figure, key: str | None = None) -> None:
     """Render Plotly figure cleanly with full container width."""
-    st.plotly_chart(fig, use_container_width=True, key=key)
+    st.plotly_chart(fig, width="stretch", key=key)

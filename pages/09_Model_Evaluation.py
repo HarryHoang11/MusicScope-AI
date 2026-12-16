@@ -7,6 +7,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+from dashboard.components.backup_datasets import render_backup_ml_section
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
@@ -16,7 +17,7 @@ from src.config import inspect_platform_status
 from src.evaluation.metrics import compute_threshold_sensitivity
 from src.feature_extraction.extractor import FEATURE_NAMES
 from src.i18n.vi import METRIC_LABELS, PAGE_TEXT, STATUS_TEXT, rename_columns_for_display
-from src.services.analytics_service import export_table_with_provenance, get_feature_dataset_for_page
+from src.services.analytics_service import build_csv_export_bytes, get_feature_dataset_for_page
 from src.visualization.plotly_charts import PALETTE, apply_scientific_theme
 
 txt = PAGE_TEXT["09"]
@@ -27,9 +28,7 @@ status = inspect_platform_status()
 if not status.trained_model_available:
     st.error(
         f"**{STATUS_TEXT['MODEL_BLOCKED_FULL']}**\n\n"
-        f"**Trạng thái dữ liệu:** `{STATUS_TEXT['AUDIO_BLOCKED_BANNER']}`. "
-        "Hiện chưa có bất kỳ mô hình MTG-Jamendo thật nào đã xác minh trong `models/trained/` vì tệp "
-        "`data/interim/raw_30s_audio-10.tar` chưa tồn tại (`Cổng Phase 2.1: ĐANG BỊ CHẶN`).",
+        f"**Trạng thái dữ liệu:** Chưa có dữ liệu âm thanh MTG-Jamendo cục bộ (Chưa có mô hình sản xuất MTG-Jamendo chính thức vì kho âm thanh Pilot chưa được tải về).",
         icon="🚫",
     )
 
@@ -82,7 +81,7 @@ else:
 
     per_df = res["per_label_df"]
     st.markdown("#### Báo cáo Đánh giá Từng Thể loại Nhạc")
-    st.dataframe(rename_columns_for_display(per_df), use_container_width=True, hide_index=True)
+    st.dataframe(rename_columns_for_display(per_df), width="stretch", hide_index=True)
 
     c1, c2 = st.columns(2)
     with c1:
@@ -155,10 +154,12 @@ else:
                 key="eval_sens",
             )
 
-    csv_bytes, _, _, _ = export_table_with_provenance(
+    csv_bytes, _ = build_csv_export_bytes(
         per_df,
         "synthetic_per_label_evaluation" if is_synth_run else "per_label_evaluation",
         data_status=origin_label,
         source_dataset=origin_label,
     )
     st.download_button("Tải xuống Báo cáo Từng Thể loại CSV", data=csv_bytes, file_name="per_label_evaluation.csv", mime="text/csv")
+
+render_backup_ml_section(mode="evaluation")

@@ -21,6 +21,7 @@ NAV_PAGES: list[tuple[str, str, str]] = [
     ("pages/12_Listener_Trends.py", "📈", "Listener Trends — Phân tích xu hướng và hành vi người nghe"),
     ("pages/13_Music_Similarity.py", "🧬", "Music Similarity — Phân tích độ tương đồng âm nhạc"),
     ("pages/14_Research_Reports.py", "📝", "Research Reports — Báo cáo nghiên cứu tự động"),
+    ("pages/15_Linear_Regression.py", "📏", "Linear Regression Analysis — Phân tích Hồi quy Tuyến tính"),
 ]
 
 STATUS_TEXT: dict[str, str] = {
@@ -156,6 +157,11 @@ PAGE_TEXT: dict[str, dict[str, str]] = {
         "hero_title": "Research Reports — Tự động hóa Báo cáo & Quy trình Nghiên cứu",
         "hero_sub": "Sinh 7 loại báo cáo học thuật chuẩn tái lập (Markdown, HTML, PDF đa trang có biểu đồ, CSV, JSON) kèm kiểm toán provenance SHA-256 và pipeline nghiên cứu 10 bước kích hoạt theo yêu cầu.",
     },
+    "15": {
+        "page_title": "Linear Regression Analysis",
+        "hero_title": "15 · Linear Regression Analysis — Phân tích Hồi quy Tuyến tính (y = ax + b)",
+        "hero_sub": "Mô hình hóa liên kết tuyến tính đơn biến trên đặc trưng âm thanh hoặc siêu dữ liệu đã xác minh (Exploratory / Train-Test OLS), kèm phân tích phần dư và cảnh báo ngoại suy.",
+    },
 }
 
 FEATURE_GROUP_VI: dict[str, str] = {
@@ -267,18 +273,176 @@ COLUMN_DISPLAY_MAP: dict[str, str] = {
 }
 
 
-def translate_runtime_status(raw_status: str) -> str:
-    """Dịch chuỗi mã trạng thái kỹ thuật nội bộ sang nhãn tiếng Việt nhất quán."""
-    key = raw_status.strip().upper().replace(" ", "_")
-    if key in STATUS_TEXT:
+UI_STATUS_CATALOG: dict[str, dict[str, str]] = {
+    "AVAILABLE": {
+        "vi": "Sẵn sàng",
+        "en": "Available",
+        "level": "success",
+        "detail_vi": "Dữ liệu hoặc thành phần đã được kiểm định đầy đủ và sẵn sàng sử dụng.",
+        "detail_en": "Verified data or component is ready for analysis.",
+    },
+    "INTERNAL_POC_ONLY": {
+        "vi": "Mô hình thử nghiệm nội bộ",
+        "en": "Internal POC Only",
+        "level": "poc",
+        "detail_vi": "Chỉ dùng nghiên cứu thử nghiệm nội bộ (INTERNAL_POC_ONLY), chưa đạt chuẩn triển khai sản xuất.",
+        "detail_en": "Restricted to internal proof-of-concept research, not approved for production deployment.",
+    },
+    "METADATA_ONLY": {
+        "vi": "Chỉ có metadata",
+        "en": "Metadata Only",
+        "level": "info",
+        "detail_vi": "Chỉ phân tích trên siêu dữ liệu danh mục đã xác minh, không phải tín hiệu âm thanh thô.",
+        "detail_en": "Analysis runs strictly on verified catalog metadata rather than decoded audio waveforms.",
+    },
+    "AUDIO_MISSING": {
+        "vi": "Chưa có dữ liệu âm thanh",
+        "en": "Audio Missing",
+        "level": "warning",
+        "detail_vi": "Chưa có tệp âm thanh gốc cục bộ để trích xuất đặc trưng waveform.",
+        "detail_en": "Local raw audio files are absent for waveform feature extraction.",
+    },
+    "EXTRACTION_PENDING": {
+        "vi": "Chưa hoàn tất trích xuất",
+        "en": "Extraction Pending",
+        "level": "info",
+        "detail_vi": "Chưa hoàn tất trích xuất đặc trưng âm thanh trên tệp âm thanh đã xác minh.",
+        "detail_en": "Audio feature extraction from verified waveforms has not finished.",
+    },
+    "BLOCKED_BY_LICENSE": {
+        "vi": "Chưa xác minh quyền sử dụng",
+        "en": "License Review Pending",
+        "level": "warning",
+        "detail_vi": "Tài nguyên đang được giữ lại do ràng buộc giấy phép hoặc chưa đủ điều kiện tái phân phối.",
+        "detail_en": "Resource is held due to unresolved license constraints or redistribution restrictions.",
+    },
+    "VALIDATION_FAILED": {
+        "vi": "Dữ liệu chưa vượt qua kiểm định",
+        "en": "Validation Failed",
+        "level": "error",
+        "detail_vi": "Dữ liệu hoặc tệp đầu vào không đạt yêu cầu kiểm định toàn vẹn.",
+        "detail_en": "Input artifact failed integrity or schema validation checks.",
+    },
+    "NOT_TRAINED": {
+        "vi": "Chưa huấn luyện",
+        "en": "Not Trained",
+        "level": "info",
+        "detail_vi": "Chưa huấn luyện mô hình sản xuất trên âm thanh đa nhãn đã xác minh.",
+        "detail_en": "No production multi-label audio model has been trained yet.",
+    },
+    "NOT_AVAILABLE": {
+        "vi": "Chưa khả dụng",
+        "en": "Not Available",
+        "level": "info",
+        "detail_vi": "Thành phần tùy chọn hiện chưa được kích hoạt trong môi trường thực thi này.",
+        "detail_en": "Optional component or capability is not available in the active runtime.",
+    },
+    "SYNTHETIC_ONLY": {
+        "vi": "Chỉ có dữ liệu mô phỏng",
+        "en": "Synthetic Data Only",
+        "level": "warning",
+        "detail_vi": "Dữ liệu mô phỏng cô lập, chỉ dùng minh họa giao diện và kiểm thử thuật toán.",
+        "detail_en": "Isolated synthetic fixture strictly for UI demonstration and testing.",
+    },
+    "PARTIALLY_RESOLVED": {
+        "vi": "Đã xử lý một phần",
+        "en": "Partially Resolved",
+        "level": "info",
+        "detail_vi": "Một phần quy trình dữ liệu đã hoàn tất kiểm định; các phần còn lại đang chờ bổ sung dữ liệu.",
+        "detail_en": "Part of the pipeline is verified while remaining inputs await data access.",
+    },
+}
+
+_STATUS_ALIAS_MAP: dict[str, str] = {
+    "AVAILABLE": "AVAILABLE",
+    "VERIFIED": "AVAILABLE",
+    "PASS": "AVAILABLE",
+    "ACCESS_RESOLVED": "AVAILABLE",
+    "METADATA_VERIFIED": "AVAILABLE",
+    "DATA_AVAILABLE": "AVAILABLE",
+    "INTERNAL_POC_ONLY": "INTERNAL_POC_ONLY",
+    "REAL_INTERNAL_POC_ONLY": "INTERNAL_POC_ONLY",
+    "REAL_AUDIO_FEATURES_INTERNAL_POC_ONLY": "INTERNAL_POC_ONLY",
+    "METADATA_ONLY": "METADATA_ONLY",
+    "METADATA_ONLY_VERIFIED": "METADATA_ONLY",
+    "METADATA-BASED ANALYSIS — NOT REAL AUDIO ANALYSIS": "METADATA_ONLY",
+    "AUDIO_MISSING": "AUDIO_MISSING",
+    "AUDIO_NOT_AVAILABLE": "AUDIO_MISSING",
+    "BLOCKED_NO_REAL_AUDIO": "AUDIO_MISSING",
+    "REAL AUDIO FEATURES NOT AVAILABLE": "AUDIO_MISSING",
+    "MISSING": "AUDIO_MISSING",
+    "METADATA_VERIFIED_AUDIO_BLOCKED": "AUDIO_MISSING",
+    "METADATA_VERIFIED_AUDIO_MISSING": "AUDIO_MISSING",
+    "EXTRACTION_PENDING": "EXTRACTION_PENDING",
+    "PENDING_AUDIO_CHECK": "EXTRACTION_PENDING",
+    "REAL_PRECOMPUTED_FEATURES_AUDIO_MISSING": "EXTRACTION_PENDING",
+    "BLOCKED_BY_LICENSE": "BLOCKED_BY_LICENSE",
+    "RIGHTS_CONFLICT_HOLD": "BLOCKED_BY_LICENSE",
+    "HOLD": "BLOCKED_BY_LICENSE",
+    "BLOCKED": "BLOCKED_BY_LICENSE",
+    "HOLD_PENDING_AUDIO_AND_RIGHTS_REVIEW": "BLOCKED_BY_LICENSE",
+    "VALIDATION_FAILED": "VALIDATION_FAILED",
+    "FAIL_SOUNDFILE_DECODE": "VALIDATION_FAILED",
+    "NOT VERIFIED": "VALIDATION_FAILED",
+    "NOT_VERIFIED": "VALIDATION_FAILED",
+    "NOT_TRAINED": "NOT_TRAINED",
+    "MODEL_NOT_TRAINED": "NOT_TRAINED",
+    "NOT_AVAILABLE": "NOT_AVAILABLE",
+    "MODEL_NOT_PACKAGED": "NOT_AVAILABLE",
+    "MODEL_NOT_AVAILABLE": "NOT_AVAILABLE",
+    "EVALUATION_NOT_AVAILABLE": "NOT_AVAILABLE",
+    "DEPENDENCY_UNAVAILABLE": "NOT_AVAILABLE",
+    "NO_DATA_AVAILABLE": "NOT_AVAILABLE",
+    "SYNTHETIC_ONLY": "SYNTHETIC_ONLY",
+    "SYNTHETIC_DEMO": "SYNTHETIC_ONLY",
+    "SYNTHETIC DATA": "SYNTHETIC_ONLY",
+    "SYNTHETIC DATA — NOT VALID FOR EMPIRICAL RESEARCH CONCLUSIONS": "SYNTHETIC_ONLY",
+    "INSUFFICIENT REAL LISTENER DATA": "SYNTHETIC_ONLY",
+    "PARTIALLY_RESOLVED": "PARTIALLY_RESOLVED",
+}
+
+
+def get_ui_status_meta(raw_status: str, lang: str = "vi") -> dict[str, str]:
+    """Chuẩn hóa mọi mã trạng thái kỹ thuật nội bộ thành nhãn, mức cảnh báo và mô tả dễ hiểu."""
+    norm_raw = str(raw_status or "").strip()
+    upper_raw = norm_raw.upper()
+    canonical = _STATUS_ALIAS_MAP.get(upper_raw) or _STATUS_ALIAS_MAP.get(upper_raw.replace(" ", "_"))
+    if canonical is None:
+        if "SYNTHETIC" in upper_raw:
+            canonical = "SYNTHETIC_ONLY"
+        elif "POC" in upper_raw:
+            canonical = "INTERNAL_POC_ONLY"
+        elif "METADATA" in upper_raw and "AUDIO" not in upper_raw:
+            canonical = "METADATA_ONLY"
+        elif "BLOCKED" in upper_raw or "HOLD" in upper_raw:
+            canonical = "BLOCKED_BY_LICENSE"
+        elif "AUDIO" in upper_raw and ("MISSING" in upper_raw or "NOT AVAILABLE" in upper_raw):
+            canonical = "AUDIO_MISSING"
+        else:
+            canonical = "NOT_AVAILABLE"
+    entry = UI_STATUS_CATALOG[canonical]
+    use_lang = "en" if str(lang).lower().startswith("en") else "vi"
+    return {
+        "canonical_code": canonical,
+        "label": entry[use_lang],
+        "level": entry["level"],
+        "detail": entry[f"detail_{use_lang}"],
+    }
+
+
+def translate_runtime_status(raw_status: str, lang: str = "vi") -> str:
+    """Dịch chuỗi mã trạng thái kỹ thuật nội bộ sang nhãn hiển thị nhất quán."""
+    raw = str(raw_status or "").strip()
+    key = raw.upper().replace(" ", "_")
+    if lang == "vi" and key in STATUS_TEXT:
         return STATUS_TEXT[key]
-    if raw_status == "MTG_JAMENDO_VERIFIED_PILOT":
-        return "DỮ LIỆU PILOT MTG-JAMENDO ĐÃ XÁC MINH"
-    if raw_status == "BLOCKED_NO_REAL_AUDIO":
-        return STATUS_TEXT["AUDIO_PILOT_BLOCKED"]
+    if raw == "MTG_JAMENDO_VERIFIED_PILOT":
+        return "Dữ liệu Pilot MTG-Jamendo đã xác minh" if lang == "vi" else "Verified MTG-Jamendo Audio Pilot"
+    if raw == "BLOCKED_NO_REAL_AUDIO":
+        return STATUS_TEXT["AUDIO_PILOT_BLOCKED"] if lang == "vi" else get_ui_status_meta("AUDIO_MISSING", "en")["label"]
     if "SYNTHETIC" in key:
-        return STATUS_TEXT["SYNTHETIC_ORIGIN"]
-    return raw_status
+        return STATUS_TEXT["SYNTHETIC_ORIGIN"] if lang == "vi" else get_ui_status_meta("SYNTHETIC_ONLY", "en")["label"]
+    return get_ui_status_meta(raw, lang=lang)["label"]
 
 
 def rename_columns_for_display(df: pd.DataFrame) -> pd.DataFrame:

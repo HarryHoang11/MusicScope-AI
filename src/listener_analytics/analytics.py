@@ -345,7 +345,7 @@ def analyze_music_and_mood(
     origin = _resolve_origin_status(survey_df)
     sub = survey_df.dropna(subset=["self_reported_mood"]).copy()
     sub["preferred_genres"] = sub["preferred_genres"].fillna("").astype(str)
-    exp = sub.assign(genre=sub["preferred_genres"].str.split(r"[|;]")).explode("genre")
+    exp = sub.assign(genre=sub["preferred_genres"].str.split(r"[|;]")).explode("genre", ignore_index=True)
     exp["genre"] = exp["genre"].astype(str).str.strip()
     exp = exp[(exp["genre"] != "") & (exp["self_reported_mood"].astype(str).str.strip() != "")]
 

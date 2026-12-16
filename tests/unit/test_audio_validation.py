@@ -29,6 +29,14 @@ def test_audio_validator_synthetic_valid_and_failure_modes(tmp_path: Path) -> No
     bad_sha = validate_audio_file(valid_wav, expected_sha256="0" * 64)
     assert bad_sha.status == "FAIL_CHECKSUM"
 
+    # SHA-256 comparison is case-insensitive, but malformed digests fail closed.
+    upper_sha = validate_audio_file(valid_wav, expected_sha256=valid_sha.upper())
+    assert upper_sha.status == "PASS"
+    assert upper_sha.sha256_match is True
+    import pytest
+    with pytest.raises(ValueError, match="64-character hexadecimal"):
+        validate_audio_file(valid_wav, expected_sha256="not-a-sha256")
+
     trunc_res = validate_audio_file(valid_wav, expected_duration=30.0)
     assert trunc_res.status == "FAIL_TRUNCATED"
 

@@ -1,0 +1,40 @@
+{
+  "dataset_id": "magnatagatune",
+  "verified_at_utc": "2026-12-05T09:01:10.873694+00:00",
+  "overall_status": "METADATA_VERIFIED_AUDIO_MISSING",
+  "metadata_available": true,
+  "metadata_files": [
+    {
+      "name": "annotations_final.csv",
+      "path": "D:\\CSA\\MusicScope AI\\data\\backup\\magnatagatune\\metadata\\annotations_final.csv",
+      "size_bytes": 21517373,
+      "sha256": "99b94e95825d4fa576386a5367b9c96e0ec636e9f9c240aceb492f4728f68c3c",
+      "sha256_matches_official_mirg": true
+    },
+    {
+      "name": "clip_info_final.csv",
+      "path": "D:\\CSA\\MusicScope AI\\data\\backup\\magnatagatune\\metadata\\clip_info_final.csv",
+      "size_bytes": 8608397,
+      "sha256": "cb6108a10d3a91f0bfd7d2fbec2382559d15f20c8d28093f14e12162a47a3e78",
+      "sha256_matches_official_mirg": true
+    }
+  ],
+  "audio_available": false,
+  "audio_files_total": 0,
+  "audio_files_valid": 0,
+  "audio_files_corrupted": 0,
+  "duplicate_files_count": 0,
+  "track_count_metadata": 25863,
+  "track_count_usable": 21642,
+  "artist_count": 230,
+  "tag_count": 188,
+  "sample_rate_distribution": {},
+  "corrupted_files": [],
+  "duplicate_groups": [],
+  "leakage_warnings": [
+    "Standard folder split (0-b train vs d-f test) leaks 45 shared artists; adapter enforces artist-grouped splits via GroupShuffleSplit instead."
+  ],
+  "notes": [
+    "Official City University MIRG metadata verified locally; mp3 audio archive (mp3.zip.001..003, ~2.77 GiB) not extracted locally."
+  ]
+}

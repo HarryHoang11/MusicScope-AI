@@ -10,11 +10,14 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 
-# Raw, interim, and restricted audio/metadata artifacts (NEVER commit Jamendo audio)
+# Raw, interim, backup, and restricted audio/metadata artifacts (NEVER commit Jamendo/backup audio)
 data/raw/
 data/interim/
+data/backup/
+data/processed/cache/
 data/processed/*.parquet
 data/processed/*.csv
+data/processed/*.npz
 data/manifests/*.csv
 data/splits/*.csv
 *.mp3
@@ -23,14 +26,25 @@ data/splits/*.csv
 *.ogg
 *.tar
 *.tar.gz
+*.tgz
+*.gz
 *.zip
+*.z[0-9][0-9]
+*.zip.[0-9][0-9][0-9]
+*.tfrecord
+*.h5
 
-# Model binaries & experiment dumps
+# Model binaries & experiment dumps (preserve .gitkeep while ignoring nested artifacts)
 models/artifacts/*.joblib
 models/artifacts/*.pkl
 models/trained/*.joblib
 models/trained/*.pkl
-models/experiments/*.json
+# Exclude nested experiment dirs but allow gtzan_v2 model bundle to be tracked for cloud deployment
+models/experiments/*/ 
+models/experiments/gtzan_v2/ 
+models/experiments/*.joblib
+models/experiments/*.pkl
+models/experiments/*.pt
 
 # Release packages & local Streamlit secrets
 dist/*.zip

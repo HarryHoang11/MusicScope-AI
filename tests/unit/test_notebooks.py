@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import nbformat
 import pytest
 
 EXPECTED_NOTEBOOKS = [
@@ -18,6 +17,9 @@ EXPECTED_NOTEBOOKS = [
 
 @pytest.mark.parametrize("nb_path", EXPECTED_NOTEBOOKS)
 def test_notebook_schema_executed_cleanly_without_errors(nb_path: str) -> None:
+    nbformat = pytest.importorskip(
+        "nbformat", reason="nbformat is an optional notebook validation dependency"
+    )
     p = Path(nb_path)
     assert p.is_file(), f"Missing notebook: {nb_path}"
     with p.open("r", encoding="utf-8") as handle:

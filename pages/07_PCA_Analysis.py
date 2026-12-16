@@ -9,10 +9,11 @@ import streamlit as st
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page, require_feature_dataset_or_preview
+from dashboard.components.status import render_empty_state
 from src.dimensionality_reduction.pca_pipeline import compare_kmeans_before_after_pca, fit_pca_analysis
 from src.feature_extraction.extractor import FEATURE_NAMES
 from src.i18n.vi import PAGE_TEXT, rename_columns_for_display
-from src.services.analytics_service import export_table_with_provenance
+from src.services.analytics_service import build_csv_export_bytes
 from src.visualization.plotly_charts import (
     apply_scientific_theme,
     pca_scree_plot,
@@ -49,7 +50,10 @@ if df_feat is not None:
         color_mode = st.selectbox("Tô màu Điểm Chiếu theo", ["split", "primary_genre"], format_func=lambda k: color_labels[k], index=0)
 
     if len(selected_cols) < 3:
-        st.warning("Hãy chọn ít nhất 3 đặc trưng để tính và chiếu PCA 2D/3D.")
+        render_empty_state(
+            "Chưa đủ đặc trưng để chiếu PCA",
+            "Hãy chọn ít nhất 3 đặc trưng âm học để tính và trực quan hóa không gian 2D/3D.",
+        )
     else:
         has_split = "split" in df_feat.columns
         train_df = df_feat[df_feat["split"] == "train"].copy() if has_split else df_feat.copy()
@@ -108,9 +112,9 @@ if df_feat is not None:
 
         st.markdown("#### So sánh Phân cụm K-Means Trước và Sau khi Giảm chiều PCA (Giữ 90% Phương sai)")
         bench = compare_kmeans_before_after_pca(train_df[selected_cols], n_clusters=4, pca_variance=0.90)
-        st.dataframe(rename_columns_for_display(pd.DataFrame([bench])), use_container_width=True, hide_index=True)
+        st.dataframe(rename_columns_for_display(pd.DataFrame([bench])), width="stretch", hide_index=True)
 
-        csv_bytes, _, _, _ = export_table_with_provenance(
+        csv_bytes, _ = build_csv_export_bytes(
             var_df,
             "synthetic_pca_variance" if is_synth else "pca_variance",
             data_status=origin,

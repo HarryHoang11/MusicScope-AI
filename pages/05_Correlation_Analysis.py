@@ -7,9 +7,10 @@ import streamlit as st
 
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.page_helpers import init_page, require_feature_dataset_or_preview
+from dashboard.components.status import render_empty_state
 from src.feature_extraction.extractor import FEATURE_NAMES
 from src.i18n.vi import COMMON, PAGE_TEXT, rename_columns_for_display
-from src.services.analytics_service import export_table_with_provenance
+from src.services.analytics_service import build_csv_export_bytes
 from src.services.advanced_statistics import (
     compute_advanced_correlation,
     compute_pairwise_advanced_correlations_fdr,
@@ -67,7 +68,7 @@ if df_feat is not None:
         fdr_view = fdr_df.copy()
         if not fdr_view.empty:
             fdr_view["note"] = "Chỉ phản ánh mức liên kết; tương quan không suy ra nhân quả."
-        st.dataframe(rename_columns_for_display(fdr_view), use_container_width=True, hide_index=True)
+        st.dataframe(rename_columns_for_display(fdr_view), width="stretch", hide_index=True)
 
         if not fdr_df.empty:
             pair_options = [f"{r.feature_a} và {r.feature_b}" for r in fdr_df.head(25).itertuples()]
@@ -103,7 +104,7 @@ if df_feat is not None:
                     c_d.metric("Partial r", "Chưa chọn/Thiếu bậc tự do", "—")
                 st.caption(f"Độ lớn liên kết: **{adv_c['effect_size_label']}** · {adv_c['causation_warning']}")
 
-            csv_bytes, _, _, _ = export_table_with_provenance(
+            csv_bytes, _ = build_csv_export_bytes(
                 fdr_df,
                 "synthetic_correlations_fdr" if is_synth else "correlations_fdr",
                 data_status=origin,
@@ -111,4 +112,7 @@ if df_feat is not None:
             )
             st.download_button("Tải xuống Bảng Tương quan BH-FDR CSV", data=csv_bytes, file_name="correlations_fdr.csv", mime="text/csv")
     else:
-        st.warning("Hãy chọn ít nhất 2 đặc trưng để tính ma trận tương quan.")
+        render_empty_state(
+            "Chưa đủ đặc trưng để tính tương quan",
+            "Hãy chọn ít nhất 2 đặc trưng số hợp lệ ở thanh điều khiển phía trên.",
+        )

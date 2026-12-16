@@ -1,0 +1,22 @@
+{
+  "dataset_id": "gtzan",
+  "status": "VERIFIED",
+  "extracted_at_utc": "2026-12-05T09:54:48.920215+00:00",
+  "cache_schema_version": "musicscope_fe_v2_65f_mel64",
+  "target_sample_rate_hz": 22050,
+  "input_candidates": 1000,
+  "extracted_count": 999,
+  "failed_count": 1,
+  "cache_hits": 0,
+  "tempo_reliable_count": 999,
+  "mel_cached": true,
+  "mel_shape": [
+    64,
+    128
+  ],
+  "features_parquet": "D:\\CSA\\MusicScope AI\\data\\processed\\cache\\gtzan\\features.parquet",
+  "failed_tracks_csv": "D:\\CSA\\MusicScope AI\\data\\processed\\cache\\gtzan\\failed_tracks.csv",
+  "mel_npz": "D:\\CSA\\MusicScope AI\\data\\processed\\cache\\gtzan\\mel_spectrograms.npz",
+  "feature_count": 65,
+  "features_sha256": "5b0e6536565cd3758ddd0c97e3ab6fcd9cdd983543b1b03966690e29894201ff"
+}

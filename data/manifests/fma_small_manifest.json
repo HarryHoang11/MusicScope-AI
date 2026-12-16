@@ -1,0 +1,37 @@
+{
+  "dataset_id": "fma_small",
+  "verified_at_utc": "2026-12-05T09:03:02.054475+00:00",
+  "overall_status": "METADATA_VERIFIED_AUDIO_MISSING",
+  "metadata_available": true,
+  "metadata_files": [
+    {
+      "name": "fma_metadata.zip",
+      "path": "D:\\CSA\\MusicScope AI\\data\\backup\\fma\\raw\\fma_metadata.zip",
+      "size_bytes": 358412441,
+      "sha1": "f0df49ffe5f2a6008d7dc83c6915b31835dfe733",
+      "matches_official_sha1": true
+    },
+    {
+      "name": "tracks.csv",
+      "path": "D:\\CSA\\MusicScope AI\\data\\backup\\fma\\metadata\\fma_metadata\\tracks.csv",
+      "size_bytes": 260414445,
+      "sha256": "f73260fd112b8cd42bcd4f7c8918fc66b19d9d4c7b97f4faedce524b59e95d6b"
+    }
+  ],
+  "audio_available": false,
+  "audio_files_total": 0,
+  "audio_files_valid": 0,
+  "audio_files_corrupted": 0,
+  "duplicate_files_count": 0,
+  "track_count_metadata": 8000,
+  "track_count_usable": 8000,
+  "artist_count": 2309,
+  "tag_count": 8,
+  "sample_rate_distribution": {},
+  "corrupted_files": [],
+  "duplicate_groups": [],
+  "leakage_warnings": [],
+  "notes": [
+    "FMA metadata parsed cleanly; fma_small.zip (~7.15 GiB) audio files not present locally."
+  ]
+}

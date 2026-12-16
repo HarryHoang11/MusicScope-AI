@@ -23,8 +23,9 @@ from sklearn.preprocessing import MultiLabelBinarizer, StandardScaler
 from sklearn.svm import LinearSVC
 
 from src.config import inspect_platform_status
+from src.data.canonical_schema_v2 import assert_no_synthetic_records
 from src.evaluation.metrics import evaluate_multilabel_predictions
-from src.preprocessing.dataset_builder import assert_no_leakage_columns
+from src.preprocessing.dataset_builder import select_model_features
 
 
 def parse_genre_lists(series: pd.Series) -> list[list[str]]:
@@ -45,7 +46,12 @@ def select_train_genre_vocabulary(
     counts: Counter[str] = Counter()
     for tags in train_genres:
         counts.update(set(tags))
-    selected = [tag for tag, cnt in counts.most_common(top_k) if cnt >= min_support]
+    n_rows = len(train_genres)
+    # A one-vs-rest classifier needs both positive and negative examples.
+    selected = [
+        tag for tag, cnt in counts.most_common()
+        if cnt >= min_support and (n_rows - cnt) >= 3
+    ][:top_k]
     return sorted(selected)
 
 
@@ -149,18 +155,30 @@ def tune_thresholds_on_validation(
     threshold_grid: list[float] | None = None,
 ) -> np.ndarray:
     """Tune per-label binary decision thresholds strictly on validation probabilities."""
-    grid = threshold_grid or [0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70]
+    y_val_true = np.asarray(y_val_true)
+    y_val_prob = np.asarray(y_val_prob, dtype=float)
+    if y_val_true.ndim != 2 or y_val_prob.shape != y_val_true.shape:
+        raise ValueError("Validation targets and scores must be 2D arrays with identical shapes.")
+    if y_val_true.shape[0] == 0 or y_val_true.shape[1] == 0:
+        raise ValueError("Validation data must contain at least one row and one label.")
+    if not np.isfinite(y_val_prob).all() or ((y_val_prob < 0) | (y_val_prob > 1)).any():
+        raise ValueError("Validation scores must be finite probabilities in [0, 1].")
+    grid = sorted(set(threshold_grid or [0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70]))
+    if not grid or any(not np.isfinite(t) or t < 0 or t > 1 for t in grid):
+        raise ValueError("Threshold grid must contain finite values in [0, 1].")
     n_labels = y_val_true.shape[1]
     best_thresholds = np.full(n_labels, 0.5, dtype=float)
     for j in range(n_labels):
-        if y_val_true[:, j].sum() == 0:
+        # A validation column with only one class cannot identify a useful threshold.
+        if np.unique(y_val_true[:, j]).size < 2:
             continue
         best_f1 = -1.0
         best_t = 0.5
         for t in grid:
             preds = (y_val_prob[:, j] >= t).astype(int)
             score = f1_score(y_val_true[:, j], preds, zero_division=0)
-            if score > best_f1:
+            # On ties, prefer the threshold closest to 0.5 to reduce unstable extremes.
+            if score > best_f1 or (np.isclose(score, best_f1) and abs(t - 0.5) < abs(best_t - 0.5)):
                 best_f1 = score
                 best_t = float(t)
         best_thresholds[j] = best_t
@@ -186,7 +204,12 @@ def train_and_evaluate_multilabel_suite(
 
     Blocks execution on real datasets unless verified audio status is confirmed.
     """
-    is_synth = bool(df.get("is_synthetic", pd.Series([False])).all())
+    synth_series = df["is_synthetic"].fillna(False).astype(bool) if "is_synthetic" in df.columns else pd.Series(False, index=df.index)
+    all_synth = bool(len(df) > 0 and synth_series.all())
+    any_synth = bool(synth_series.any())
+    if any_synth and not all_synth:
+        raise RuntimeError("SYNTHETIC_CONTAMINATION_REJECTED: Mixed real and synthetic records are strictly prohibited in model training.")
+    is_synth = all_synth
     if not is_synth:
         status = inspect_platform_status()
         if status.audio_status != "VERIFIED":
@@ -194,15 +217,26 @@ def train_and_evaluate_multilabel_suite(
                 "TRAINING BLOCKED: Real MTG-Jamendo audio pilot is BLOCKED/NOT VERIFIED. "
                 "Refusing to train production models without verified audio."
             )
+        assert_no_synthetic_records(df, context="train_and_evaluate_multilabel_suite")
     elif not allow_synthetic:
         raise RuntimeError("Pass allow_synthetic=True explicitly when running synthetic verification fixtures.")
 
+    required_meta_cols = {"split", "track_id", "artist_id", "genre_tags"}
+    missing_meta = sorted(required_meta_cols.difference(df.columns))
+    if missing_meta:
+        raise ValueError(f"Dataset is missing required columns: {missing_meta}")
+    if not feature_cols:
+        raise ValueError("feature_cols must be non-empty and contain no duplicates.")
     assert_artist_and_track_disjoint(df)
-    assert_no_leakage_columns(df[feature_cols])
+    X_validated_all = select_model_features(df, list(feature_cols))
+    validated_cols = list(X_validated_all.columns)
 
-    train_df = df[df["split"] == "train"].copy()
-    val_df = df[df["split"] == "validation"].copy()
-    test_df = df[df["split"] == "test"].copy()
+    train_mask = df["split"] == "train"
+    val_mask = df["split"] == "validation"
+    test_mask = df["split"] == "test"
+    train_df = df[train_mask].copy()
+    val_df = df[val_mask].copy()
+    test_df = df[test_mask].copy()
     if train_df.empty or val_df.empty or test_df.empty:
         raise ValueError("Train, validation, and test partitions must all be non-empty.")
 
@@ -215,9 +249,16 @@ def train_and_evaluate_multilabel_suite(
     Y_va_all, _, mask_va = encode_multilabel_targets(parse_genre_lists(val_df["genre_tags"]), vocab)
     Y_te_all, _, mask_te = encode_multilabel_targets(parse_genre_lists(test_df["genre_tags"]), vocab)
 
-    X_tr, Y_tr = train_df.loc[mask_tr, feature_cols], Y_tr_all[mask_tr]
-    X_va, Y_va = val_df.loc[mask_va, feature_cols], Y_va_all[mask_va]
-    X_te, Y_te = test_df.loc[mask_te, feature_cols], Y_te_all[mask_te]
+    X_tr, Y_tr = X_validated_all.loc[train_df.index].loc[mask_tr], Y_tr_all[mask_tr]
+    X_va, Y_va = X_validated_all.loc[val_df.index].loc[mask_va], Y_va_all[mask_va]
+    X_te, Y_te = X_validated_all.loc[test_df.index].loc[mask_te], Y_te_all[mask_te]
+    if len(X_tr) < 2 or len(X_va) == 0 or len(X_te) == 0:
+        raise ValueError(
+            "After closed-set label filtering, train needs at least 2 rows and "
+            "validation/test must each contain at least 1 row."
+        )
+    if any(np.unique(Y_tr[:, j]).size < 2 for j in range(Y_tr.shape[1])):
+        raise ValueError("Every selected training label must contain positive and negative examples.")
 
     pipelines = build_candidate_pipelines(random_state=random_state, pca_components=pca_components)
     results: dict[str, Any] = {}
@@ -244,6 +285,12 @@ def train_and_evaluate_multilabel_suite(
             "thresholds": thresholds.tolist(),
             "validation_eval": val_eval,
             "test_eval": test_eval,
+            "validation_threshold_diagnostics": {
+                "labels_without_both_classes": [
+                    vocab[j] for j in range(len(vocab)) if np.unique(Y_va[:, j]).size < 2
+                ],
+                "threshold_source": "validation_only",
+            },
         }
         summary_row = {"model": name, **test_eval["aggregate"]}
         comparison_rows.append(summary_row)
@@ -254,7 +301,7 @@ def train_and_evaluate_multilabel_suite(
         "trained_at_utc": datetime.now(timezone.utc).isoformat(),
         "random_state": random_state,
         "vocabulary": vocab,
-        "feature_columns": list(feature_cols),
+        "feature_columns": validated_cols,
         "partition_counts": {"train": int(len(X_tr)), "validation": int(len(X_va)), "test": int(len(X_te))},
         "comparison_df": pd.DataFrame(comparison_rows),
         "models": results,

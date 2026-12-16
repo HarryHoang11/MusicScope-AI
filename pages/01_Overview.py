@@ -5,10 +5,12 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from dashboard.components.backup_datasets import render_backup_datasets_overview
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
-from src.i18n.vi import PAGE_TEXT, translate_runtime_status
+from dashboard.components.status import render_provenance_summary
+from src.i18n.vi import PAGE_TEXT, get_ui_status_meta, translate_runtime_status
 from src.services.analytics_service import (
     get_license_summary_dict,
     get_split_audit_dict,
@@ -25,15 +27,15 @@ split_audit = get_split_audit_dict()
 lic_summary = get_license_summary_dict()
 
 r1c1, r1c2, r1c3, r1c4 = st.columns(4)
-render_kpi_card(r1c1, "Tổng số Bản nhạc Siêu dữ liệu", f"{ov['total_metadata_tracks']:,}", "Nguồn raw_30s_cleantags_50artists.tsv")
+render_kpi_card(r1c1, "Tổng số Bản nhạc Siêu dữ liệu", f"{ov['total_metadata_tracks']:,}", "Danh mục MTG-Jamendo đã xác minh (Schema v2)")
 render_kpi_card(r1c2, "Số lượng Nghệ sĩ Duy nhất", f"{ov['total_artists']:,}", "Đã kiểm tra không trùng giữa các tập chia")
 render_kpi_card(r1c3, "Số nhãn Thể loại (Genre)", f"{ov['genre_tag_count']}", f"Nhạc cụ: {ov['instrument_tag_count']} | Cảm xúc: {ov['mood_tag_count']}")
 render_kpi_card(r1c4, "Bản ghi Giấy phép Hợp lệ", f"{ov['eligible_license_count']:,}", f"Trên tổng {ov['license_entries_total']:,} bản ghi")
 
 r2c1, r2c2, r2c3, r2c4 = st.columns(4)
 render_kpi_card(r2c1, "Ứng viên Pilot", f"{ov['pilot_candidates_count']}", "Bucket 10 (train 211 / val 61 / test 77)")
-render_kpi_card(r2c2, "Audio Hiện có Cục bộ", f"{ov['locally_available_audio']}", "Thiếu archive raw_30s_audio-10.tar")
-render_kpi_card(r2c3, "Audio Giải mã Thành công", f"{ov['successfully_decoded_audio']}", f"Cổng Phase 2.1: {translate_runtime_status(st_info.phase_2_1_gate)}")
+render_kpi_card(r2c2, "Audio Hiện có Cục bộ", f"{ov['locally_available_audio']}", "Kho âm thanh Pilot chưa tải về cục bộ")
+render_kpi_card(r2c3, "Audio Giải mã Thành công", f"{ov['successfully_decoded_audio']}", f"Kiểm định Audio: {get_ui_status_meta(st_info.phase_2_1_gate, 'vi')['label']}")
 render_kpi_card(
     r2c4,
     "Trạng thái Thực nghiệm ML",
@@ -85,24 +87,38 @@ with col_r:
 st.markdown("## Toàn vẹn Tập chia `split-0` & Mức độ Sẵn sàng Pipeline")
 if split_audit:
     genre_sub = split_audit.get("genre_subset", {})
-    st.json(
-        {
-            "split_id": genre_sub.get("split_id"),
-            "artist_overlap_counts": genre_sub.get("artist_overlap_counts"),
-            "track_overlap_counts": genre_sub.get("track_overlap_counts"),
-            "cross_split_audio_sha256_groups": genre_sub.get("audio_checksum_audit", {}).get("cross_split_duplicate_hash_count"),
-            "phase_2_1_gate_vi": translate_runtime_status(st_info.phase_2_1_gate),
-            "phase_2_2_decision_vi": translate_runtime_status(st_info.phase_2_2_decision),
-        }
+    audit_summary = {
+        "split_id": genre_sub.get("split_id"),
+        "artist_overlap_counts": genre_sub.get("artist_overlap_counts"),
+        "track_overlap_counts": genre_sub.get("track_overlap_counts"),
+        "cross_split_audio_sha256_groups": genre_sub.get("audio_checksum_audit", {}).get("cross_split_duplicate_hash_count"),
+        "phase_2_1_gate": get_ui_status_meta(st_info.phase_2_1_gate, "vi")["label"],
+        "phase_2_2_decision": get_ui_status_meta(st_info.phase_2_2_decision, "vi")["label"],
+    }
+    render_provenance_summary(
+        "Kiểm toán Phân tách Tập dữ liệu (split-0)",
+        audit_summary,
+        label_map={
+            "split_id": "Mã tập chia (Split ID)",
+            "artist_overlap_counts": "Số nghệ sĩ trùng chéo giữa các tập",
+            "track_overlap_counts": "Số bản nhạc trùng chéo giữa các tập",
+            "cross_split_audio_sha256_groups": "Nhóm SHA-256 trùng chéo đã kiểm soát",
+            "phase_2_1_gate": "Trạng thái kiểm định Audio",
+            "phase_2_2_decision": "Trạng thái truy cập dữ liệu",
+        },
+        download_filename="split_audit_summary.json",
+        download_key="ov01_split_audit_dl",
     )
 
 pipeline_df = pd.DataFrame(
     [
-        {"Giai đoạn": "Thu thập siêu dữ liệu & Kiểm tra cấu trúc", "Trạng thái": "ĐÃ XÁC MINH", "Chi tiết": "Đã đối chiếu SHA-256 cho 31 tệp chính thức"},
-        {"Giai đoạn": "Kiểm toán tập chia không trùng nghệ sĩ (split-0)", "Trạng thái": "ĐÃ XÁC MINH", "Chi tiết": "0 trùng nghệ sĩ/track; đã loại 25 nhóm SHA-256 trùng xuyên split"},
-        {"Giai đoạn": "Kiểm toán giấy phép từng bản nhạc (55.701)", "Trạng thái": "ĐÃ XÁC MINH", "Chi tiết": "36.728 HỢP LỆ (ELIGIBLE); 18.973 CẦN RÀ SOÁT / LOẠI"},
-        {"Giai đoạn": "Mở khóa Tập Audio Pilot (Bucket 10)", "Trạng thái": translate_runtime_status(st_info.audio_status), "Chi tiết": "0/349 bản nhạc cục bộ (chưa có raw_30s_audio-10.tar)"},
-        {"Giai đoạn": "Huấn luyện Mô hình Học máy Trên Dữ liệu Thật", "Trạng thái": translate_runtime_status(st_info.ml_experiments_status), "Chi tiết": "Bị chặn cho tới khi Audio Pilot vượt qua kiểm định"},
+        {"Giai đoạn": "Thu thập siêu dữ liệu & Kiểm tra cấu trúc", "Trạng thái": "Sẵn sàng", "Chi tiết": "Đã đối chiếu SHA-256 cho 31 tệp chính thức"},
+        {"Giai đoạn": "Kiểm toán tập chia không trùng nghệ sĩ (split-0)", "Trạng thái": "Sẵn sàng", "Chi tiết": "0 trùng nghệ sĩ/track; đã loại 25 nhóm SHA-256 trùng xuyên split"},
+        {"Giai đoạn": "Kiểm toán giấy phép từng bản nhạc (55.701)", "Trạng thái": "Sẵn sàng", "Chi tiết": "36.728 hợp lệ (CC không cấm phái sinh); 18.973 cần rà soát / loại"},
+        {"Giai đoạn": "Mở khóa Tập Audio Pilot (Bucket 10)", "Trạng thái": get_ui_status_meta("AUDIO_MISSING", "vi")["label"], "Chi tiết": "0/349 tệp audio cục bộ (kho âm thanh Pilot chưa tải về)"},
+        {"Giai đoạn": "Huấn luyện Mô hình Học máy Trên Dữ liệu Thật", "Trạng thái": get_ui_status_meta("NOT_TRAINED", "vi")["label"], "Chi tiết": "Chưa thực hiện cho tới khi Audio Pilot vượt qua kiểm định"},
     ]
 )
-st.dataframe(pipeline_df, use_container_width=True, hide_index=True)
+st.dataframe(pipeline_df, width="stretch", hide_index=True)
+
+render_backup_datasets_overview()

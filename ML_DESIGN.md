@@ -131,3 +131,15 @@ Báo cáo đầy đủ trên cả `validation` (trong lúc chọn mô hình) và
 Mỗi mô hình lưu tại `models/artifacts/` gồm bundle kiểm soát chặt chẽ:
 - `pipeline` đã fit + `thresholds` đã đóng băng + `feature_columns` (đúng thứ tự 61 cột) + `label_vocab` (đúng thứ tự cột) + `feature_config_id` (`librosa_v1_61f`) + mã hash dữ liệu huấn luyện + phiên bản thư viện + ngày huấn luyện.
 - Khi người dùng tải file lên Streamlit ở giai đoạn sau: kiểm tra định dạng/kích thước/thời lượng -> giải mã an toàn -> trích xuất đúng 61 đặc trưng theo cùng `librosa_v1_61f` -> chạy suy luận -> hiển thị xác suất/nhãn dự đoán kèm cảnh báo độ bất định -> xóa ngay file tạm. Tuyệt đối không tải file `.joblib`/`.pkl` do người dùng bên ngoài upload.
+
+---
+
+## 7. Benchmark Học máy Độc lập cho Tập Dữ liệu Dự phòng (`src/classification/benchmark.py`)
+
+Khi triển khai huấn luyện trên từng tập dữ liệu dự phòng có audio cục bộ xác minh, hệ thống tuân thủ cùng kiến trúc chống rò rỉ dữ liệu:
+
+- **Hỗ trợ cả hai chế độ bài toán:**
+  - *Single-label* (`GTZAN`, `FMA Small`): `DummyPriorBaseline`, `LogisticRegression`, `RandomForest`, `LinearSVC_Calibrated`, và `MelSpectrogramMLP` (trích xuất từ cache `mel_spectrograms.npz` 64 băng tần nếu khả dụng); báo cáo `Accuracy`, `Balanced Accuracy`, `Macro-F1`, `Micro-F1`, `Weighted-F1`, `Precision`, `Recall`, `mAP`, điểm từng lớp và ma trận nhầm lẫn `C × C`.
+  - *Multi-label* (`MagnaTagATune`, `MTG-Jamendo`): Bọc `OneVsRestClassifier`, chọn từ vựng nhãn và tinh chỉnh ngưỡng riêng trên tập `train` / `validation`, báo cáo `Micro-F1`, `Macro-F1`, `mAP`, `Hamming Loss` và báo cáo từng nhãn.
+- **Kiểm tra thư viện tùy chọn an toàn:** Trạng thái `xgboost` và `torch` được kiểm tra động qua `importlib.util.find_spec()` và ghi rõ `DEPENDENCY_UNAVAILABLE` trong `evaluation_report.json` nếu môi trường không cài đặt.
+- **Lưu trữ Artifact Độc lập:** Lưu riêng tại `models/experiments/<dataset_id>/{model_config.json, evaluation_report.json, model_bundle.joblib}` và chỉ kích hoạt khi dữ liệu audio không phải dữ liệu tổng hợp (`allow_synthetic=False`).

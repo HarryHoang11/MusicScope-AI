@@ -14,7 +14,7 @@ from sklearn.metrics import adjusted_rand_score, davies_bouldin_score, silhouett
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from src.preprocessing.dataset_builder import assert_no_leakage_columns
+from src.preprocessing.dataset_builder import select_model_features
 
 
 def fit_pca_analysis(
@@ -24,7 +24,7 @@ def fit_pca_analysis(
     random_state: int = 42,
 ) -> dict[str, Any]:
     """Fit StandardScaler + PCA ONLY on X_train_df; transform X_eval_df without refitting."""
-    assert_no_leakage_columns(X_train_df)
+    X_train_clean = select_model_features(X_train_df, list(X_train_df.columns))
     pipe = Pipeline(
         [
             ("imputer", SimpleImputer(strategy="median")),
@@ -32,11 +32,11 @@ def fit_pca_analysis(
             ("pca", PCA(n_components=n_components, random_state=random_state)),
         ]
     )
-    Z_train = pipe.fit_transform(X_train_df)
+    Z_train = pipe.fit_transform(X_train_clean)
     Z_eval = None
     if X_eval_df is not None:
-        assert_no_leakage_columns(X_eval_df)
-        Z_eval = pipe.transform(X_eval_df)
+        X_eval_clean = select_model_features(X_eval_df, list(X_eval_df.columns))
+        Z_eval = pipe.transform(X_eval_clean)
 
     pca_step: PCA = pipe.named_steps["pca"]
     evr = pca_step.explained_variance_ratio_
@@ -53,7 +53,7 @@ def fit_pca_analysis(
     )
     loadings_df = pd.DataFrame(
         pca_step.components_.T,
-        index=list(X_train_df.columns),
+        index=list(X_train_clean.columns),
         columns=pc_names,
     )
 
@@ -79,9 +79,9 @@ def compare_kmeans_before_after_pca(
     random_state: int = 42,
 ) -> dict[str, Any]:
     """Compare K-Means on full scaled space vs PCA-reduced space keeping target variance."""
-    assert_no_leakage_columns(X_df)
+    X_clean = select_model_features(X_df, list(X_df.columns))
     scaler_pipe = Pipeline([("imputer", SimpleImputer(strategy="median")), ("scaler", StandardScaler())])
-    X_scaled = scaler_pipe.fit_transform(X_df)
+    X_scaled = scaler_pipe.fit_transform(X_clean)
 
     t0 = time.perf_counter()
     km_full = KMeans(n_clusters=n_clusters, n_init=20, random_state=random_state).fit(X_scaled)

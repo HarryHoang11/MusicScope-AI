@@ -1,0 +1,29 @@
+{
+  "dataset_id": "gtzan",
+  "schema_version": "2.0.0",
+  "migrated_at_utc": "2026-12-13T05:47:20.058712+00:00",
+  "catalog_audit_validation": {
+    "valid": true,
+    "record_count": 1000,
+    "valid_record_count": 1000,
+    "eligible_record_count": 984,
+    "error_count": 0,
+    "warning_count": 0
+  },
+  "eligible_poc_training_validation": {
+    "valid": true,
+    "allow_internal_poc": true,
+    "record_count": 984,
+    "valid_record_count": 984,
+    "eligible_record_count": 984,
+    "error_count": 0
+  },
+  "default_production_compat_check": {
+    "detected_schema": "CANONICAL_SCHEMA_V2",
+    "compatible_with_v2": false,
+    "ready_for_v2_training": false,
+    "reason": [
+      "Semantic Canonical Schema v2 validation failed (984 error(s): ['LICENSE_POC_ONLY_NOT_PRODUCTION_ELIGIBLE'])."
+    ]
+  }
+}

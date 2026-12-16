@@ -1,0 +1,111 @@
+{
+  "dataset_id": "gtzan",
+  "generated_at_utc": "2026-12-13T05:49:27.720334+00:00",
+  "migration_manifest_sha256": "468113754c692a2aaf46f62f7fabff0f8eb701613217a1c8a544dd1cbdcd76b8",
+  "split_status": "PASS_TRACK_ONLY_NO_ARTIST_ID",
+  "split_sizes": {
+    "train": 688,
+    "validation": 148,
+    "test": 148
+  },
+  "total_eligible_split": 984,
+  "layer_1_exact_sha_dedup": {
+    "residual_duplicate_hashes_in_splits": 0,
+    "excluded_exact_duplicates": 13,
+    "quarantined_conflicting_sha": 2,
+    "quarantined_corrupt_audio": 1
+  },
+  "layer_2_near_duplicate_scan": {
+    "executed": true,
+    "descriptor": "15s_mono_13mfcc_centroid_rms_zscore_cosine",
+    "cosine_threshold": 0.992,
+    "strict_cosine_threshold": 0.996,
+    "candidate_pairs_total": 12,
+    "high_confidence_pairs_total": 8,
+    "cross_split_candidate_pairs": 6,
+    "cross_split_high_confidence_pairs": 4,
+    "silent_deletions_performed": 0
+  },
+  "layer_3_artist_grouping": {
+    "grouping_strategy": "none_stratified_track_only_after_sha_dedup",
+    "artist_disjoint_verified": false,
+    "disclosure": "GTZAN lacks upstream artist metadata (artist_id is 100% None). Stratified track-level splitting was applied after Layer-1 byte-SHA deduplication; same-artist/recording overlap cannot be excluded (Sturm, 2013)."
+  },
+  "random_seed": 42,
+  "pairwise_checks": {
+    "train_vs_validation": {
+      "track_id_overlap": 0,
+      "dataset_track_id_overlap": 0,
+      "audio_sha256_overlap": 0,
+      "artist_id_overlap": "NOT_APPLICABLE_MISSING_ARTIST_ID"
+    },
+    "train_vs_test": {
+      "track_id_overlap": 0,
+      "dataset_track_id_overlap": 0,
+      "audio_sha256_overlap": 0,
+      "artist_id_overlap": "NOT_APPLICABLE_MISSING_ARTIST_ID"
+    },
+    "validation_vs_test": {
+      "track_id_overlap": 0,
+      "dataset_track_id_overlap": 0,
+      "audio_sha256_overlap": 0,
+      "artist_id_overlap": "NOT_APPLICABLE_MISSING_ARTIST_ID"
+    }
+  },
+  "class_support_by_split": {
+    "train": {
+      "blues": 70,
+      "classical": 70,
+      "country": 70,
+      "disco": 69,
+      "hiphop": 69,
+      "jazz": 69,
+      "metal": 64,
+      "pop": 69,
+      "reggae": 69,
+      "rock": 69
+    },
+    "validation": {
+      "blues": 15,
+      "classical": 15,
+      "country": 15,
+      "disco": 15,
+      "hiphop": 14,
+      "jazz": 15,
+      "metal": 14,
+      "pop": 15,
+      "reggae": 15,
+      "rock": 15
+    },
+    "test": {
+      "blues": 15,
+      "classical": 15,
+      "country": 15,
+      "disco": 15,
+      "hiphop": 15,
+      "jazz": 15,
+      "metal": 14,
+      "pop": 14,
+      "reggae": 15,
+      "rock": 15
+    }
+  },
+  "artifacts": {
+    "split_assignments.parquet": {
+      "bytes": 87197,
+      "sha256": "fc261fede7993e63ae388c2a3983545c0c390783d15ac8d01af41516af271f41"
+    },
+    "split_assignments.csv": {
+      "bytes": 145379,
+      "sha256": "bee04e9d364e24777ec6e876215f9031e15ecdeff4b73b2232199a4330333c9d"
+    },
+    "duplicate_mapping.csv": {
+      "bytes": 3513,
+      "sha256": "bb45d319b6f7aa6c39477e1385c9844692cf1faf3d9b4a8145c360378c155904"
+    },
+    "near_duplicate_candidates.csv": {
+      "bytes": 1121,
+      "sha256": "0ad3219d4f4b919e40b02b092a732deb9c389bf024a6f1ea89258e56db301195"
+    }
+  }
+}

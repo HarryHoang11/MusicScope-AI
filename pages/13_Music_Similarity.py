@@ -7,9 +7,9 @@ import streamlit as st
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
-from dashboard.components.status import render_synthetic_warning_banner
-from src.i18n.vi import PAGE_TEXT, STATUS_TEXT
-from src.preprocessing.dataset_builder import load_metadata_catalog
+from dashboard.components.status import render_empty_state, render_status_panel, render_synthetic_warning_banner, render_user_error
+from src.i18n.vi import PAGE_TEXT, STATUS_TEXT, get_ui_status_meta
+from src.services.unified_data_service import load_unified_mtg_catalog_view
 from src.services.analytics_service import get_feature_dataset_for_page
 from src.services.music_similarity import (
     SIMILARITY_METRIC_DOCS,
@@ -28,12 +28,11 @@ from src.visualization.similarity_charts import (
 txt = PAGE_TEXT["13"]
 init_page(txt["page_title"], txt["hero_title"], txt["hero_sub"])
 
-st.warning(
-    f"**Cảnh báo Nguồn Dữ liệu Đặc trưng (`REAL AUDIO FEATURES NOT AVAILABLE`):** "
-    "Chưa có đặc trưng âm thanh trích xuất từ MP3 MTG-Jamendo thật. "
-    "Bạn có thể chạy **Metadata-based Similarity** trên siêu dữ liệu thật `55.609` tracks "
-    "(tuyệt đối KHÔNG phải Audio Similarity), hoặc bật chế độ kiểm thử trên **Dữ liệu Tổng hợp** (65 đặc trưng Librosa).",
-    icon="⚠️",
+render_status_panel(
+    "AUDIO_MISSING",
+    "Nguồn đặc trưng cho Phân tích Tương đồng",
+    "Chưa có đặc trưng âm thanh trích xuất từ MP3 MTG-Jamendo thật. Bạn có thể chạy phân tích tương đồng trên siêu dữ liệu thật (55.609 tracks) hoặc bật chế độ kiểm thử trên dữ liệu mô phỏng (65 đặc trưng Librosa).",
+    lang="vi",
 )
 
 mode = st.radio(
@@ -50,12 +49,12 @@ mode = st.radio(
 
 is_metadata_only = mode == "metadata_real"
 if is_metadata_only:
-    df_src = load_metadata_catalog()
-    origin_lbl = "METADATA-BASED ANALYSIS — NOT REAL AUDIO ANALYSIS | REAL AUDIO FEATURES NOT AVAILABLE"
+    df_src, _ = load_unified_mtg_catalog_view()
+    origin_lbl = "CHỈ SỬ DỤNG SIÊU DỮ LIỆU ĐÃ XÁC MINH (KHÔNG PHẢI ĐẶC TRƯNG ÂM THANH)"
     st.info(
-        "**METADATA-BASED SIMILARITY:** Chỉ sử dụng các trường số thực sự có trong `metadata_catalog.parquet` "
+        "**METADATA-BASED SIMILARITY:** Chỉ sử dụng các trường số thực sự có trong bảng siêu dữ liệu hợp nhất MTG-Jamendo "
         "(`duration_seconds`, `n_genre_tags`, `n_instrument_tags`, `n_mood_theme_tags`, `n_total_tags`). "
-        "Không có đặc trưng Spotify.",
+        "Không sử dụng dữ liệu Spotify.",
         icon="ℹ️",
     )
 else:
@@ -104,27 +103,44 @@ with q_col2:
 query_id = manual_track or picked_track
 
 if not sel_feats:
-    st.warning("Vui lòng chọn ít nhất 1 đặc trưng hợp lệ để tính độ tương đồng.")
+    render_empty_state("Chưa chọn đặc trưng tương đồng", "Vui lòng chọn ít nhất 1 đặc trưng hợp lệ để tính độ tương đồng.")
 else:
     with st.spinner("Đang chuẩn hóa đặc trưng & tìm bản nhạc tương đồng..."):
-        pool = prepare_scaled_similarity_pool(df_src, sel_feats, scaler_name=scaler_choice, reference_split="train")
+        pool = prepare_scaled_similarity_pool(
+            df_src,
+            sel_feats,
+            scaler_name=scaler_choice,
+            reference_split="train",
+            is_metadata_only=is_metadata_only,
+        )
         res = search_similar_tracks(pool, query_id, metric=metric_choice, top_k=top_k)
 
     if not res.get("valid", False):
-        st.error(f"Không thể thực hiện truy vấn độ tương đồng: {res.get('reason')}", icon="❌")
+        render_user_error(
+            "Không thể thực hiện truy vấn độ tương đồng",
+            str(res.get("reason") or "Thông số truy vấn hoặc mã track chưa phù hợp với tập dữ liệu đang chọn."),
+            recovery_steps=["Kiểm tra lại mã track hoặc chọn phép đo Euclidean / Cosine", "Đảm bảo có ít nhất 2 đặc trưng biến thiên nếu dùng Pearson/Mahalanobis"],
+            context_tag="similarity_13",
+            use_alert_box=True,
+        )
     else:
         for w in res.get("warnings", []):
             st.warning(w, icon="⚠️")
 
         k1, k2, k3, k4 = st.columns(4)
         render_kpi_card(k1, "Track Truy vấn", res["query_track_id"], "Khớp từ tập dữ liệu hợp lệ")
-        render_kpi_card(k2, "Chế độ Phân tích", "Metadata-based" if is_metadata_only else "Mô phỏng 65F", "REAL AUDIO FEATURES NOT AVAILABLE")
+        sim_mode_sub = (
+            f"{get_ui_status_meta('METADATA_ONLY', 'vi')['label']} (Chưa có audio)"
+            if is_metadata_only
+            else get_ui_status_meta("SYNTHETIC_ONLY", "vi")["label"]
+        )
+        render_kpi_card(k2, "Chế độ Phân tích", "Metadata-based" if is_metadata_only else "Mô phỏng 65F", sim_mode_sub)
         render_kpi_card(k3, "Số đặc trưng dùng", f"{len(pool['feature_cols'])}", f"Loại hằng số: {len(res['dropped_constant_features'])}")
         render_kpi_card(k4, "Số Kết quả Trả về", f"Top {res['top_k']}", f"Phép đo: {SIMILARITY_METRIC_DOCS[metric_choice]['label']}")
 
         st.info(res["fit_scope_note"], icon="🛡️")
         st.markdown("## Bảng Xếp hạng Bản nhạc Tương đồng & Giải thích Đặc trưng")
-        st.dataframe(res["results_df"], use_container_width=True, hide_index=True)
+        st.dataframe(res["results_df"], width="stretch", hide_index=True)
 
         tab_bar, tab_hm, tab_pca, tab_rad = st.tabs(
             [

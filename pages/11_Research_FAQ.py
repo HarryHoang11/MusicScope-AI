@@ -10,9 +10,10 @@ import streamlit as st
 from dashboard.components.charts import render_plotly_chart
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
-from dashboard.components.status import render_synthetic_warning_banner
-from src.i18n.vi import PAGE_TEXT, translate_runtime_status
+from dashboard.components.status import render_empty_state, render_status_panel, render_synthetic_warning_banner
+from src.i18n.vi import PAGE_TEXT, get_ui_status_meta, translate_runtime_status
 from src.services.analytics_service import get_license_summary_dict, get_verified_overview_metrics
+from src.services.backup_dataset_service import get_canonical_poc_model_status
 from src.services.research_faq_content import (
     AUDIO_ACCESS_ROWS,
     DATA_SOURCE_FACTS,
@@ -88,9 +89,9 @@ render_kpi_card(
 )
 render_kpi_card(
     k4,
-    "Audio Giải mã & Mô hình Thật",
+    "Audio Giải mã & Mô hình MTG",
     f"{ov['successfully_decoded_audio']}",
-    f"Audio: {translate_runtime_status(st_info.audio_status)} · Huấn luyện thật: Chưa thực hiện",
+    f"MTG Audio: {get_ui_status_meta(st_info.audio_status, 'vi')['label']} · Mô hình Production: {get_ui_status_meta('NOT_TRAINED', 'vi')['label']}",
 )
 
 ctrl_l, ctrl_r = st.columns([3, 2])
@@ -122,7 +123,7 @@ qual_filtered = [
     or search_query in f"{q.question} {q.answer} {q.example} {q.evidence_distinction}".lower()
 ]
 if not qual_filtered:
-    st.warning("Không có câu hỏi định tính nào khớp với từ khóa đang lọc.", icon="🔎")
+    render_empty_state("Không tìm thấy câu hỏi phù hợp", "Không có câu hỏi định tính nào khớp với từ khóa đang lọc.", action_hint="Thử từ khóa ngắn hơn hoặc xóa bộ lọc tìm kiếm.")
 else:
     for idx, q in enumerate(qual_filtered):
         with st.expander(f"[{q.qid}] {q.question}", expanded=expand_all or idx == 0):
@@ -152,7 +153,7 @@ quant_filtered = [
     or search_query in f"{q.question} {q.answer} {q.module_link} {q.evidence_note}".lower()
 ]
 if not quant_filtered:
-    st.warning("Không có câu hỏi định lượng nào khớp với từ khóa đang lọc.", icon="🔎")
+    render_empty_state("Không tìm thấy câu hỏi phù hợp", "Không có câu hỏi định lượng nào khớp với từ khóa đang lọc.", action_hint="Thử từ khóa ngắn hơn hoặc xóa bộ lọc tìm kiếm.")
 else:
     for idx, q in enumerate(quant_filtered):
         with st.expander(f"[{q.qid}] {q.question}", expanded=expand_all or idx == 0):
@@ -275,31 +276,38 @@ with tab_lic:
         )
         render_plotly_chart(fig_lic, key="faq_license_chart")
 
-    st.dataframe(pd.DataFrame(LICENSE_POLICY_ROWS), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(LICENSE_POLICY_ROWS), width="stretch", hide_index=True)
     _render_citations(("cc_by_nc_sa", "mtg_repo"))
 
 with tab_audio:
-    st.error(
-        "**AUDIO PILOT: BLOCKED — AWAITING OFFICIAL DATA ACCESS**  \n"
-        "Siêu dữ liệu MTG-Jamendo đã được xác minh đầy đủ, nhưng kho âm thanh gốc phục vụ Pilot (`raw_30s_audio-10.tar`) hiện **CHƯA TẢI ĐƯỢC (`BLOCKED`)**.",
-        icon="🚫",
+    render_status_panel(
+        "AUDIO_MISSING",
+        "AUDIO PILOT: BLOCKED — AWAITING OFFICIAL DATA ACCESS",
+        "Siêu dữ liệu MTG-Jamendo đã được xác minh đầy đủ, nhưng kho âm thanh gốc phục vụ Pilot hiện chưa tải được cục bộ.",
+        technical_badge=get_ui_status_meta("AUDIO_MISSING", "vi")["label"],
     )
     a1, a2, a3, a4 = st.columns(4)
     render_kpi_card(a1, "Ứng viên Pilot Đề xuất", "349", "Train 211 · Val 61 · Test 77")
     render_kpi_card(a2, "Audio Files Đã Giải nén", "0", "Archive .tar chưa có trên đĩa")
-    render_kpi_card(a3, "Track Audio Đã Xác minh", "0", "Real audio decoding: Chưa thực hiện")
-    render_kpi_card(a4, "Huấn luyện Trên Audio Thật", "Chưa thực hiện", "models/trained/ hoàn toàn trống")
+    render_kpi_card(a3, "Track Audio MTG Xác minh", "0", "MTG audio decoding: Chưa thực hiện")
+    render_kpi_card(a4, "Huấn luyện Production (MTG)", "Chưa thực hiện", "models/trained/ hoàn toàn trống")
 
+    poc_st = get_canonical_poc_model_status("gtzan")
+    poc_runtime_vi = (
+        "đang khả dụng cục bộ cho Trang `08`, `09`, `10`"
+        if poc_st["available"]
+        else "hiện **CHƯA KÈM TRONG BẢN TRIỂN KHAI NÀY** (bị loại khỏi Git công khai theo `RESEARCH_ONLY_UNCLEAR_COPYRIGHT`; hệ thống giữ nguyên trạng thái không khả dụng và không fallback về mô hình cũ)"
+    )
     st.markdown(
-        """
+        f"""
         Các rào cản truy cập thực tế đã được ghi nhận tại `reports/PHASE2_FINAL_REPORT.md`, `PHASE2_1_FINAL_REPORT.md` và `PHASE2_2_FINAL_REPORT.md`:
         1. **Các đường dẫn CDN chính thức** (`cdn.freesound.org` và chuyển hướng từ `essentia.upf.edu`) trả về **`HTTP 403`**.
         2. **Google Drive IDs trong tệp chính thức (`_gids.txt`)** trả về **`HTTP 404`**, và kho MTG đã tắt tùy chọn `--from gdrive`.
         3. **Zenodo record `10.5281/zenodo.3826813`** chỉ cung cấp `data.zip` (`34,9 MB` metadata archive), **không chứa archive âm thanh cần thiết**.
-        4. **Trạng thái thực thi hiện tại:** Số tệp audio đã giải nén = **`0`**, số track audio đã xác minh = **`0`**, giải mã audio thật (**chưa thực hiện**) và huấn luyện mô hình trên audio thật (**chưa thực hiện**). Dự án tuyệt đối không vượt rào hay tải audio từ nguồn mirror không xác minh bản quyền.
+        4. **Trạng thái thực thi hiện tại:** Kho **MTG-Jamendo**, **FMA Small** và **MagnaTagATune (`HOLD`)** đều có **`0`** tệp audio cục bộ và chưa huấn luyện mô hình production (`models/trained/` trống). Riêng **GTZAN** (`984` bản ghi sạch theo Schema v2) được dùng tách biệt làm **Internal POC (`INTERNAL_POC_ONLY`, định danh chuẩn `{poc_st['canonical_model_id']}`)** tại `models/experiments/gtzan_v2/` ({poc_runtime_vi}). Dự án tuyệt đối không vượt rào hay tải audio từ nguồn mirror không xác minh bản quyền.
         """
     )
-    st.dataframe(pd.DataFrame(AUDIO_ACCESS_ROWS), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(AUDIO_ACCESS_ROWS), width="stretch", hide_index=True)
     _render_citations(("mtg_repo", "mtg_pages", "upf_mtg"))
 
 with tab_synth:
@@ -335,7 +343,7 @@ for idx, stage in enumerate(RESEARCH_PIPELINE_STAGES):
     target_col = left_col if idx < 5 else right_col
     css_cls = {"done": "ms-stage-done", "partial": "ms-stage-partial", "blocked": "ms-stage-blocked"}[stage.status_code]
     pill_cls = {"done": "ms-pill-ok", "partial": "ms-pill-warn", "blocked": "ms-pill-block"}[stage.status_code]
-    sem_prefix = {"done": "SUCCESS ✓", "partial": "WARNING ◐", "blocked": "BLOCKED ✕"}[stage.status_code]
+    sem_prefix = {"done": "Hoàn thành ✓", "partial": "Một phần ◐", "blocked": "Chưa khả dụng ✕"}[stage.status_code]
     card_html = (
         f'<div class="ms-stage-card {css_cls}">'
         f'<span class="ms-pill {pill_cls}">{sem_prefix} · Bước {stage.step_no} · {html.escape(stage.status_label_vi)}</span>'
@@ -372,7 +380,7 @@ ref_rows = [
 ]
 st.dataframe(
     pd.DataFrame(ref_rows),
-    use_container_width=True,
+    width="stretch",
     hide_index=True,
     column_config={
         "Đường dẫn chính thức": st.column_config.LinkColumn("Đường dẫn chính thức", display_text="Mở tài liệu ↗"),

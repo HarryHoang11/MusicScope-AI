@@ -1,0 +1,35 @@
+{
+  "dataset_id": "fma_small",
+  "policy_disposition": "CONDITIONAL_RESEARCH_CANDIDATE_METADATA_ONLY",
+  "migrated_at_utc": "2026-12-13T11:55:40.845744+00:00",
+  "metadata_sha256": "f73260fd112b8cd42bcd4f7c8918fc66b19d9d4c7b97f4faedce524b59e95d6b",
+  "raw_tracks_sha256": "b025dc407ed663c10a0e3fd03b7b98154674bab043dff3ed8883f255010f7147",
+  "ingestion_mode": "chunked_streaming(tracks=20000,features=5000)",
+  "audio_status": "AUDIO_NOT_AVAILABLE",
+  "reconciliation": {
+    "discovered": 8000,
+    "parsed": 8000,
+    "license_eligible_metadata_candidates": 5188,
+    "license_excluded": 2812,
+    "license_buckets": {
+      "non_commercial_only": 3814,
+      "no_derivatives": 2790,
+      "clearly_eligible": 1374,
+      "conditionally_eligible": 17,
+      "missing": 5
+    },
+    "audio_available": 0,
+    "eligible": 0
+  },
+  "canonical_tracks_parquet": {
+    "bytes": 245166,
+    "sha256": "03797c435ed33844a2fb614c2f1ad9d5c6eaa39d1465ba7ff28cff914187aad6"
+  },
+  "precomputed_features_parquet": {
+    "bytes": 21708559,
+    "sha256": "d516d0de8d34512b0e6eb5d68f09bc5784287e8b56cc8da87c2c30458f4c8391",
+    "rows": 8000,
+    "cols": 520,
+    "audio_verified": false
+  }
+}

@@ -1,0 +1,244 @@
+{
+  "generated_at_utc": "2026-12-13T11:57:07.421105+00:00",
+  "unified_canonical_total": 90472,
+  "unified_audio_verified_eligible": 984,
+  "unified_audio_missing": 89472,
+  "sources_in_canonical_v2": {
+    "gtzan": {
+      "canonical_rows": 1000,
+      "eligible_rows": 984,
+      "audio_pass_rows": 999,
+      "audio_missing_rows": 0,
+      "manifest": {
+        "dataset_id": "gtzan",
+        "policy_disposition": "INTERNAL_POC_ONLY",
+        "license_status": "RESEARCH_ONLY_UNCLEAR_COPYRIGHT",
+        "dataset_version": "b28cc067ff6199bd826f5d1a6931458586d64acae7f44b2e882b7a97af057531",
+        "dataset_version_provenance": "verified_local_tar_gz",
+        "metadata_sha256": "4e49bf65b66263fc798e3d0114e9cb4933a8eed3edf26cf42ed3b65ffcb04d21",
+        "migrated_at_utc": "2026-12-13T05:47:20.058712+00:00",
+        "source_root": "D:\\CSA\\MusicScope AI\\data\\backup\\gtzan",
+        "output_dir": "D:\\CSA\\MusicScope AI\\data\\processed\\migration\\gtzan",
+        "sidecars_ignored_before_enumeration": 1012,
+        "reconciliation": {
+          "discovered": 1000,
+          "parsed": 1000,
+          "decoded_pass": 999,
+          "corrupt_failed": 1,
+          "eligible": 984,
+          "rejected": 13,
+          "quarantined": 3,
+          "reconciles_exact": true
+        },
+        "exclusion_counts_by_reason": {
+          "EXACT_SHA_DUPLICATE": 13,
+          "CONFLICTING_LABEL_SHA": 2,
+          "CORRUPT_AUDIO": 1
+        },
+        "eligible_class_distribution": {
+          "blues": 100,
+          "classical": 100,
+          "country": 100,
+          "disco": 99,
+          "hiphop": 98,
+          "jazz": 99,
+          "metal": 92,
+          "pop": 98,
+          "reggae": 99,
+          "rock": 99
+        },
+        "caveats": [
+          "GTZAN lacks upstream artist identifiers (artist_id=None, provenance_status=PARTIAL_MISSING_ARTIST_ID).",
+          "Formal redistribution license does not exist; restricted strictly to non-commercial internal POC experiments.",
+          "Conflicting-label byte-identical pair (metal.00058 & rock.00016) quarantined rather than adjudicated arbitrarily."
+        ],
+        "artifacts": {
+          "canonical_tracks.parquet": {
+            "bytes": 109259,
+            "sha256": "ab96144e2f8f1564dfd8e35f1a94c525769319256c553d143997758c5d4a3f9b"
+          },
+          "canonical_tracks.csv": {
+            "bytes": 579665,
+            "sha256": "55b53ed1764d8c92173a11014967157a37a8d9bf6c14aab8fd57ca3e5e2993b5"
+          },
+          "eligible_tracks.parquet": {
+            "bytes": 108348,
+            "sha256": "2039b0d566a8ec3d82f82f63c28a156d823ff6d86881ded45bf32acd9548c754"
+          },
+          "eligible_tracks.csv": {
+            "bytes": 570154,
+            "sha256": "886741e88e4925039857389d16ef5116c9ef6ac2ad3f25e2c9568605634d13fd"
+          },
+          "rejected_records.parquet": {
+            "bytes": 21275,
+            "sha256": "b1038a28c1236c453f126bb455bd9fa663eab63e6591032451629973a8f39bba"
+          },
+          "rejected_records.csv": {
+            "bytes": 8198,
+            "sha256": "63ec4fed424a41237aa908247b9e7e5ff561d2712d2f57ebe92bd9dece60c1ac"
+          },
+          "quarantined_records.parquet": {
+            "bytes": 20147,
+            "sha256": "7e7792c01407da7b4c488f8915142e1f20fc0def4f7f20a8d7aba24c7f7df81d"
+          },
+          "quarantined_records.csv": {
+            "bytes": 2241,
+            "sha256": "9e888d73128856fe761709e37fd6bc8dc8eeabdfc0d39d1cbdf9bd7224dc149e"
+          },
+          "source_to_canonical_mapping.csv": {
+            "bytes": 175179,
+            "sha256": "59d0993202083c9d97d25b18439b6927de104211ec8fc4dc88d9cef72f6a55e4"
+          },
+          "excluded_sidecars_log.json": {
+            "bytes": 39128,
+            "sha256": "8a6408a3fbe530e7b71fc57696b0b9becf02141fd5bde9d100250e251b8a1a30"
+          },
+          "validation_summary.json": {
+            "bytes": 811,
+            "sha256": "618dd7e84aaf868f3f61e6e94c493ba65d24db0c3761b2d777ba8606c66e8217"
+          }
+        }
+      }
+    },
+    "fma_small": {
+      "canonical_rows": 8000,
+      "eligible_rows": 0,
+      "audio_pass_rows": 0,
+      "audio_missing_rows": 8000,
+      "manifest": {
+        "dataset_id": "fma_small",
+        "policy_disposition": "CONDITIONAL_RESEARCH_CANDIDATE_METADATA_ONLY",
+        "migrated_at_utc": "2026-12-13T11:55:40.845744+00:00",
+        "metadata_sha256": "f73260fd112b8cd42bcd4f7c8918fc66b19d9d4c7b97f4faedce524b59e95d6b",
+        "raw_tracks_sha256": "b025dc407ed663c10a0e3fd03b7b98154674bab043dff3ed8883f255010f7147",
+        "ingestion_mode": "chunked_streaming(tracks=20000,features=5000)",
+        "audio_status": "AUDIO_NOT_AVAILABLE",
+        "reconciliation": {
+          "discovered": 8000,
+          "parsed": 8000,
+          "license_eligible_metadata_candidates": 5188,
+          "license_excluded": 2812,
+          "license_buckets": {
+            "non_commercial_only": 3814,
+            "no_derivatives": 2790,
+            "clearly_eligible": 1374,
+            "conditionally_eligible": 17,
+            "missing": 5
+          },
+          "audio_available": 0,
+          "eligible": 0
+        },
+        "canonical_tracks_parquet": {
+          "bytes": 245166,
+          "sha256": "03797c435ed33844a2fb614c2f1ad9d5c6eaa39d1465ba7ff28cff914187aad6"
+        },
+        "precomputed_features_parquet": {
+          "bytes": 21708559,
+          "sha256": "d516d0de8d34512b0e6eb5d68f09bc5784287e8b56cc8da87c2c30458f4c8391",
+          "rows": 8000,
+          "cols": 520,
+          "audio_verified": false
+        }
+      }
+    },
+    "magnatagatune": {
+      "canonical_rows": 25863,
+      "eligible_rows": 0,
+      "audio_pass_rows": 0,
+      "audio_missing_rows": 25863,
+      "manifest": {
+        "dataset_id": "magnatagatune",
+        "policy_disposition": "HOLD_PENDING_AUDIO_AND_RIGHTS_REVIEW",
+        "migrated_at_utc": "2026-12-13T11:55:55.199778+00:00",
+        "metadata_sha256": "99b94e95825d4fa576386a5367b9c96e0ec636e9f9c240aceb492f4728f68c3c",
+        "reconciliation": {
+          "discovered": 25863,
+          "parsed": 25863,
+          "duplicate_clip_ids": 0,
+          "tagged_clips": 21642,
+          "empty_label_clips": 4221,
+          "audio_available": 0,
+          "eligible": 0,
+          "clip_info_rows_read": 31382
+        },
+        "caveats": [
+          "Audio files (mp3.zip.001..003) are not present on disk (AUDIO_NOT_AVAILABLE).",
+          "clip_info_final.csv carries artist display names without upstream numeric artist_id; artist_id kept None cleanly."
+        ],
+        "artifacts": {
+          "canonical_tracks.parquet": {
+            "bytes": 691728,
+            "sha256": "b5d91727bc5632d24596cc3238c9cc5dc238fa5e20cb4bd0993748c4b11bb172"
+          },
+          "clip_metadata_audit.parquet": {
+            "bytes": 333579,
+            "sha256": "2962206f1b4394124a334e46a771467bb47b6ebe953cfaa2cd9c45a61392e1a6"
+          }
+        }
+      }
+    },
+    "mtg_jamendo": {
+      "canonical_rows": 55609,
+      "eligible_rows": 0,
+      "audio_pass_rows": 0,
+      "audio_missing_rows": 55609,
+      "manifest": {
+        "dataset_id": "mtg_jamendo",
+        "policy_disposition": "METADATA_VERIFIED_AUDIO_BLOCKED",
+        "migrated_at_utc": "2026-12-13T11:56:24.724377+00:00",
+        "metadata_sha256": "20ddef1affe91bbf5b2e90f6f6bdce151dc7446c1a12e558a51c2435f55838de",
+        "reconciliation": {
+          "discovered": 55609,
+          "parsed": 55609,
+          "duplicate_track_ids": 0,
+          "empty_genre_tracks": 394,
+          "license_eligible_metadata_candidates": 36664,
+          "license_excluded": 18945,
+          "audio_available": 0,
+          "eligible": 0
+        },
+        "artifacts": {
+          "canonical_tracks.parquet": {
+            "bytes": 1629788,
+            "sha256": "ab38f5cb139c914b6c0cc46e6d2029e345d27a428155900e9332f797255c5c7c"
+          }
+        }
+      }
+    }
+  },
+  "fma_full_catalog_summary": {
+    "raw_tracks_rows_read": 109727,
+    "raw_tracks_unique_ids": 109727,
+    "raw_tracks_duplicate_ids": 0,
+    "tracks_csv_rows_read": 106574,
+    "tracks_csv_unique_ids": 106574,
+    "tracks_csv_duplicate_ids": 0,
+    "raw_only_excluded_count": 3153,
+    "subset_counts": {
+      "large": 81574,
+      "medium": 17000,
+      "small": 8000
+    },
+    "license_buckets_full": {
+      "non_commercial_only": 51825,
+      "no_derivatives": 42849,
+      "clearly_eligible": 11154,
+      "unknown": 610,
+      "missing": 87,
+      "conditionally_eligible": 49
+    },
+    "quality_checks": {
+      "artist_id_mismatch_raw_vs_tracks": 0,
+      "raw_missing_artist_id": 0,
+      "invalid_duration_count": 16,
+      "missing_license_count": 87,
+      "missing_genre_top_count": 56976,
+      "conflicting_genre_labels_count": 0
+    },
+    "fma_small_schema_v2_valid": true,
+    "fma_small_schema_v2_warnings": 0
+  },
+  "multi_source_training_ready": false,
+  "production_training_ready": false,
+  "active_audio_training_source": "gtzan (984 clean WAV, INTERNAL_POC_ONLY)"
+}

@@ -1,0 +1,1393 @@
+{
+  "dataset_id": "gtzan",
+  "taxonomy_name": "gtzan_10_genres",
+  "task_type": "single_label",
+  "verified_real_data": true,
+  "trained_at_utc": "2026-12-05T09:54:50.636808+00:00",
+  "random_seed": 42,
+  "selection_split": "validation",
+  "evaluation_split": "test",
+  "best_model": "LinearSVC_Calibrated",
+  "split_sizes": {
+    "train": 688,
+    "validation": 147,
+    "test": 149
+  },
+  "feature_count": 65,
+  "mel_spectrogram_used": true,
+  "class_names": [
+    "blues",
+    "classical",
+    "country",
+    "disco",
+    "hiphop",
+    "jazz",
+    "metal",
+    "pop",
+    "reggae",
+    "rock"
+  ],
+  "num_classes": 10,
+  "deduplication_audit": {
+    "input_rows": 999,
+    "conflicting_hash_rows_removed": 2,
+    "duplicate_hash_rows_removed": 13,
+    "unique_tracks_evaluated": 984
+  },
+  "leakage_warnings": [
+    "Removed 2 track rows sharing identical audio SHA-256 bytes across conflicting labels.",
+    "Deduplicated 13 byte-identical audio files (SHA-256) prior to ML benchmarking to prevent cross-split leakage.",
+    "Dataset lacks complete artist_id metadata; split verified track-disjoint and byte-hash disjoint only (same-artist overlap possible)."
+  ],
+  "cross_taxonomy_caveat": "Metrics reported strictly on native taxonomy 'gtzan_10_genres' for dataset 'gtzan'. Do NOT equate raw accuracy/F1 across datasets with distinct label vocabularies or class counts.",
+  "backend_availability": {
+    "scikit_learn": {
+      "available": true,
+      "version": "1.9.1",
+      "status": "AVAILABLE"
+    },
+    "xgboost": {
+      "available": false,
+      "version": null,
+      "status": "DEPENDENCY_UNAVAILABLE",
+      "role": "XGBoost Classifier",
+      "reason": "Optional dependency 'xgboost' is not installed in the active Python environment."
+    },
+    "torch": {
+      "available": false,
+      "version": null,
+      "status": "DEPENDENCY_UNAVAILABLE",
+      "role": "PyTorch Mel-Spectrogram CNN",
+      "reason": "Optional dependency 'torch' is not installed in the active Python environment."
+    }
+  },
+  "leaderboard": [
+    {
+      "model": "RandomForest",
+      "feature_input": "librosa_65f",
+      "val_macro_f1": 0.6756490845377403,
+      "test_macro_f1": 0.7307241528709827,
+      "test_micro_f1": 0.7315436241610739,
+      "test_weighted_f1": 0.7293643597135173,
+      "test_macro_precision": 0.7370816683316683,
+      "test_macro_recall": 0.7333333333333332,
+      "test_map": 0.8032145555788726,
+      "test_accuracy": 0.7315436241610739
+    },
+    {
+      "model": "LinearSVC_Calibrated",
+      "feature_input": "librosa_65f",
+      "val_macro_f1": 0.7267917663295698,
+      "test_macro_f1": 0.6897500776647886,
+      "test_micro_f1": 0.7046979865771812,
+      "test_weighted_f1": 0.6885627180070578,
+      "test_macro_precision": 0.7131987444100447,
+      "test_macro_recall": 0.7061904761904763,
+      "test_map": 0.7636226028494018,
+      "test_accuracy": 0.7046979865771812
+    },
+    {
+      "model": "LogisticRegression",
+      "feature_input": "librosa_65f",
+      "val_macro_f1": 0.71082400786294,
+      "test_macro_f1": 0.6823072794527189,
+      "test_micro_f1": 0.6912751677852349,
+      "test_weighted_f1": 0.6809208256981136,
+      "test_macro_precision": 0.6966075917546506,
+      "test_macro_recall": 0.6923809523809524,
+      "test_map": 0.7658113795069822,
+      "test_accuracy": 0.6912751677852349
+    },
+    {
+      "model": "MelSpectrogramMLP",
+      "feature_input": "log_mel_summary_192d",
+      "val_macro_f1": 0.49438564313939126,
+      "test_macro_f1": 0.5285934187907871,
+      "test_micro_f1": 0.5302013422818792,
+      "test_weighted_f1": 0.527494665277251,
+      "test_macro_precision": 0.5638702686912407,
+      "test_macro_recall": 0.530952380952381,
+      "test_map": 0.6116771158787424,
+      "test_accuracy": 0.5302013422818792
+    },
+    {
+      "model": "DummyPriorBaseline",
+      "feature_input": "librosa_65f",
+      "val_macro_f1": 0.018518518518518517,
+      "test_macro_f1": 0.018292682926829267,
+      "test_micro_f1": 0.10067114093959731,
+      "test_weighted_f1": 0.018415452610901946,
+      "test_macro_precision": 0.010067114093959731,
+      "test_macro_recall": 0.1,
+      "test_map": 0.09999999999999999,
+      "test_accuracy": 0.10067114093959731
+    }
+  ],
+  "models": {
+    "DummyPriorBaseline": {
+      "feature_input": "librosa_65f",
+      "validation_aggregate": {
+        "accuracy": 0.10204081632653061,
+        "balanced_accuracy": 0.1,
+        "micro_precision": 0.10204081632653061,
+        "micro_recall": 0.10204081632653061,
+        "micro_f1": 0.10204081632653061,
+        "macro_precision": 0.010204081632653062,
+        "macro_recall": 0.1,
+        "macro_f1": 0.018518518518518517,
+        "weighted_f1": 0.01889644746787604,
+        "map": 0.1
+      },
+      "test_aggregate": {
+        "accuracy": 0.10067114093959731,
+        "balanced_accuracy": 0.1,
+        "micro_precision": 0.10067114093959731,
+        "micro_recall": 0.10067114093959731,
+        "micro_f1": 0.10067114093959731,
+        "macro_precision": 0.010067114093959731,
+        "macro_recall": 0.1,
+        "macro_f1": 0.018292682926829267,
+        "weighted_f1": 0.018415452610901946,
+        "map": 0.09999999999999999
+      },
+      "test_per_class": [
+        {
+          "label": "blues",
+          "support": 15,
+          "predicted_count": 149,
+          "precision": 0.10067114093959731,
+          "recall": 1.0,
+          "f1": 0.18292682926829268,
+          "average_precision": 0.10067114093959731
+        },
+        {
+          "label": "classical",
+          "support": 15,
+          "predicted_count": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "average_precision": 0.10067114093959731
+        },
+        {
+          "label": "country",
+          "support": 15,
+          "predicted_count": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "average_precision": 0.10067114093959731
+        },
+        {
+          "label": "disco",
+          "support": 15,
+          "predicted_count": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "average_precision": 0.10067114093959731
+        },
+        {
+          "label": "hiphop",
+          "support": 15,
+          "predicted_count": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "average_precision": 0.10067114093959731
+        },
+        {
+          "label": "jazz",
+          "support": 15,
+          "predicted_count": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "average_precision": 0.10067114093959731
+        },
+        {
+          "label": "metal",
+          "support": 14,
+          "predicted_count": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "average_precision": 0.09395973154362416
+        },
+        {
+          "label": "pop",
+          "support": 15,
+          "predicted_count": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "average_precision": 0.10067114093959731
+        },
+        {
+          "label": "reggae",
+          "support": 15,
+          "predicted_count": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "average_precision": 0.10067114093959731
+        },
+        {
+          "label": "rock",
+          "support": 15,
+          "predicted_count": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "average_precision": 0.10067114093959731
+        }
+      ],
+      "confusion_matrix": [
+        [
+          15,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          15,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          15,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          15,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          15,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          15,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          14,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          15,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          15,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          15,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "class_names": [
+        "blues",
+        "classical",
+        "country",
+        "disco",
+        "hiphop",
+        "jazz",
+        "metal",
+        "pop",
+        "reggae",
+        "rock"
+      ]
+    },
+    "LogisticRegression": {
+      "feature_input": "librosa_65f",
+      "validation_aggregate": {
+        "accuracy": 0.7142857142857143,
+        "balanced_accuracy": 0.7128571428571429,
+        "micro_precision": 0.7142857142857143,
+        "micro_recall": 0.7142857142857143,
+        "micro_f1": 0.7142857142857143,
+        "macro_precision": 0.7143470418470419,
+        "macro_recall": 0.7128571428571429,
+        "macro_f1": 0.71082400786294,
+        "weighted_f1": 0.7122499594325433,
+        "map": 0.7494006965849188
+      },
+      "test_aggregate": {
+        "accuracy": 0.6912751677852349,
+        "balanced_accuracy": 0.6923809523809524,
+        "micro_precision": 0.6912751677852349,
+        "micro_recall": 0.6912751677852349,
+        "micro_f1": 0.6912751677852349,
+        "macro_precision": 0.6966075917546506,
+        "macro_recall": 0.6923809523809524,
+        "macro_f1": 0.6823072794527189,
+        "weighted_f1": 0.6809208256981136,
+        "map": 0.7658113795069822
+      },
+      "test_per_class": [
+        {
+          "label": "blues",
+          "support": 15,
+          "predicted_count": 17,
+          "precision": 0.6470588235294118,
+          "recall": 0.7333333333333333,
+          "f1": 0.6875,
+          "average_precision": 0.7147634833885896
+        },
+        {
+          "label": "classical",
+          "support": 15,
+          "predicted_count": 14,
+          "precision": 0.9285714285714286,
+          "recall": 0.8666666666666667,
+          "f1": 0.896551724137931,
+          "average_precision": 0.9877124183006536
+        },
+        {
+          "label": "country",
+          "support": 15,
+          "predicted_count": 14,
+          "precision": 0.5714285714285714,
+          "recall": 0.5333333333333333,
+          "f1": 0.5517241379310345,
+          "average_precision": 0.6474342670443775
+        },
+        {
+          "label": "disco",
+          "support": 15,
+          "predicted_count": 13,
+          "precision": 0.6153846153846154,
+          "recall": 0.5333333333333333,
+          "f1": 0.5714285714285714,
+          "average_precision": 0.6550757436399499
+        },
+        {
+          "label": "hiphop",
+          "support": 15,
+          "predicted_count": 20,
+          "precision": 0.6,
+          "recall": 0.8,
+          "f1": 0.6857142857142857,
+          "average_precision": 0.8122258297258297
+        },
+        {
+          "label": "jazz",
+          "support": 15,
+          "predicted_count": 18,
+          "precision": 0.7222222222222222,
+          "recall": 0.8666666666666667,
+          "f1": 0.7878787878787878,
+          "average_precision": 0.9293595293595294
+        },
+        {
+          "label": "metal",
+          "support": 14,
+          "predicted_count": 13,
+          "precision": 0.9230769230769231,
+          "recall": 0.8571428571428571,
+          "f1": 0.8888888888888888,
+          "average_precision": 0.9664242620124972
+        },
+        {
+          "label": "pop",
+          "support": 15,
+          "predicted_count": 18,
+          "precision": 0.6666666666666666,
+          "recall": 0.8,
+          "f1": 0.7272727272727273,
+          "average_precision": 0.833844537815126
+        },
+        {
+          "label": "reggae",
+          "support": 15,
+          "predicted_count": 16,
+          "precision": 0.625,
+          "recall": 0.6666666666666666,
+          "f1": 0.6451612903225806,
+          "average_precision": 0.6608612090810233
+        },
+        {
+          "label": "rock",
+          "support": 15,
+          "predicted_count": 6,
+          "precision": 0.6666666666666666,
+          "recall": 0.26666666666666666,
+          "f1": 0.38095238095238093,
+          "average_precision": 0.45041251470224486
+        }
+      ],
+      "confusion_matrix": [
+        [
+          11,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          13,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          8,
+          0,
+          0,
+          2,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1,
+          8,
+          4,
+          0,
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          1,
+          12,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          0,
+          0,
+          13,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          12,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          12,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          4,
+          0,
+          0,
+          0,
+          10,
+          0
+        ],
+        [
+          1,
+          0,
+          2,
+          3,
+          0,
+          1,
+          1,
+          2,
+          1,
+          4
+        ]
+      ],
+      "class_names": [
+        "blues",
+        "classical",
+        "country",
+        "disco",
+        "hiphop",
+        "jazz",
+        "metal",
+        "pop",
+        "reggae",
+        "rock"
+      ]
+    },
+    "RandomForest": {
+      "feature_input": "librosa_65f",
+      "validation_aggregate": {
+        "accuracy": 0.6802721088435374,
+        "balanced_accuracy": 0.6785714285714286,
+        "micro_precision": 0.6802721088435374,
+        "micro_recall": 0.6802721088435374,
+        "micro_f1": 0.6802721088435374,
+        "macro_precision": 0.6835840638549617,
+        "macro_recall": 0.6785714285714286,
+        "macro_f1": 0.6756490845377403,
+        "weighted_f1": 0.6765058458243499,
+        "map": 0.7599480377778234
+      },
+      "test_aggregate": {
+        "accuracy": 0.7315436241610739,
+        "balanced_accuracy": 0.7333333333333332,
+        "micro_precision": 0.7315436241610739,
+        "micro_recall": 0.7315436241610739,
+        "micro_f1": 0.7315436241610739,
+        "macro_precision": 0.7370816683316683,
+        "macro_recall": 0.7333333333333332,
+        "macro_f1": 0.7307241528709827,
+        "weighted_f1": 0.7293643597135173,
+        "map": 0.8032145555788726
+      },
+      "test_per_class": [
+        {
+          "label": "blues",
+          "support": 15,
+          "predicted_count": 15,
+          "precision": 0.7333333333333333,
+          "recall": 0.7333333333333333,
+          "f1": 0.7333333333333333,
+          "average_precision": 0.805384136560607
+        },
+        {
+          "label": "classical",
+          "support": 15,
+          "predicted_count": 15,
+          "precision": 0.9333333333333333,
+          "recall": 0.9333333333333333,
+          "f1": 0.9333333333333333,
+          "average_precision": 0.9877124183006536
+        },
+        {
+          "label": "country",
+          "support": 15,
+          "predicted_count": 15,
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "f1": 0.6666666666666666,
+          "average_precision": 0.772756217142182
+        },
+        {
+          "label": "disco",
+          "support": 15,
+          "predicted_count": 13,
+          "precision": 0.6923076923076923,
+          "recall": 0.6,
+          "f1": 0.6428571428571429,
+          "average_precision": 0.7464183730611276
+        },
+        {
+          "label": "hiphop",
+          "support": 15,
+          "predicted_count": 21,
+          "precision": 0.5238095238095238,
+          "recall": 0.7333333333333333,
+          "f1": 0.6111111111111112,
+          "average_precision": 0.6955714590642988
+        },
+        {
+          "label": "jazz",
+          "support": 15,
+          "predicted_count": 16,
+          "precision": 0.8125,
+          "recall": 0.8666666666666667,
+          "f1": 0.8387096774193549,
+          "average_precision": 0.9417854367854368
+        },
+        {
+          "label": "metal",
+          "support": 14,
+          "predicted_count": 16,
+          "precision": 0.875,
+          "recall": 1.0,
+          "f1": 0.9333333333333333,
+          "average_precision": 0.9350910119292473
+        },
+        {
+          "label": "pop",
+          "support": 15,
+          "predicted_count": 14,
+          "precision": 0.7142857142857143,
+          "recall": 0.6666666666666666,
+          "f1": 0.6896551724137931,
+          "average_precision": 0.8112044401645483
+        },
+        {
+          "label": "reggae",
+          "support": 15,
+          "predicted_count": 13,
+          "precision": 0.6923076923076923,
+          "recall": 0.6,
+          "f1": 0.6428571428571429,
+          "average_precision": 0.6858635482164893
+        },
+        {
+          "label": "rock",
+          "support": 15,
+          "predicted_count": 11,
+          "precision": 0.7272727272727273,
+          "recall": 0.5333333333333333,
+          "f1": 0.6153846153846154,
+          "average_precision": 0.6503585145641347
+        }
+      ],
+      "confusion_matrix": [
+        [
+          11,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          14,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          10,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          1,
+          9,
+          4,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          2,
+          11,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          0,
+          0,
+          0,
+          13,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          14,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          3,
+          0,
+          0,
+          10,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1,
+          1,
+          3,
+          0,
+          0,
+          1,
+          9,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          2,
+          1,
+          1,
+          8
+        ]
+      ],
+      "class_names": [
+        "blues",
+        "classical",
+        "country",
+        "disco",
+        "hiphop",
+        "jazz",
+        "metal",
+        "pop",
+        "reggae",
+        "rock"
+      ]
+    },
+    "LinearSVC_Calibrated": {
+      "feature_input": "librosa_65f",
+      "validation_aggregate": {
+        "accuracy": 0.7346938775510204,
+        "balanced_accuracy": 0.7328571428571429,
+        "micro_precision": 0.7346938775510204,
+        "micro_recall": 0.7346938775510204,
+        "micro_f1": 0.7346938775510204,
+        "macro_precision": 0.7367379846675512,
+        "macro_recall": 0.7328571428571429,
+        "macro_f1": 0.7267917663295698,
+        "weighted_f1": 0.7292943193839148,
+        "map": 0.7543923168083444
+      },
+      "test_aggregate": {
+        "accuracy": 0.7046979865771812,
+        "balanced_accuracy": 0.7061904761904763,
+        "micro_precision": 0.7046979865771812,
+        "micro_recall": 0.7046979865771812,
+        "micro_f1": 0.7046979865771812,
+        "macro_precision": 0.7131987444100447,
+        "macro_recall": 0.7061904761904763,
+        "macro_f1": 0.6897500776647886,
+        "weighted_f1": 0.6885627180070578,
+        "map": 0.7636226028494018
+      },
+      "test_per_class": [
+        {
+          "label": "blues",
+          "support": 15,
+          "predicted_count": 16,
+          "precision": 0.75,
+          "recall": 0.8,
+          "f1": 0.7741935483870968,
+          "average_precision": 0.7256403074050133
+        },
+        {
+          "label": "classical",
+          "support": 15,
+          "predicted_count": 13,
+          "precision": 1.0,
+          "recall": 0.8666666666666667,
+          "f1": 0.9285714285714286,
+          "average_precision": 0.9678571428571427
+        },
+        {
+          "label": "country",
+          "support": 15,
+          "predicted_count": 17,
+          "precision": 0.5294117647058824,
+          "recall": 0.6,
+          "f1": 0.5625,
+          "average_precision": 0.6778013115916341
+        },
+        {
+          "label": "disco",
+          "support": 15,
+          "predicted_count": 12,
+          "precision": 0.5833333333333334,
+          "recall": 0.4666666666666667,
+          "f1": 0.5185185185185185,
+          "average_precision": 0.7435858242793996
+        },
+        {
+          "label": "hiphop",
+          "support": 15,
+          "predicted_count": 19,
+          "precision": 0.631578947368421,
+          "recall": 0.8,
+          "f1": 0.7058823529411765,
+          "average_precision": 0.7325305130400028
+        },
+        {
+          "label": "jazz",
+          "support": 15,
+          "predicted_count": 18,
+          "precision": 0.7222222222222222,
+          "recall": 0.8666666666666667,
+          "f1": 0.7878787878787878,
+          "average_precision": 0.9005700217656738
+        },
+        {
+          "label": "metal",
+          "support": 14,
+          "predicted_count": 16,
+          "precision": 0.8125,
+          "recall": 0.9285714285714286,
+          "f1": 0.8666666666666667,
+          "average_precision": 0.9480841579055863
+        },
+        {
+          "label": "pop",
+          "support": 15,
+          "predicted_count": 17,
+          "precision": 0.7058823529411765,
+          "recall": 0.8,
+          "f1": 0.75,
+          "average_precision": 0.8258088843477838
+        },
+        {
+          "label": "reggae",
+          "support": 15,
+          "predicted_count": 17,
+          "precision": 0.6470588235294118,
+          "recall": 0.7333333333333333,
+          "f1": 0.6875,
+          "average_precision": 0.6764175246831414
+        },
+        {
+          "label": "rock",
+          "support": 15,
+          "predicted_count": 4,
+          "precision": 0.75,
+          "recall": 0.2,
+          "f1": 0.3157894736842105,
+          "average_precision": 0.4379303406186396
+        }
+      ],
+      "confusion_matrix": [
+        [
+          12,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          13,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          9,
+          1,
+          1,
+          2,
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          7,
+          3,
+          0,
+          2,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          1,
+          12,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          0,
+          0,
+          13,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          13,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          12,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          3,
+          0,
+          0,
+          0,
+          11,
+          0
+        ],
+        [
+          1,
+          0,
+          4,
+          3,
+          0,
+          0,
+          1,
+          2,
+          1,
+          3
+        ]
+      ],
+      "class_names": [
+        "blues",
+        "classical",
+        "country",
+        "disco",
+        "hiphop",
+        "jazz",
+        "metal",
+        "pop",
+        "reggae",
+        "rock"
+      ]
+    },
+    "MelSpectrogramMLP": {
+      "feature_input": "log_mel_summary_192d",
+      "validation_aggregate": {
+        "accuracy": 0.5102040816326531,
+        "balanced_accuracy": 0.5104761904761905,
+        "micro_precision": 0.5102040816326531,
+        "micro_recall": 0.5102040816326531,
+        "micro_f1": 0.5102040816326531,
+        "macro_precision": 0.49857503607503606,
+        "macro_recall": 0.5104761904761905,
+        "macro_f1": 0.49438564313939126,
+        "weighted_f1": 0.4946962344959776,
+        "map": 0.5365335644153049
+      },
+      "test_aggregate": {
+        "accuracy": 0.5302013422818792,
+        "balanced_accuracy": 0.530952380952381,
+        "micro_precision": 0.5302013422818792,
+        "micro_recall": 0.5302013422818792,
+        "micro_f1": 0.5302013422818792,
+        "macro_precision": 0.5638702686912407,
+        "macro_recall": 0.530952380952381,
+        "macro_f1": 0.5285934187907871,
+        "weighted_f1": 0.527494665277251,
+        "map": 0.6116771158787424
+      },
+      "test_per_class": [
+        {
+          "label": "blues",
+          "support": 15,
+          "predicted_count": 22,
+          "precision": 0.4090909090909091,
+          "recall": 0.6,
+          "f1": 0.4864864864864865,
+          "average_precision": 0.5652141292814504
+        },
+        {
+          "label": "classical",
+          "support": 15,
+          "predicted_count": 10,
+          "precision": 1.0,
+          "recall": 0.6666666666666666,
+          "f1": 0.8,
+          "average_precision": 0.948015873015873
+        },
+        {
+          "label": "country",
+          "support": 15,
+          "predicted_count": 13,
+          "precision": 0.46153846153846156,
+          "recall": 0.4,
+          "f1": 0.42857142857142855,
+          "average_precision": 0.582993138687041
+        },
+        {
+          "label": "disco",
+          "support": 15,
+          "predicted_count": 15,
+          "precision": 0.4666666666666667,
+          "recall": 0.4666666666666667,
+          "f1": 0.4666666666666667,
+          "average_precision": 0.506533703478923
+        },
+        {
+          "label": "hiphop",
+          "support": 15,
+          "predicted_count": 18,
+          "precision": 0.5,
+          "recall": 0.6,
+          "f1": 0.5454545454545454,
+          "average_precision": 0.44593107328401443
+        },
+        {
+          "label": "jazz",
+          "support": 15,
+          "predicted_count": 17,
+          "precision": 0.6470588235294118,
+          "recall": 0.7333333333333333,
+          "f1": 0.6875,
+          "average_precision": 0.6432918225565284
+        },
+        {
+          "label": "metal",
+          "support": 14,
+          "predicted_count": 12,
+          "precision": 0.75,
+          "recall": 0.6428571428571429,
+          "f1": 0.6923076923076923,
+          "average_precision": 0.8759469696969695
+        },
+        {
+          "label": "pop",
+          "support": 15,
+          "predicted_count": 15,
+          "precision": 0.6,
+          "recall": 0.6,
+          "f1": 0.6,
+          "average_precision": 0.7814964275648113
+        },
+        {
+          "label": "reggae",
+          "support": 15,
+          "predicted_count": 23,
+          "precision": 0.30434782608695654,
+          "recall": 0.4666666666666667,
+          "f1": 0.3684210526315789,
+          "average_precision": 0.3298107647728961
+        },
+        {
+          "label": "rock",
+          "support": 15,
+          "predicted_count": 4,
+          "precision": 0.5,
+          "recall": 0.13333333333333333,
+          "f1": 0.21052631578947367,
+          "average_precision": 0.4375372564489183
+        }
+      ],
+      "confusion_matrix": [
+        [
+          9,
+          0,
+          2,
+          0,
+          0,
+          1,
+          0,
+          0,
+          3,
+          0
+        ],
+        [
+          2,
+          10,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          3,
+          0,
+          6,
+          2,
+          0,
+          3,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          7,
+          4,
+          0,
+          0,
+          2,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          9,
+          0,
+          2,
+          1,
+          3,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0,
+          0,
+          11,
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          9,
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          1,
+          2,
+          1,
+          0,
+          9,
+          1,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          1,
+          3,
+          0,
+          0,
+          1,
+          7,
+          1
+        ],
+        [
+          3,
+          0,
+          3,
+          3,
+          0,
+          0,
+          1,
+          2,
+          1,
+          2
+        ]
+      ],
+      "class_names": [
+        "blues",
+        "classical",
+        "country",
+        "disco",
+        "hiphop",
+        "jazz",
+        "metal",
+        "pop",
+        "reggae",
+        "rock"
+      ]
+    }
+  }
+}

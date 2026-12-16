@@ -119,22 +119,22 @@ def test_edge_similarity_zero_vector_constant_and_singular_mahalanobis() -> None
     # Cosine zero vector & all-zero reference safety
     df_z = pd.DataFrame(
         [
-            {"track_id": "q", "split": "train", "f1": 0.0, "f2": 0.0},
-            {"track_id": "z1", "split": "train", "f1": 0.0, "f2": 0.0},
-            {"track_id": "z2", "split": "train", "f1": 1.0, "f2": 2.0},
-            {"track_id": "z3", "split": "train", "f1": -1.0, "f2": -2.0},
-            {"track_id": "z4", "split": "train", "f1": 3.0, "f2": -1.0},
+            {"track_id": "q", "split": "train", "tempo_bpm": 0.0, "rms_mean": 0.0},
+            {"track_id": "z1", "split": "train", "tempo_bpm": 0.0, "rms_mean": 0.0},
+            {"track_id": "z2", "split": "train", "tempo_bpm": 1.0, "rms_mean": 2.0},
+            {"track_id": "z3", "split": "train", "tempo_bpm": -1.0, "rms_mean": -2.0},
+            {"track_id": "z4", "split": "train", "tempo_bpm": 3.0, "rms_mean": -1.0},
         ]
     )
-    pool_z = prepare_scaled_similarity_pool(df_z, ["f1", "f2"], scaler_name="minmax", reference_split="train")
+    pool_z = prepare_scaled_similarity_pool(df_z, ["tempo_bpm", "rms_mean"], scaler_name="minmax", reference_split="train")
     res_cos = search_similar_tracks(pool_z, "q", metric="cosine", top_k=3)
     assert res_cos["valid"] is True
     assert not res_cos["results_df"]["similarity_score"].isna().any()
 
-    # Exact singular covariance matrix (f2 = 2 * f1) -> Mahalanobis phải từ chối thay vì nghịch đảo giả ẩn
+    # Exact singular covariance matrix (rms_mean = 2 * tempo_bpm) -> Mahalanobis phải từ chối thay vì nghịch đảo giả ẩn
     df_sing = pd.DataFrame(
-        [{"track_id": f"s{i}", "split": "train", "f1": float(i + 1), "f2": 2.0 * (i + 1)} for i in range(12)]
+        [{"track_id": f"s{i}", "split": "train", "tempo_bpm": float(i + 1), "rms_mean": 2.0 * (i + 1)} for i in range(12)]
     )
-    pool_s = prepare_scaled_similarity_pool(df_sing, ["f1", "f2"], scaler_name="standard", reference_split="train")
+    pool_s = prepare_scaled_similarity_pool(df_sing, ["tempo_bpm", "rms_mean"], scaler_name="standard", reference_split="train")
     res_maha = search_similar_tracks(pool_s, "s0", metric="mahalanobis", top_k=5)
     assert res_maha["valid"] is False

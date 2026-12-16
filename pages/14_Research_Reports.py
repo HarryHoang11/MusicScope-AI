@@ -7,8 +7,8 @@ import streamlit as st
 
 from dashboard.components.metrics import render_kpi_card
 from dashboard.components.page_helpers import init_page
-from dashboard.components.status import render_synthetic_warning_banner
-from src.i18n.vi import PAGE_TEXT
+from dashboard.components.status import render_empty_state, render_provenance_summary, render_synthetic_warning_banner
+from src.i18n.vi import PAGE_TEXT, get_ui_status_meta
 from src.services.research_report_generator import (
     REPORT_TYPES,
     run_reproducible_research_pipeline,
@@ -29,7 +29,7 @@ with st.expander("Danh mục 7 Loại Báo cáo Nghiên cứu Hỗ trợ & Chu�
         {"Mã": k, "Tên báo cáo": v["label"], "Mục tiêu chính": v["objective"]}
         for k, v in REPORT_TYPES.items()
     ]
-    st.dataframe(pd.DataFrame(catalog_rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(catalog_rows), width="stretch", hide_index=True)
 
 cfg1, cfg2, cfg3 = st.columns([2, 1.3, 0.7])
 with cfg1:
@@ -58,7 +58,7 @@ if use_synth_preview:
 run_clicked = st.button(
     "Chạy Pipeline 10 Bước & Sinh Báo cáo Nghiên cứu",
     type="primary",
-    use_container_width=True,
+    width="stretch",
     key="rr_run_pipeline_btn",
 )
 
@@ -90,7 +90,8 @@ else:
     render_kpi_card(k4, "Dung lượng PDF", f"{len(bundle['pdf_bytes']) / 1024:.1f} KB", "Nhúng biểu đồ & Mục lục")
 
     if prov["data_status"] != "METADATA_ONLY_VERIFIED":
-        st.warning(f"Nhãn Provenance Bắt buộc: `{prov['data_status']}`", icon="⚠️")
+        st_lbl = get_ui_status_meta(str(prov["data_status"]), "vi")["label"]
+        st.warning(f"Lưu ý Nguồn gốc Dữ liệu: {st_lbl}", icon="⚠️")
 
     st.markdown("### 1. Bảng Theo dõi Pipeline Nghiên cứu Tự động (10 Bước Tái lập)")
     steps_df = pd.DataFrame(steps).rename(
@@ -104,7 +105,7 @@ else:
             "error": "Lỗi (nếu có)",
         }
     )
-    st.dataframe(steps_df, use_container_width=True, hide_index=True)
+    st.dataframe(steps_df, width="stretch", hide_index=True)
 
     st.markdown("### 2. Xuất Báo cáo Đa Định dạng (Giữ Nguyên Trạng thái Dữ liệu & Tiếng Việt UTF-8)")
     slug = f"musicscope_{bundle['report_type']}"
@@ -115,7 +116,7 @@ else:
             data=bundle["markdown_bytes"],
             file_name=f"{slug}.md",
             mime="text/markdown",
-            use_container_width=True,
+            width="stretch",
         )
     with d2:
         st.download_button(
@@ -123,7 +124,7 @@ else:
             data=bundle["html_bytes"],
             file_name=f"{slug}.html",
             mime="text/html",
-            use_container_width=True,
+            width="stretch",
         )
     with d3:
         st.download_button(
@@ -131,7 +132,7 @@ else:
             data=bundle["pdf_bytes"],
             file_name=f"{slug}.pdf",
             mime="application/pdf",
-            use_container_width=True,
+            width="stretch",
         )
     with d4:
         st.download_button(
@@ -139,7 +140,7 @@ else:
             data=bundle["csv_bytes"] if bundle["csv_bytes"] else b"status\nNO_TABLE\n",
             file_name=f"{slug}_table.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
     with d5:
         st.download_button(
@@ -147,7 +148,7 @@ else:
             data=bundle["json_bytes"],
             file_name=f"{slug}_provenance.json",
             mime="application/json",
-            use_container_width=True,
+            width="stretch",
         )
 
     tab_sec, tab_tbl, tab_prov = st.tabs(
@@ -159,8 +160,13 @@ else:
                 st.markdown(sec_body)
     with tab_tbl:
         if bundle["table_df"].empty:
-            st.info("Báo cáo này không có bảng phụ trợ.")
+            render_empty_state("Không có bảng phụ trợ", "Loại báo cáo này chỉ xuất phần văn bản học thuật và biểu đồ tổng hợp.")
         else:
-            st.dataframe(bundle["table_df"], use_container_width=True, hide_index=True)
+            st.dataframe(bundle["table_df"], width="stretch", hide_index=True)
     with tab_prov:
-        st.json(prov)
+        render_provenance_summary(
+            "Hồ sơ Nguồn gốc & Kiểm toàn SHA-256",
+            prov,
+            download_filename=f"{slug}_provenance.json",
+            download_key="rr14_prov_dl",
+        )

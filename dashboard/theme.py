@@ -39,6 +39,10 @@ CUSTOM_CSS = """
         border-radius: 10px;
         padding: 0.95rem 1.1rem;
         margin-bottom: 0.75rem;
+        min-height: 144px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
     }
     .ms-card-label {
         font-size: 0.78rem;
@@ -48,10 +52,12 @@ CUSTOM_CSS = """
         margin-bottom: 0.25rem;
     }
     .ms-card-value {
-        font-size: 1.55rem;
+        font-size: clamp(1.15rem, 1.45vw, 1.5rem);
         font-weight: 700;
         color: #F8FAFC;
-        line-height: 1.15;
+        line-height: 1.2;
+        overflow-wrap: break-word;
+        word-break: normal;
     }
     .ms-card-sub {
         font-size: 0.8rem;
@@ -197,13 +203,28 @@ CUSTOM_CSS = """
         padding: 0.25rem 0;
     }
     .ms-card, .ms-hero, .ms-banner, .ms-synth-banner {
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
+        word-break: normal;
+    }
+    @media (max-width: 1080px) {
+        [data-testid="stHorizontalBlock"] {
+            flex-wrap: wrap !important;
+            gap: 0.65rem !important;
+        }
+        [data-testid="stHorizontalBlock"] > [data-testid="stColumn"],
+        [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+            flex: 1 1 250px !important;
+            min-width: 240px !important;
+            width: auto !important;
+        }
+        .ms-card { min-height: 118px; }
     }
     @media (max-width: 768px) {
         .ms-hero { padding: 0.85rem 0.95rem; }
         .ms-hero h1 { font-size: 1.28rem; }
         .ms-hero p { font-size: 0.86rem; }
-        .ms-card-value { font-size: 1.26rem; }
+        .ms-card { min-height: auto; }
+        .ms-card-value { font-size: 1.2rem; }
         .ms-banner { font-size: 0.76rem; padding: 0.55rem 0.75rem; }
         .ms-toc-link { font-size: 0.8rem; padding: 0.26rem 0.58rem; }
         .ms-stage-card { min-height: auto; }
