@@ -1,0 +1,2 @@
+﻿relative_path,label,file_size_bytes,error_type,error
+data/backup/gtzan/genres/jazz/jazz.00054.wav,jazz,1207592,LibsndfileError,Error opening 'D:\\CSA\\MusicScope AI\\data\\backup\\gtzan\\genres\\jazz\\jazz.00054.wav': Error : bad data offset.

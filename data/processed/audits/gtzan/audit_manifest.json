@@ -1,0 +1,71 @@
+{
+  "audit_name": "GTZAN non-destructive audio integrity and deduplication audit",
+  "created_at_utc": "2026-12-18T10:33:26.812319+00:00",
+  "project_root": "D:\\CSA\\MusicScope AI",
+  "audio_root": "D:\\CSA\\MusicScope AI\\data\\backup\\gtzan\\genres",
+  "output_root": "D:\\CSA\\MusicScope AI\\data\\processed\\audits\\gtzan",
+  "policy": {
+    "source_files_modified": false,
+    "source_files_deleted_or_moved": false,
+    "hash_algorithm": "SHA-256",
+    "duplicate_rule": "Keep one deterministic representative for same-label duplicate groups.",
+    "conflicting_label_rule": "Exclude every copy in an identical-audio group whose genre labels disagree.",
+    "corrupt_rule": "Exclude files that fail decode or numeric validation."
+  },
+  "counts": {
+    "wav_candidates": 1000,
+    "decoded_valid": 999,
+    "corrupt": 1,
+    "unique_sha256_audio": 985,
+    "duplicate_groups": 14,
+    "same_label_duplicate_groups": 13,
+    "conflicting_label_groups": 1,
+    "duplicate_file_rows": 28,
+    "conflicting_file_rows": 2,
+    "eligible_unique_audio": 984
+  },
+  "genre_counts_before_validation": {
+    "blues": 100,
+    "classical": 100,
+    "country": 100,
+    "disco": 100,
+    "hiphop": 100,
+    "jazz": 100,
+    "metal": 100,
+    "pop": 100,
+    "reggae": 100,
+    "rock": 100
+  },
+  "eligible_genre_counts": {
+    "blues": 100,
+    "classical": 100,
+    "country": 100,
+    "disco": 99,
+    "hiphop": 98,
+    "jazz": 99,
+    "metal": 92,
+    "pop": 98,
+    "reggae": 99,
+    "rock": 99
+  },
+  "expected_genres": [
+    "blues",
+    "classical",
+    "country",
+    "disco",
+    "hiphop",
+    "jazz",
+    "metal",
+    "pop",
+    "reggae",
+    "rock"
+  ],
+  "missing_expected_genres": [],
+  "unexpected_genres": [],
+  "artifacts": [
+    "duplicate_groups.csv",
+    "corrupt_audio.csv",
+    "conflicting_labels.csv",
+    "eligible_audio.csv"
+  ]
+}

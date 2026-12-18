@@ -1,0 +1,3 @@
+﻿duplicate_group_id,sha256,relative_path,label,conflicting_labels,reason
+sha256_56e2b93b263a1f29,56e2b93b263a1f29ced0090d615d40755e9dc19b8066234355cfbb4ffcc2f019,data/backup/gtzan/genres/metal/metal.00058.wav,metal,metal|rock,identical_audio_has_multiple_genre_labels
+sha256_56e2b93b263a1f29,56e2b93b263a1f29ced0090d615d40755e9dc19b8066234355cfbb4ffcc2f019,data/backup/gtzan/genres/rock/rock.00016.wav,rock,metal|rock,identical_audio_has_multiple_genre_labels
