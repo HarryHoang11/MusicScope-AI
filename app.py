@@ -72,11 +72,11 @@ poc_state_text = (
 )
 with st.expander("Trạng thái dữ liệu & giới hạn nghiên cứu", expanded=False):
     # Three-tier data architecture status bar
-# Tier 1 — Production: MTG-Jamendo audio BLOCKED
-# Tier 2 — Internal POC: GTZAN v2 single‑label POC
-# Tier 3 — Synthetic: Demo/test data only
+    # Tier 1 — Production: MTG-Jamendo audio BLOCKED
+    # Tier 2 — Internal POC: GTZAN v2 single‑label POC
+    # Tier 3 — Synthetic: Demo/test data only
 
-st.info(
+    st.info(
     f"**Trạng thái nguồn âm thanh:**  \n"
     f"- **Sản xuất (Production):** `BLOCKED` — MTG‑Jamendo hiện chưa tải về được; "
     f"FMA Small (`0` tệp MP3 cục bộ) và MagnaTagATune (giữ bản quyền) chưa thể dùng huấn luyện mô hình đa nhãn sản xuất.  \n"
