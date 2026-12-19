@@ -66,7 +66,7 @@ with col_b:
     )
 
 poc_state_text = (
-    "ĐANG KHẢ DỤNG TẠI MÔI TRƯỜNG NÀY (Trang 08, 09, 10)"
+    "INTERNAL_POC_ONLY: GTZAN v2 POC available"
     if gtzan_poc["available"]
     else "CHƯA KÈM TRỌNG SỐ `model_bundle.joblib` TRÊN BẢN CLOUD CÔNG KHAI (Trang 10 chỉ trích xuất 65 đặc trưng DSP; không fallback về mô hình cũ)"
 )
