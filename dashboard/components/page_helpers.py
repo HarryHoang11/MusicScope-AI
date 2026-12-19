@@ -9,7 +9,7 @@ import streamlit as st
 from dashboard.components.sidebar import render_sidebar
 from dashboard.components.status import render_page_header, render_status_panel, render_synthetic_warning_banner
 from dashboard.theme import inject_theme
-from src.i18n.vi import COMMON, translate_runtime_status
+from src.i18n.vi import COMMON, get_ui_status_meta, translate_runtime_status
 from src.services.analytics_service import get_feature_dataset_for_page
 
 
