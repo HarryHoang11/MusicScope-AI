@@ -26,10 +26,10 @@ init_page(txt["page_title"], txt["hero_title"], txt["hero_sub"])
 status = inspect_platform_status()
 
 if not status.trained_model_available:
-    st.error(
-        f"**{STATUS_TEXT['MODEL_BLOCKED_FULL']}**\n\n"
-        f"**Trạng thái dữ liệu:** Chưa có dữ liệu âm thanh MTG-Jamendo cục bộ (Chưa có mô hình sản xuất MTG-Jamendo chính thức vì kho âm thanh Pilot chưa được tải về).",
-        icon="🚫",
+    st.info(
+        f"**Trạng thái dữ liệu:** Chưa có dữ liệu âm thanh MTG-Jamendo chính thấc (Chưa có mô hình huấn luyện POC Pilot khoảng âm thanh). "
+        f"Vui lòng train mô hình hoặc sử dụng chế độ xem trước dữ liệu tổng hợp.",
+        icon="ℹ️",
     )
 
 suite = st.session_state.get("cls_suite_result")

@@ -43,5 +43,6 @@ def render_sidebar() -> None:
             f"- Model `{gtzan_model['canonical_model_id']}`: `{model_lbl}`"
         )
         st.divider()
+    with st.expander("Thông tin tuân thủ & Giấy phép", expanded=False):
         st.info(COMMON["sidebar_compliance"], icon="🛡️")
-        st.caption(COMMON["footer_text"])
+    st.caption(COMMON["footer_text"])

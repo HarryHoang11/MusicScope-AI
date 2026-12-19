@@ -31,7 +31,7 @@ init_page(txt["page_title"], txt["hero_title"], txt["hero_sub"])
 render_status_panel(
     "AUDIO_MISSING",
     "Nguồn đặc trưng cho Phân tích Tương đồng",
-    "Chưa có đặc trưng âm thanh trích xuất từ MP3 MTG-Jamendo thật. Bạn có thể chạy phân tích tương đồng trên siêu dữ liệu thật (55.609 tracks) hoặc bật chế độ kiểm thử trên dữ liệu mô phỏng (65 đặc trưng Librosa).",
+    "Dữ liệu âm thanh MTG-Jamendo chưa sẵn sàng. Phân tích tương đồng có thể dựa trên siêu dữ liệu MTG-Jamendo (55.609 tracks) hoặc dữ liệu mô phỏng (65 đặc trưng Librosa).",
     lang="vi",
 )
 

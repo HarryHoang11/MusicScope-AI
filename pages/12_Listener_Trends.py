@@ -81,10 +81,10 @@ render_kpi_card(
 )
 
 if not st_listener.real_data_available:
-    st.error(
+    st.info(
         f"**Chưa có dữ liệu người nghe thực tế ({INSUFFICIENT_REAL_STATUS} / {INSUFFICIENT_DATA_STATUS}):** Hiện dự án có **0 bản ghi khảo sát thật** và **0 phiên nghe thật**. "
         "Hệ thống không tạo kết luận hành vi, không báo cáo tỷ lệ người nghe thích Pop/Rock/Jazz và không dự báo xu hướng khi thiếu dữ liệu lịch sử thật.",
-        icon="🚫",
+        icon="ℹ️",
     )
 
 with st.expander("Kiến trúc 3 Nhóm Nguồn Dữ liệu Tách biệt (Metadata vs Khảo sát Tự nguyện vs Phiên Nghe)", expanded=False):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import pandas as pd
 import streamlit as st
 
@@ -20,6 +21,38 @@ def init_page(page_title: str, hero_title: str, subtitle: str) -> None:
     render_page_header(hero_title, subtitle)
 
 
+def render_compact_status(status_code: str, block_reason: str, fabricated_note: str, lang: str = "vi") -> None:
+    """Render a compact neutral status component instead of large red BLOCKED banners.
+    
+    Uses Dark-Navy styling with info pill instead of error red styling.
+    """
+    meta = get_ui_status_meta(status_code, lang=lang)
+    st.markdown(
+        f'<div style="background:rgba(56, 189, 248, 0.08); border:1px solid #38BDF8; '
+        f'border-left:4px solid #38BDF8; border-radius:10px; padding:0.75rem 1rem; margin:0.5rem 0;">'
+        f'<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; '
+        f'gap:0.5rem; margin-bottom:0.3rem;">'
+        f'<strong style="color:#F8FAFC; font-size:0.96rem;">{block_reason}</strong>'
+        f'<span class="ms-pill ms-pill-info" style="background:rgba(56,189,248,0.10);">'
+        f'{meta["label"]}</span>'
+        f'</div>'
+        f'<div style="color:#E2E8F0; font-size:0.88rem; line-height:1.5;">{html.escape(fabricated_note)}</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+def render_compact_synthetic_warning() -> None:
+    """Render a compact synthetic-data warning instead of prominent banner.
+    
+    Keeps the synthetic-data toggle visible and never allows synthetic results
+    to appear as real results.
+    """
+    st.info(
+        "Dữ liệu mô phỏng — Chỉ dùng cho kiểm thử UI và thuật toán. "
+        "Kết quả này không phải là dữ liệu âm thanh MTG-Jamendo thực.",
+        icon="ℹ️",
+    )
+
 def require_feature_dataset_or_preview(page_key: str, block_reason: str) -> tuple[pd.DataFrame | None, bool, str]:
     """Tải bảng đặc trưng đã xác minh hoặc cung cấp chế độ xem trước dữ liệu tổng hợp có nhãn rõ."""
     df_real, _, status_msg = get_feature_dataset_for_page(use_synthetic_preview=False)
@@ -27,10 +60,10 @@ def require_feature_dataset_or_preview(page_key: str, block_reason: str) -> tupl
         return df_real, False, translate_runtime_status(status_msg)
 
     status_vi = translate_runtime_status(status_msg)
-    render_status_panel(
+    render_compact_status(
         "AUDIO_MISSING",
         COMMON["blocked_prefix"],
-        f"{block_reason} {COMMON['no_fabricated_note']}",
+        COMMON["no_fabricated_note"],
         lang="vi",
     )
     use_synth = st.toggle(
@@ -43,5 +76,5 @@ def require_feature_dataset_or_preview(page_key: str, block_reason: str) -> tupl
         return None, False, status_vi
 
     df_synth, is_synth, origin = get_feature_dataset_for_page(use_synthetic_preview=True)
-    render_synthetic_warning_banner()
+    render_compact_synthetic_warning()
     return df_synth, is_synth, translate_runtime_status(origin)
