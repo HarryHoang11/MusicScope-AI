@@ -21,7 +21,7 @@ init_page(txt["page_title"], txt["hero_title"], txt["hero_sub"])
 
 df_feat, is_synth, origin = require_feature_dataset_or_preview(
     "08_cls",
-    "Huấn luyện mô hình phân loại đa nhãn MTG-Jamendo thật hiện đang bị chặn cho tới khi raw_30s_audio-10.tar được xác minh.",
+    "Huấn luyện mô hình phân loại đa nhãn GTZAN v2 (Internal POC) hiện đang sẵn sàng cho huấn luyện phân loại đa nhãn.",
 )
 
 if df_feat is not None:

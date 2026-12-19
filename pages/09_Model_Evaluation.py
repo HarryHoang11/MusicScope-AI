@@ -27,7 +27,7 @@ status = inspect_platform_status()
 
 if not status.trained_model_available:
     st.info(
-        f"**Trạng thái dữ liệu:** Chưa có dữ liệu âm thanh MTG-Jamendo chính thấc (Chưa có mô hình huấn luyện POC Pilot khoảng âm thanh). "
+        f"**Trạng thái mô hình POC:** Chưa có mô hình huấn luyện POC GTZAN v2 (Internal POC). GTZAN v2 single-label (984 bản ghi: 688 train / 148 val / 148 test) đã sẵn sàng. "
         f"Vui lòng train mô hình hoặc sử dụng chế độ xem trước dữ liệu tổng hợp.",
         icon="ℹ️",
     )
@@ -55,7 +55,7 @@ if suite is None:
     st.info("Hãy bật **Chế độ Đánh giá Xem trước trên Dữ liệu Tổng hợp** ở trên (hoặc chạy Trang 08) để xem biểu đồ chẩn đoán chi tiết.")
 else:
     is_synth_run = bool(suite.get("is_synthetic", False))
-    origin_label = STATUS_TEXT["SYNTHETIC_ORIGIN"] if is_synth_run else "DỮ LIỆU PILOT MTG-JAMENDO ĐÃ XÁC MINH"
+    origin_label = STATUS_TEXT["SYNTHETIC_ORIGIN"] if is_synth_run else "DỮ LIỆU GTZAN V2 POC (NỘI BỘ POC)"
     if is_synth_run:
         render_synthetic_warning_banner()
 

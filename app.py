@@ -71,13 +71,21 @@ poc_state_text = (
     else "CHƯA KÈM TRỌNG SỐ `model_bundle.joblib` TRÊN BẢN CLOUD CÔNG KHAI (Trang 10 chỉ trích xuất 65 đặc trưng DSP; không fallback về mô hình cũ)"
 )
 with st.expander("Trạng thái dữ liệu & giới hạn nghiên cứu", expanded=False):
-    st.warning(
-        "**Trạng thái 3 Tầng Dữ liệu Hiện tại:**  \n"
-        "- **Nguồn dữ liệu Sản xuất Chưa khả dụng (`BLOCKED`):** Âm thanh `MTG-Jamendo` hiện chưa tải về được, `FMA Small` (`0` tệp MP3 cục bộ) và `MagnaTagATune` (đang giữ bản quyền) chưa thể dùng huấn luyện mô hình đa nhãn sản xuất.  \n"
-        f"- **Dữ liệu Thật — Thí điểm Nội bộ (`INTERNAL_POC_ONLY`):** `GTZAN` đã được kiểm định & loại trùng theo Schema v2 (`984` bản ghi sạch: `688` train / `148` val / `148` test) cho mô hình thí điểm đơn nhãn **`{gtzan_poc['canonical_model_id']}`** — Trạng thái thực thi: **{poc_state_text}**.  \n"
-        "- **Dữ liệu Mô phỏng (Chỉ minh họa & kiểm thử):** Tập dữ liệu tổng hợp cô lập (`240` bản ghi & tín hiệu 440Hz) tách biệt hoàn toàn với mọi phép huấn luyện/đánh giá mô hình thật.",
-        icon="⚠️",
-    )
+    # Three-tier data architecture status bar
+# Tier 1 — Production: MTG-Jamendo audio BLOCKED
+# Tier 2 — Internal POC: GTZAN v2 single‑label POC
+# Tier 3 — Synthetic: Demo/test data only
+
+st.info(
+    f"**Trạng thái nguồn âm thanh:**  \n"
+    f"- **Sản xuất (Production):** `BLOCKED` — MTG‑Jamendo hiện chưa tải về được; "
+    f"FMA Small (`0` tệp MP3 cục bộ) và MagnaTagATune (giữ bản quyền) chưa thể dùng huấn luyện mô hình đa nhãn sản xuất.  \n"
+    f"- **Nội bộ POC (Internal POC):** `INTERNAL_POC_ONLY` — GTZAN v2 đã kiểm định & loại trùng theo Schema v2 "
+    f"(`984` bản ghi sạch: `688` train / `148` val / `148` test) cho mô hình thí điểm đơn nhãn "
+    f"**{gtzan_poc['canonical_model_id']}** — Trạng thái thực thi: **{poc_state_text}**.  \n"
+    f"- **Mô phỏng (Synthetic/DEMO):** `DEMO_TEST_ONLY` — Tập dữ liệu tổng hợp cô lập (`240` bản ghi & tín hiệu 440Hz) tách biệt hoàn toàn với mọi phép huấn luyện/đánh giá mô hình thật.",
+    icon="ℹ️",
+)
 
 with st.expander("🎯 Chế độ Thuyết trình Hội đồng — Luồng Demo 9 Bước (19/12/2026)", expanded=False):
     st.markdown(
