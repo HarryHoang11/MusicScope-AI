@@ -87,7 +87,7 @@ def inspect_platform_status() -> PlatformStatus:
 
     metadata_available = unified_canonical.is_file() or (meta_file.is_file() and lic_file.is_file()) or catalog_cache.is_file()
     local_mp3s = list(RAW_AUDIO_DIR.rglob("*.mp3")) + list(AUDIO_PILOT_DIR.rglob("*.mp3"))
-    archive_present = EXPECTED_PILOT_ARCHIVE.is_file()
+    archive_present = EXPECTED_PILOT_ARCHIVE is not None and EXPECTED_PILOT_ARCHIVE.is_file()
     trained_models = [p for p in TRAINED_MODELS_DIR.glob("*.joblib")] if TRAINED_MODELS_DIR.exists() else []
 
     # Read verified counts from readiness/audit artifacts when present

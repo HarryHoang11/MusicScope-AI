@@ -333,7 +333,7 @@ def _cached_mtg_view_by_mtime(
     return _build_mtg_view_uncached(root_str, uni_mtime, splits_mtime, legacy_mtime, enrich_extended_tags)
 
 
-def load_gtzan_v2_catalog_view(
+def load_unified_mtg_catalog_view(
     *,
     project_root: Path | None = None,
     enrich_extended_tags: bool = True,

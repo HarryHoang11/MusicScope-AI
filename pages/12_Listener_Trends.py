@@ -35,7 +35,7 @@ from src.listener_analytics.schemas import (
     VOLUNTARY_SURVEY_SCHEMA,
     validate_survey_dataframe,
 )
-from src.services.unified_data_service import load_gtzan_v2_catalog_view
+from src.services.unified_data_service import load_unified_mtg_catalog_view
 from src.visualization.listener_charts import (
     cohort_stacked_bar_chart,
     duration_distribution_chart,
@@ -52,7 +52,7 @@ txt = PAGE_TEXT["12"]
 init_page(txt["page_title"], txt["hero_title"], txt["hero_sub"])
 
 st_listener = inspect_listener_data_status()
-df_meta, _ = load_gtzan_v2_catalog_view()
+df_meta, _ = load_unified_mtg_catalog_view()
 
 k1, k2, k3, k4 = st.columns(4)
 render_kpi_card(
